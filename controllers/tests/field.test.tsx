@@ -241,4 +241,17 @@ describe('field', () => {
     // Shows the roles of the backend
     await waitFor(() => assert.equal(screen.getByRole('status').textContent, '1:Admin,2:User'));
   });
+
+  test('fixed options are their values, each its value and its text, with no request', async () => {
+    // Renders a select of fixed moods
+    const oMood: FormField = { name: 'mood', options: { values: ['happy', 'sad'] } };
+    render(
+      <TestApp>
+        <Select form="user" field={oMood} />
+      </TestApp>,
+    );
+
+    // Shows each value as its value and its text
+    assert.equal(screen.getByRole('status').textContent, 'happy:happy,sad:sad');
+  });
 });

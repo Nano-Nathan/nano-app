@@ -1,4 +1,5 @@
 import type { ZodType } from 'zod';
+import type { Filter } from '@nano-app/core/types/api';
 import type { NanoObject } from '@nano-app/core/types/objects';
 
 /** A field a view shows: its key, its label and how its value reads */
@@ -26,12 +27,27 @@ export type FormField = NanoObject &
     options?: FieldOptions;
   };
 
-/** Items of a select: a path of the api store of its controller, and the keys of each item it shows */
+/** Items of a select: a path of the api store of its controller or fixed values, and the keys of each item it shows */
 export type FieldOptions = {
   /** Path of the items (`/roles`) */
-  path: string;
+  path?: string;
+  /** Fixed values, each its own value and text (`['admin', 'user']`), instead of a path */
+  values?: string[];
   /** Key of the value an item keeps, `id` by default */
   value?: string;
   /** Key of the text an item shows, `name` by default */
   label?: string;
 };
+
+/** What a type of field does: how it keeps what its view gives, how it filters a list and whether it has a placeholder of its own */
+export type FieldKind = {
+  /** What to keep of what its view gives, when it is not kept as is */
+  parse?(input: unknown): unknown;
+  /** crud's filter of a value of the field */
+  where(value: any): Filter;
+  /** Whether its placeholder is its own text (`nano.form.placeholder.<type>`), not the one of text */
+  placeholder?: boolean;
+};
+
+/** Value of the filter of a number or a date: its bounds, each optional */
+export type Range<T = unknown> = { from?: T; to?: T };

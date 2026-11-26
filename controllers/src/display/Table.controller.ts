@@ -1,6 +1,7 @@
 import ApiController from '../utils/ApiController';
-import { FIELDS_QUERY, FORM_TYPES, OPEN_KEY } from './const';
-import type { ApiResponse, ModelField } from '@nano-app/core/types/api';
+import { FIELD_TYPES } from '../const';
+import { FIELDS_QUERY, MODEL_TYPES, OPEN_KEY } from './const';
+import type { ApiResponse, Direction, ModelField, QueryParams } from '@nano-app/core/types/api';
 import type { NanoObject } from '@nano-app/core/types/objects';
 import type { Field, FormField } from '../types/field';
 import type { TableAction } from '../types/table';
@@ -14,18 +15,19 @@ export default class TableController extends ApiController {
   public onMount(): Promise<ApiResponse[]> {
     const { path, columns } = this.props;
 
-    return Promise.all([this.GET(path), ...(columns ? [] : [this.QUERY(path, FIELDS_QUERY)])]);
+    return Promise.all([this.read(), ...(columns ? [] : [this.QUERY(path, FIELDS_QUERY)])]);
   }
 
-  /** The rows read: the values of the list */
+  /** The rows read with its filters and its sort: the values of the list */
   public rows(): NanoObject[] {
-    return this.api.get(this.props.path)?.result?.values ?? [];
+    return this.api.get(this.props.path, this.query())?.result?.values ?? [];
   }
 
   /** Whether its rows, or its columns when the view gives none, are still to come: a request is out, or one has not answered yet */
   public isLoading(): boolean {
     const { path, columns } = this.props;
-    const isRead = Boolean(this.api.get(path) && (columns ?? this.api.get(path, FIELDS_QUERY)));
+    const oRows = this.api.get(path, this.query());
+    const isRead = Boolean(oRows && (columns ?? this.api.get(path, FIELDS_QUERY)));
     return this.isBusy() || !isRead;
   }
 
@@ -34,15 +36,17 @@ export default class TableController extends ApiController {
     return !this.isLoading() && !this.rows().length;
   }
 
-  /** Its columns, from `columns` or the model's fields with the form type of theirs, also the fields of its form; each label `nano.label.<name>` by default */
+  /** Its columns, from `columns` or the model's fields with the form type of theirs, an enum a select of its values, also the fields of its form; each label `nano.label.<name>` by default */
   public fields(): FormField[] {
     const aFields: ModelField[] = this.api.get(this.props.path, FIELDS_QUERY)?.result?.fields ?? [];
     return (
       this.props.columns ??
-      aFields.map(({ name, type }) => ({
+      aFields.map(({ name, type, options }) => ({
         name,
         label: `nano.label.${name}`,
-        type: FORM_TYPES[type],
+        ...(options
+          ? { type: 'select', options: { values: options } }
+          : { type: MODEL_TYPES[type] }),
       }))
     );
   }
@@ -51,6 +55,35 @@ export default class TableController extends ApiController {
   public cell(oRow: NanoObject, oField: Field): string {
     const { name, format = (oValue: unknown) => oValue ?? '' } = oField;
     return String(format(oRow[name]));
+  }
+
+  /** Sorts the rows by a field, or stops when it is already sorted that way; then reads them */
+  public sort(sField: string, sDirection: Direction): Promise<ApiResponse> {
+    const isSorted = this.sorted(sField) === sDirection;
+    this.set('/sort', isSorted ? undefined : { field: sField, direction: sDirection });
+    return this.read();
+  }
+
+  /** The direction of the sort of a field; none when the rows are not sorted by it */
+  public sorted(sField: string): Direction | undefined {
+    const oSort = this.get('/sort');
+    return oSort?.field === sField ? oSort.direction : undefined;
+  }
+
+  /** Filters the rows by a field's value, or stops filtering them by it without one; then reads them */
+  public filter(sField: string, oValue: unknown): Promise<ApiResponse> {
+    this.set(`/filters/${sField}`, oValue);
+    return this.read();
+  }
+
+  /** The value a field filters the rows by; none without its filter */
+  public filtered(sField: string): unknown {
+    return this.get(`/filters/${sField}`);
+  }
+
+  /** The fields that filter the rows */
+  public filters(): FormField[] {
+    return this.fields().filter(({ name }) => this.filtered(name) !== undefined);
   }
 
   /** Opens over a row its form, empty for a new one, or the confirmation of its deletion */
@@ -101,6 +134,24 @@ export default class TableController extends ApiController {
   private async reload(oResponse: ApiResponse): Promise<void> {
     if (!oResponse.success) return;
     this.close();
-    await this.GET(this.props.path);
+    await this.read();
+  }
+
+  /** Reads the rows with its filters and its sort */
+  private read(): Promise<ApiResponse> {
+    return this.QUERY(this.props.path, this.query());
+  }
+
+  /** crud's query of its filters and its sort */
+  protected query(): QueryParams {
+    const oSort = this.get('/sort');
+    const aWhere = this.filters().map(({ name, type = 'text' }) => [
+      name,
+      (FIELD_TYPES[type] ?? FIELD_TYPES.text).where(this.filtered(name)),
+    ]);
+    return {
+      where: Object.fromEntries(aWhere),
+      orderBy: oSort && { [oSort.field]: oSort.direction },
+    };
   }
 }

@@ -52,28 +52,28 @@ Sign-up, sign-in and sign-out with Better Auth of the `api` store's backend.
 
 The controller of a field view. Props: `form` (the form's name) and `field` (its config).
 
-| Method          | Description                                                                                                                                               |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value()`       | The value kept, through `format`.                                                                                                                         |
-| `change(value)` | Keeps the value, through `parse`, and validates it.                                                                                                       |
-| `error()`       | The text of the first rule the value breaks.                                                                                                              |
-| `label()`       | The text of the field's `label` key.                                                                                                                      |
-| `placeholder()` | The text of `placeholder`, else of `nano.form.placeholder.<type>` (`text`, `email`, `password`, `number`, `select`, `date`; any other type takes `text`). |
-| `options()`     | The items of `GET options.path` (`result.values`, read when the view mounts) as `{ value, label }` texts.                                                 |
+| Method          | Description                                                                                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value()`       | The value kept, through `format`.                                                                                                                              |
+| `change(value)` | Keeps the value, through `parse`, and validates it.                                                                                                            |
+| `error()`       | The text of the first rule the value breaks.                                                                                                                   |
+| `label()`       | The text of the field's `label` key.                                                                                                                           |
+| `placeholder()` | The text of `placeholder`, else of `nano.form.placeholder.<type>` (`text`, `email`, `password`, `number`, `select`, `date`; any other type takes `text`).      |
+| `options()`     | The items of `GET options.path` (`result.values`, read when the view mounts), or `options.values` each as its value and its text, as `{ value, label }` texts. |
 
 ### FormField
 
-| Key           | Description                                                                                                                                     |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`        | Key of its value.                                                                                                                               |
-| `type`        | Type of its view, `text` by default. `number` keeps a numeric text as a number.                                                                 |
-| `label`       | Key of the text of its label.                                                                                                                   |
-| `placeholder` | Key of the text of its placeholder; by default the one of its type.                                                                             |
-| `validation`  | A zod schema. Its messages are keys of the texts.                                                                                               |
-| `format`      | What the view shows of the value kept.                                                                                                          |
-| `parse`       | What to keep of what the view gives.                                                                                                            |
-| `options`     | `{ path, value, label }`: the items of a select, from the `api` store; `value` and `label` are the keys of an item, `id` and `name` by default. |
-| any other     | Passed as is to its view (`disabled`).                                                                                                          |
+| Key           | Description                                                                                                                                                                                               |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | Key of its value.                                                                                                                                                                                         |
+| `type`        | Type of its view, `text` by default. `number` keeps a numeric text as a number.                                                                                                                           |
+| `label`       | Key of the text of its label.                                                                                                                                                                             |
+| `placeholder` | Key of the text of its placeholder; by default the one of its type.                                                                                                                                       |
+| `validation`  | A zod schema. Its messages are keys of the texts.                                                                                                                                                         |
+| `format`      | What the view shows of the value kept.                                                                                                                                                                    |
+| `parse`       | What to keep of what the view gives.                                                                                                                                                                      |
+| `options`     | `{ path, value, label }`: the items of a select, from the `api` store; `value` and `label` are the keys of an item, `id` and `name` by default. `{ values }` instead gives fixed values, with no request. |
+| any other     | Passed as is to its view (`disabled`).                                                                                                                                                                    |
 
 - An empty text or `null` is kept as `undefined`.
 - A `select` keeps the value of the item it chose, of its own type (a numeric `id` as a number).
@@ -100,22 +100,29 @@ A rule between fields (a password and its repeat) goes in `onSubmit`. `name` and
 
 ## TableController
 
-The rows of a backend path, read with `GET` when its view mounts, and their form to create, edit and delete them, for `DataTable` of `@nano-app/mantine`. Props: `path`, the backend path it reads, and `columns` (`FormField[]`: the columns, and the fields of its form with their `type` and `validation`), optional; its state goes to `/table<path>` of `app`. It reads lists as crud answers them: `result: { values }`. Without `columns` it also reads, once, the table's fields with crud's `fields`.
+The rows of a backend path, read with `QUERY` when its view mounts, filtered and sorted as its state says, and their form to create, edit and delete them, for `DataTable` of `@nano-app/mantine`. Props: `path`, the backend path it reads, and `columns` (`FormField[]`: the columns, and the fields of its form with their `type` and `validation`), optional; its state goes to `/table<path>` of `app`. It reads lists as crud answers them: `result: { values }`. Without `columns` it also reads, once, the table's fields with crud's `fields`.
 
-| Method               | Description                                                                                                                                                       |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rows()`             | The rows read: `result.values` of the answer.                                                                                                                     |
-| `fields()`           | Its columns: `columns`, or every field of the table, labeled `nano.label.<name>` and typed `number`, `switch` (boolean) or `date` by its type; text for the rest. |
-| `cell(row, field)`   | The text of a cell: the value of the field, as its `format` shows it.                                                                                             |
-| `open(action, row?)` | Opens over `row` the form (`edit`, with its values; empty without it) or the confirmation of its deletion (`delete`).                                             |
-| `opened(action)`     | Whether the form (`edit`) or the confirmation (`delete`) is open.                                                                                                 |
-| `press(key, row)`    | Opens the form of `row` when `key` is `Enter` (`OPEN_KEY`), as a click does.                                                                                      |
-| `row()`              | The row last opened, `{}` for a new one. It stays after `close()`, so a view keeps its title while it fades out.                                                  |
-| `save(values)`       | `PUT <path>/<id>` of `row()`, or `POST <path>` for a new one.                                                                                                     |
-| `remove()`           | `DELETE <path>/<id>` of `row()`.                                                                                                                                  |
-| `close()`            | Closes the form or the confirmation.                                                                                                                              |
+| Method                   | Description                                                                                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rows()`                 | The rows read with its filters and its sort: `result.values` of the answer.                                                                                                                                   |
+| `sort(field, direction)` | Sorts by `field` (`asc` or `desc`); the same direction again stops sorting. One field at a time. Reads the rows.                                                                                              |
+| `sorted(field)`          | The direction of the sort of `field`; none when the rows are not sorted by it.                                                                                                                                |
+| `filter(field, value)`   | Filters by `value` of `field`; without one stops filtering by it. Reads the rows.                                                                                                                             |
+| `filtered(field)`        | The value `field` filters by; none without its filter.                                                                                                                                                        |
+| `filters()`              | The fields that filter the rows.                                                                                                                                                                              |
+| `fields()`               | Its columns: `columns`, or every field of the table, labeled `nano.label.<name>` and typed `number`, `switch` (boolean) or `date` by its type, an enum a `select` of its `options.values`; text for the rest. |
+| `cell(row, field)`       | The text of a cell: the value of the field, as its `format` shows it.                                                                                                                                         |
+| `open(action, row?)`     | Opens over `row` the form (`edit`, with its values; empty without it) or the confirmation of its deletion (`delete`).                                                                                         |
+| `opened(action)`         | Whether the form (`edit`) or the confirmation (`delete`) is open.                                                                                                                                             |
+| `press(key, row)`        | Opens the form of `row` when `key` is `Enter` (`OPEN_KEY`), as a click does.                                                                                                                                  |
+| `row()`                  | The row last opened, `{}` for a new one. It stays after `close()`, so a view keeps its title while it fades out.                                                                                              |
+| `save(values)`           | `PUT <path>/<id>` of `row()`, or `POST <path>` for a new one.                                                                                                                                                 |
+| `remove()`               | `DELETE <path>/<id>` of `row()`.                                                                                                                                                                              |
+| `close()`                | Closes the form or the confirmation.                                                                                                                                                                          |
 
 After a write that succeeds it closes the form and reads the rows again. The form's state is `/form/table<path>` of `app`.
+
+A filter becomes crud's `where` by the `type` of its field, as `FIELD_TYPES` (`controllers/src/const.ts`) says: `select` and `switch` equal the value; `number` takes `{ from, to }` as `gte` and `lte`; `date` takes `{ from, to }` of `YYYY-MM-DD` as `gte` the start of `from` and `lt` the start of the day after `to`, in the user's time zone and sent in ISO; any other type, `ilike` `%value%`. Its sort and filters are `/table<path>/sort` and `/table<path>/filters` of `app`.
 
 ## ProgressController
 

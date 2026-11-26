@@ -34,6 +34,8 @@ const oBackend = createServer((oReq, oRes) => {
           fields: [
             { name: 'id', type: 'number' },
             { name: 'name', type: 'string' },
+            { name: 'banned', type: 'boolean' },
+            { name: 'role', type: 'string', options: ['admin', 'user'] },
           ],
         }
       : { values: USERS };
@@ -84,26 +86,26 @@ describe('table', () => {
 
     // Reads only the rows: the view gave its columns
     await expectNames('@Ana,@Beto,@Ciro');
-    assert.deepEqual(aRequests, ['GET /api/api/users']);
+    assert.deepEqual(aRequests, ['QUERY /api/api/users {"where":{}}']);
   });
 
-  test('without columns it reads the fields of the table once, beside the rows, with their form type', async () => {
+  test('without columns it reads the fields of the table once, beside the rows, with their form type and an enum as a select', async () => {
     // Renders the names of its fields
     const Users = createView(TableController, users => (
       <output>
         {users
           .fields()
-          .map(({ name, type = 'text' }) => `${name}:${type}`)
+          .map(({ name, type = 'text', options }) => `${name}:${type}${options?.values ?? ''}`)
           .join(',')}
       </output>
     ));
     renderApp(<Users path="/users" />);
 
     // The columns of the table with the form type of theirs, read once with no rows
-    await expectNames('id:number,name:text');
+    await expectNames('id:number,name:text,banned:switch,role:selectadmin,user');
     assert.deepEqual([...aRequests].sort(), [
-      'GET /api/api/users',
       'QUERY /api/api/users {"fields":true,"limit":0}',
+      'QUERY /api/api/users {"where":{}}',
     ]);
   });
 
@@ -227,7 +229,7 @@ describe('table', () => {
     screen.getByText('remove').click();
     await waitFor(() => assert.equal(aRequests.length, 7));
     assert.deepEqual(
-      aRequests.slice(1).filter(sRequest => !sRequest.startsWith('GET')),
+      aRequests.slice(1).filter(sRequest => !sRequest.startsWith('QUERY')),
       [
         'PUT /api/api/users/1 {"name":"Bea"}',
         'POST /api/api/users {"name":"Bea"}',
@@ -245,6 +247,63 @@ describe('table', () => {
     renderApp(<Users path="/users" columns={COLUMNS} />);
     await expectNames('@Ana,@Beto,@Ciro');
 
-    assert.deepEqual(aRequests, ['GET /api/admin/users']);
+    assert.deepEqual(aRequests, ['QUERY /api/admin/users {"where":{}}']);
+  });
+
+  test('sort and filter read the rows with the where of each type and one sort', async () => {
+    // Renders buttons that sort and filter by fields of every kind
+    const FIELDS = [
+      { name: 'name' },
+      { name: 'role', type: 'select' },
+      { name: 'banned', type: 'switch' },
+      { name: 'age', type: 'number' },
+      { name: 'createdAt', type: 'date' },
+    ];
+    const Users = createView(TableController, users => (
+      <>
+        <button onClick={() => users.sort('name', 'asc')}>asc</button>
+        <button onClick={() => users.sort('name', 'desc')}>desc</button>
+        <button onClick={() => users.filter('name', 'an')}>name</button>
+        <button onClick={() => users.filter('role', 'admin')}>role</button>
+        <button onClick={() => users.filter('banned', false)}>banned</button>
+        <button onClick={() => users.filter('age', { from: 18 })}>age</button>
+        <button onClick={() => users.filter('createdAt', { from: '2026-11-01', to: '2026-11-26' })}>
+          date
+        </button>
+        <button onClick={() => users.filter('name', undefined)}>clear</button>
+        <output>{`${users.sorted('name')} ${users.filters().map(oField => oField.name)}`}</output>
+      </>
+    ));
+    renderApp(<Users path="/users" columns={FIELDS} />);
+    await waitFor(() => assert.equal(aRequests.length, 1));
+
+    // A sort, the other direction instead, and the same again stops it
+    for (const sButton of ['asc', 'desc', 'desc']) screen.getByText(sButton).click();
+    await waitFor(() => assert.equal(aRequests.length, 4));
+    assert.deepEqual(aRequests.slice(1), [
+      'QUERY /api/api/users {"where":{},"orderBy":{"name":"asc"}}',
+      'QUERY /api/api/users {"where":{},"orderBy":{"name":"desc"}}',
+      'QUERY /api/api/users {"where":{}}',
+    ]);
+
+    // Every filter at once, the days of the date whole in the user's time zone
+    for (const sButton of ['name', 'role', 'banned', 'age', 'date'])
+      screen.getByText(sButton).click();
+    await expectNames('undefined name,role,banned,age,createdAt');
+    await waitFor(() => assert.equal(aRequests.length, 9));
+    assert.deepEqual(JSON.parse(aRequests[8].split(' ').slice(2).join(' ')).where, {
+      name: { ilike: '%an%' },
+      role: 'admin',
+      banned: false,
+      age: { gte: 18 },
+      createdAt: {
+        gte: new Date(2026, 10, 1).toISOString(),
+        lt: new Date(2026, 10, 27).toISOString(),
+      },
+    });
+
+    // Without a value it stops filtering by the field
+    screen.getByText('clear').click();
+    await expectNames('undefined role,banned,age,createdAt');
   });
 });
