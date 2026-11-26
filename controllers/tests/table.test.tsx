@@ -29,8 +29,14 @@ const oBackend = createServer((oReq, oRes) => {
     // The columns without rows when asked, or every user
     const isFields = JSON.parse(sBody || '{}').fields;
     const oResult = isFields
-      ? { values: [], count: 0, fields: ['id', 'name'] }
-      : { values: USERS, count: USERS.length };
+      ? {
+          values: [],
+          fields: [
+            { name: 'id', type: 'number' },
+            { name: 'name', type: 'string' },
+          ],
+        }
+      : { values: USERS };
     const sAnswer = JSON.stringify({ success: true, result: oResult });
     oRes.writeHead(200, { 'content-type': 'application/json' }).end(sAnswer);
   });
@@ -81,20 +87,20 @@ describe('table', () => {
     assert.deepEqual(aRequests, ['GET /api/api/users']);
   });
 
-  test('without columns it reads the names of the table once, beside the rows', async () => {
+  test('without columns it reads the fields of the table once, beside the rows, with their form type', async () => {
     // Renders the names of its fields
     const Users = createView(TableController, users => (
       <output>
         {users
           .fields()
-          .map(oField => oField.name)
+          .map(({ name, type = 'text' }) => `${name}:${type}`)
           .join(',')}
       </output>
     ));
     renderApp(<Users path="/users" />);
 
-    // The columns of the table, read once with no rows
-    await expectNames('id,name');
+    // The columns of the table with the form type of theirs, read once with no rows
+    await expectNames('id:number,name:text');
     assert.deepEqual([...aRequests].sort(), [
       'GET /api/api/users',
       'QUERY /api/api/users {"fields":true,"limit":0}',

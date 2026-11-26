@@ -44,6 +44,7 @@ export default {
     'Page you are trying to open does not exist. You may have mistyped the address, or the page has been moved to another URL. If you think this is an error contact support.',
   'nano.notFound.home': 'Take me back to home page',
   'nano.error.notFound': 'Not found',
+  'nano.error.invalidBody': 'Invalid data',
   'nano.error.notAuthenticated': 'Not authenticated',
   'nano.error.forbidden': 'Forbidden',
   'nano.error.tooManyRequests': 'Too many requests, please try again later.',

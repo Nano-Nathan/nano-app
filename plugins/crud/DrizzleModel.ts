@@ -1,0 +1,90 @@
+import { eq, getTableColumns } from 'drizzle-orm';
+import { Model, NanoError } from '@nano-app/backend';
+import { DATE_KINDS, FIELD_TYPES, SCHEMAS } from './const';
+import type { Table } from 'drizzle-orm';
+import type { ZodType } from 'zod';
+import type {
+  ModelAction,
+  ModelContext,
+  ModelField,
+  ModelValidations,
+  NanoObject,
+} from '@nano-app/backend';
+
+/** A table of the app's Drizzle client as a model: Drizzle's relational query reads it */
+export default class DrizzleModel extends Model {
+  private readonly sModel: string;
+
+  /** The table of a name in the app's relations, with the app's validations */
+  constructor(sModel: string, oValidations: ModelValidations = {}) {
+    super();
+    this.sModel = sModel;
+    this.validations = oValidations;
+  }
+
+  /** Fails at startup when the app's relations have no such model */
+  protected async init({ relations }: NanoObject): Promise<void> {
+    if (relations?.[this.sModel]) return;
+    throw new NanoError(
+      `crud: the model "${this.sModel}" is not in the relations of the app's database. Add its table to \`defineRelations\`.`,
+    );
+  }
+
+  /** Its columns with the type of their data; an enum's values as its options */
+  public async fields(oParams: NanoObject): Promise<ModelField[]> {
+    return Object.entries(getTableColumns(this.table(oParams))).map(([name, oColumn]) => {
+      // The kind of its data, `string date` → `date`, and its values when it is an enum
+      const [sBase, sKind] = oColumn.dataType.split(' ');
+      const isDate = DATE_KINDS.includes(sKind);
+      const type = isDate ? 'date' : (FIELD_TYPES[sBase] ?? 'string');
+      return { name, type, ...(oColumn.enumValues && { options: oColumn.enumValues }) };
+    });
+  }
+
+  /** Its records, with Drizzle's relational query */
+  public list(oQuery: NanoObject, { params }: ModelContext): Promise<NanoObject[]> {
+    return params.db.query[this.sModel].findMany(oQuery);
+  }
+
+  /** Inserts a record */
+  public async create(oBody: NanoObject, { params }: ModelContext): Promise<NanoObject> {
+    const [oRecord] = await params.db.insert(this.table(params)).values(oBody).returning();
+    return oRecord;
+  }
+
+  /** Updates the fields sent of the record of an id */
+  public async update(
+    sId: string,
+    oBody: NanoObject,
+    { params }: ModelContext,
+  ): Promise<NanoObject | undefined> {
+    const oTable = this.table(params);
+    const { id } = getTableColumns(oTable);
+    const oQuery = params.db.update(oTable).set(oBody).where(eq(id, sId));
+    const [oRecord] = await oQuery.returning();
+    return oRecord;
+  }
+
+  /** Deletes the record of an id */
+  public async remove(sId: string, { params }: ModelContext): Promise<NanoObject | undefined> {
+    const oTable = this.table(params);
+    const { id } = getTableColumns(oTable);
+    const [oRecord] = await params.db.delete(oTable).where(eq(id, sId)).returning();
+    return oRecord;
+  }
+
+  /** The app's validation of an action, else the schema of its table for a write */
+  protected schema(sAction: ModelAction, oParams: NanoObject): ZodType | undefined {
+    return super.schema(sAction, oParams) ?? SCHEMAS[sAction]?.(this.table(oParams));
+  }
+
+  /** Each action asks its own permission on its table */
+  protected permissions(sAction: ModelAction): NanoObject<string[]> {
+    return { [this.sModel]: [sAction] };
+  }
+
+  /** Its Drizzle table, from the app's relations */
+  private table({ relations }: NanoObject): Table {
+    return relations[this.sModel].table;
+  }
+}

@@ -18,8 +18,9 @@ pnpm add @nano-app/backend
 | `createPlugin(creator)`            | Types a plugin factory and its options.                                             |
 | `createPluginCallbacks(callbacks)` | Types the callbacks of a plugin (`createPluginCallbacks<{ db: MyDb }>` types `db`). |
 | `NanoError`                        | The error type.                                                                     |
+| `Model`                            | Base class of a source of records with crud's contract. See [Model](#model).        |
 
-Types: `Request` (Express), `ApiResponse`, `ApiPromise`, `RouteEntry`, `HandlerParams`, `NanoObject`, `PluginConfig`, `PluginOptions`, `PluginCallbacks`.
+Types: `Request` (Express), `ApiResponse`, `ApiPromise`, `RouteEntry`, `HandlerParams`, `NanoObject`, `PluginConfig`, `PluginOptions`, `PluginCallbacks`, `ModelField`, `FieldType`, `ModelAction`, `ModelContext`, `ModelValidations`.
 
 ## createNanoApp
 
@@ -179,23 +180,48 @@ A route asks for permissions of Better Auth's [admin plugin](https://www.better-
 
 With the admin plugin in `auth.plugins`, `<basePath>/users` manages its users with the contract of crud, for `DataTable` of `@nano-app/mantine`:
 
-| Request                   | Answer                                    | Permission     |
-| ------------------------- | ----------------------------------------- | -------------- |
-| `GET /auth/users`         | The list in `result`: `{ values, count }` | `user: list`   |
-| `POST /auth/users`        | The created user                          | `user: create` |
-| `PUT /auth/users/<id>`    | The updated user                          | `user: update` |
-| `DELETE /auth/users/<id>` | `{ success }`                             | `user: delete` |
+| Request                    | Answer                                    | Permission     |
+| -------------------------- | ----------------------------------------- | -------------- |
+| `GET /auth/users`          | The list in `result`: `{ values }`        | `user: list`   |
+| `GET /auth/users/<id>`     | One user                                  | `user: list`   |
+| `QUERY /auth/users{/<id>}` | The list, filtered and sorted by the body | `user: list`   |
+| `POST /auth/users`         | The created user                          | `user: create` |
+| `PUT /auth/users/<id>`     | The updated user                          | `user: update` |
+| `DELETE /auth/users/<id>`  | The deleted user                          | `user: delete` |
 
-- Each one calls the admin plugin with the session of the request: Better Auth checks it too.
+- It is a [Model](#model): `fields: true` in a `QUERY` body adds the fields of the user with their type; a user that does not exist answers `404`.
+- Reads go through Better Auth's `internalAdapter`, past the checks of the admin plugin: the route asks `user: list` itself. Writes call the admin plugin with the session of the request: Better Auth checks it too.
 - `POST` takes `email`, `name`, `role` and, optionally, `password`; `PUT` the fields to change.
+- `QUERY` takes the body of crud over the fields of the user: `where` with a value (its equality) or `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in` and `ilike` as `%x%` (without case), as many as needed; `orderBy` with one field; `limit` and `offset`. Without `limit`, `100`. Dates compare in ISO. Anything else answers `400` `nano.error.invalidBody`.
 
 ### Roles
 
 With the admin plugin, `<basePath>/roles` lists its roles with the contract of crud, for a `select` with `options: { path: '/auth/roles' }`. They are the `roles` of its options, or its default ones (`admin`, `user`): they live in code, so the list is read-only.
 
-| Request           | Answer                                                                       | Permission   |
-| ----------------- | ---------------------------------------------------------------------------- | ------------ |
-| `GET /auth/roles` | The list in `result`: `{ values, count }`, each `{ id, name }` with its name | `user: list` |
+| Request                    | Answer                                                                | Permission   |
+| -------------------------- | --------------------------------------------------------------------- | ------------ |
+| `GET /auth/roles`          | The list in `result`: `{ values }`, each `{ id, name }` with its name | `user: list` |
+| `GET /auth/roles/<id>`     | One role                                                              | `user: list` |
+| `QUERY /auth/roles{/<id>}` | The same; its body does not filter them                               | `user: list` |
+
+## Model
+
+A source of records with crud's contract on `{/:id}`: crud's tables, Better Auth's users and roles, or any of the app. A subclass fills its source; `route()` gives the `RouteEntry`, for a route file (`export default new ApiKeys().route();`) or the `routes` of a plugin.
+
+| Request                | Calls                       | Answer                                                         |
+| ---------------------- | --------------------------- | -------------------------------------------------------------- |
+| `GET`, `QUERY`         | `list(query, context)`      | `{ values }`; with `fields: true` in the body, also `fields()` |
+| `GET`, `QUERY` `/<id>` | `read(id, query, context)`  | The record, `404` without it                                   |
+| `POST`                 | `create(body, context)`     | The created record                                             |
+| `PUT /<id>`            | `update(id, body, context)` | The updated record, `404` without it                           |
+| `DELETE /<id>`         | `remove(id, context)`       | The deleted record, `404` without it                           |
+
+- `fields(params)`, `list` and `permissions(action)` are abstract. `read` takes the first of `list` with `where: { id }` by default; `create`, `update` and `remove` answer `405` unless the subclass has them.
+- `fields()` answers `ModelField[]`: `{ name, type, options? }`, `type` one of `string`, `number`, `boolean`, `date`, `json`, and `options` the values of an enum.
+- Each method asks `permissions(action)` of its action: `read`, `create`, `update` or `delete`.
+- A list without `limit` brings `100`.
+- The body goes through `schema(action, params)`, `validations[action]` by default (`ModelValidations`: `read`, `create`, `update`): one that breaks it answers `400` `nano.error.invalidBody`. Without a schema it goes as it came.
+- `context` is `{ req, params }`: the request and the params of the route (`db`, `relations`, `session`). `init(params)` runs once when the route mounts.
 
 ## createPlugin
 

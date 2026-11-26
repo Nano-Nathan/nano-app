@@ -3,9 +3,9 @@ import { AUTH_PATH } from '@nano-app/core/const';
 import { AUTH_NAME, PRIVATE_NETWORKS } from '../const';
 import DatabaseManager from '../database/DatabaseManager';
 import BetterAuth from '../database/clients/BetterAuth';
+import AuthRoles from './AuthRoles';
+import AuthUsers from './AuthUsers';
 import contract from './contract';
-import roles from './roles';
-import users from './users';
 import type { Request } from 'express';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { Auth as BetterAuthInstance } from 'better-auth';
@@ -56,7 +56,10 @@ export default abstract class Auth {
     // Its users and roles with crud's contract, when its admin plugin is on
     const oAdmin = oRest.plugins?.find(oPlugin => oPlugin.id === 'admin');
     const oRoutes: NanoObject<RouteEntry> = oAdmin
-      ? { '/users': users(oAuth, fromNodeHeaders), '/roles': await roles(oAdmin) }
+      ? {
+          '/users': new AuthUsers(oAuth, fromNodeHeaders).route(),
+          '/roles': new AuthRoles(oAdmin).route(),
+        }
       : {};
     this.oPlugin = { name: AUTH_NAME, basePath, routes: oRoutes };
     return [{ path: `${basePath}/{*path}`, handler: toNodeHandler(oAuth) }];

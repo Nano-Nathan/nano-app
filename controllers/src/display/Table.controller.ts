@@ -1,6 +1,6 @@
 import ApiController from '../utils/ApiController';
-import { FIELDS_QUERY, OPEN_KEY } from './const';
-import type { ApiResponse } from '@nano-app/core/types/api';
+import { FIELDS_QUERY, FORM_TYPES, OPEN_KEY } from './const';
+import type { ApiResponse, ModelField } from '@nano-app/core/types/api';
 import type { NanoObject } from '@nano-app/core/types/objects';
 import type { Field, FormField } from '../types/field';
 import type { TableAction } from '../types/table';
@@ -34,10 +34,17 @@ export default class TableController extends ApiController {
     return !this.isLoading() && !this.rows().length;
   }
 
-  /** Its columns, from `columns` or the table, also the fields of its form; each label `nano.label.<name>` by default */
+  /** Its columns, from `columns` or the model's fields with the form type of theirs, also the fields of its form; each label `nano.label.<name>` by default */
   public fields(): FormField[] {
-    const aNames: string[] = this.api.get(this.props.path, FIELDS_QUERY)?.result?.fields ?? [];
-    return this.props.columns ?? aNames.map(name => ({ name, label: `nano.label.${name}` }));
+    const aFields: ModelField[] = this.api.get(this.props.path, FIELDS_QUERY)?.result?.fields ?? [];
+    return (
+      this.props.columns ??
+      aFields.map(({ name, type }) => ({
+        name,
+        label: `nano.label.${name}`,
+        type: FORM_TYPES[type],
+      }))
+    );
   }
 
   /** The text of a row's cell: its field's value as `format` shows it */

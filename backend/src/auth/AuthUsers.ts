@@ -1,0 +1,94 @@
+import Model from '../model/Model';
+import { FIELD_TYPES, USER_ACTIONS } from './const';
+import query, { schema } from './query';
+import type { IncomingHttpHeaders } from 'node:http';
+import type { ZodType } from 'zod';
+import type { Auth as BetterAuthInstance, User } from 'better-auth';
+import type { parseUserOutput } from 'better-auth/db';
+import type { FieldType, ModelField, NanoObject } from '@nano-app/core';
+import type { ModelAction, ModelContext } from '../types/model';
+
+/** The users of Better Auth: read from its adapter, written through its admin plugin */
+export default class AuthUsers extends Model {
+  private readonly oAuth: BetterAuthInstance<any>;
+  private readonly fnHeaders: (oHeaders: IncomingHttpHeaders) => Headers;
+  /** Its context and its output of a user, once its route mounts */
+  private oContext!: NanoObject;
+  private fnOutput!: typeof parseUserOutput;
+
+  /** The users of an instance, its admin plugin on, with the headers of each request */
+  constructor(
+    oAuth: BetterAuthInstance<any>,
+    fnHeaders: (oHeaders: IncomingHttpHeaders) => Headers,
+  ) {
+    super();
+    this.oAuth = oAuth;
+    this.fnHeaders = fnHeaders;
+  }
+
+  /** Takes its database and how it answers a user */
+  protected async init(): Promise<void> {
+    this.oContext = await this.oAuth.$context;
+    this.fnOutput = (await import('better-auth/db')).parseUserOutput;
+  }
+
+  /** The fields of its users a response shows, with their type; an enum's values as its options */
+  public async fields(): Promise<ModelField[]> {
+    const aFields = Object.entries<NanoObject>(this.oContext.tables.user.fields)
+      .filter(([, oField]) => oField.returned !== false)
+      .map(([name, { type }]) => {
+        const isEnum = Array.isArray(type);
+        const sType: FieldType = isEnum ? 'string' : (FIELD_TYPES[type] ?? 'json');
+        return { name, type: sType, ...(isEnum && { options: type }) };
+      });
+    return [{ name: 'id', type: 'string' }, ...aFields];
+  }
+
+  /** The users a query asks for, as a response shows them */
+  public async list(oQuery: NanoObject): Promise<NanoObject[]> {
+    const { internalAdapter, options } = this.oContext;
+    const aUsers: User[] = await internalAdapter.listUsers(...query(oQuery));
+    return aUsers.map(oUser => this.fnOutput(options, oUser));
+  }
+
+  /** Creates a user through the admin plugin */
+  public async create(oBody: NanoObject, { req }: ModelContext): Promise<NanoObject> {
+    const { user } = await this.api().createUser({ body: oBody, headers: this.headers(req) });
+    return user;
+  }
+
+  /** Updates a user through the admin plugin */
+  public async update(sId: string, oBody: NanoObject, { req }: ModelContext): Promise<NanoObject> {
+    const body = { userId: sId, data: oBody };
+    return this.api().adminUpdateUser({ body, headers: this.headers(req) });
+  }
+
+  /** Deletes a user through the admin plugin and gives it; none when it does not exist */
+  public async remove(sId: string, oContext: ModelContext): Promise<NanoObject | undefined> {
+    const oUser = await this.read(sId, {}, oContext);
+    if (!oUser) return undefined;
+    await this.api().removeUser({ body: { userId: sId }, headers: this.headers(oContext.req) });
+    return oUser;
+  }
+
+  /** A query of its fields, with the operators Better Auth has and one sort */
+  protected schema(sAction: ModelAction): ZodType | undefined {
+    if (sAction !== 'read') return undefined;
+    return schema(['id', ...Object.keys(this.oContext.tables.user.fields)]);
+  }
+
+  /** The permission of the admin plugin over its users for each action */
+  protected permissions(sAction: ModelAction): NanoObject<string[]> {
+    return { user: [USER_ACTIONS[sAction]] };
+  }
+
+  /** Its admin plugin's endpoints, unknown to the type of the instance */
+  private api(): NanoObject {
+    return this.oAuth.api;
+  }
+
+  /** The headers of a request as Better Auth reads them, so the admin plugin asks its session */
+  private headers(oReq: ModelContext['req']): Headers {
+    return this.fnHeaders(oReq.headers);
+  }
+}

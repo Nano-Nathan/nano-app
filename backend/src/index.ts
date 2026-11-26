@@ -2,12 +2,16 @@
 export type { Request } from 'express';
 
 /** HTTP contract */
-export type { ApiPromise, ApiResponse, NanoObject } from '@nano-app/core';
+export type { ApiPromise, ApiResponse, FieldType, ModelField, NanoObject } from '@nano-app/core';
 export type { RouteEntry, HandlerParams } from './types/route';
 
 /** What the creators return: a published plugin's types name them */
 export type { PluginConfig, PluginOptions } from './types/plugin';
 export type { PluginCallbacks } from './types/route';
+
+/** Records of any source with crud's contract: a subclass fills its source */
+export { default as Model } from './model/Model';
+export type { ModelAction, ModelContext, ModelValidations } from './types/model';
 
 /** Creators */
 export * from './lib/creators';

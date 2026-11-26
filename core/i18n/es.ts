@@ -44,6 +44,7 @@ export default {
     'La página que intentás abrir no existe. Puede que hayas escrito mal la dirección o que la página se haya movido a otra URL. Si creés que es un error, contactá a soporte.',
   'nano.notFound.home': 'Volver a la página de inicio',
   'nano.error.notFound': 'No encontrado',
+  'nano.error.invalidBody': 'Datos inválidos',
   'nano.error.notAuthenticated': 'No autenticado',
   'nano.error.forbidden': 'Sin permiso',
   'nano.error.tooManyRequests': 'Demasiados pedidos, probá de nuevo en un momento.',

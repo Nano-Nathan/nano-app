@@ -42,7 +42,7 @@ createNanoApp({ plugins: { after: [crud({ models: ['note'] })] } });
 
 | Request                 | Answer                                                 | Permission |
 | ----------------------- | ------------------------------------------------------ | ---------- |
-| `GET /<model>`          | The list in `result`: `{ values, count }`              | `read`     |
+| `GET /<model>`          | The list in `result`: `{ values }`                     | `read`     |
 | `GET /<model>/<id>`     | One record                                             | `read`     |
 | `QUERY /<model>{/<id>}` | The list or one record, with `QueryParams` as the body | `read`     |
 | `POST /<model>`         | The created record                                     | `create`   |
@@ -50,8 +50,8 @@ createNanoApp({ plugins: { after: [crud({ models: ['note'] })] } });
 | `DELETE /<model>/<id>`  | The deleted record                                     | `delete`   |
 
 - `QueryParams` is Drizzle's relational query: `where`, `columns`, `orderBy`, `limit`, `offset`, `with`. Without `limit`, `100`.
-- `count` is how many records the answer brings.
-- `fields: true` in a `QUERY` body adds `fields` to the list: the names of the table's columns. With `limit: 0`, only them.
+- `fields: true` in a `QUERY` body adds `fields` to the list: the table's columns as `{ name, type, options? }`, the type from the column's data (`string`, `number`, `boolean`, `date`, `json`) and `options` the values of an enum. With `limit: 0`, only them.
+- Each table is a `DrizzleModel`, a [Model](backend.md#model) of `@nano-app/backend`: a missing record answers `404`.
 - Postgres casts `<id>` to the type of the `id` column.
 - A model not in `models` answers `404`. One in `models` but not in the app's relations stops the startup.
 - Permissions are asked only with Better Auth on, and only on the table of the URL. `403` without them.
@@ -68,7 +68,7 @@ Per model, a zod schema per action:
 | `create` | The body of `POST`; by default, Drizzle's `createInsertSchema` of the table |
 | `update` | The body of `PUT`; by default, Drizzle's `createUpdateSchema` of the table  |
 
-A body that breaks its validation answers `400` with the field and zod's message. One that passes goes on as zod gives it: keys it does not name are dropped and defaults are set. A `QUERY` without a `read` validation goes to Drizzle as it came.
+A body that breaks its validation answers `400` `nano.error.invalidBody`. One that passes goes on as zod gives it: keys it does not name are dropped and defaults are set. A `QUERY` without a `read` validation goes to Drizzle as it came.
 
 ### Related tables
 

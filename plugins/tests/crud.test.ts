@@ -83,10 +83,9 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
     // Reads the notes without parameters
     const { status, body } = await request(oServer.url, '/note');
 
-    // Checks the list and its count
+    // Checks the list
     assert.equal(status, 200);
     assert.ok(body.result.values.length >= 2);
-    assert.equal(body.result.count, body.result.values.length);
   });
 
   test('QUERY filters, orders, pages and picks columns', async () => {
@@ -99,16 +98,23 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
       columns: { title: true },
     });
 
-    // Checks the page, its fields and its count
-    assert.deepEqual(body.result, { values: [{ title: `${sTag}-a` }], count: 1 });
+    // Checks the page and its fields
+    assert.deepEqual(body.result, { values: [{ title: `${sTag}-a` }] });
   });
 
-  test('QUERY with fields answers the names of the columns of the table', async () => {
+  test('QUERY with fields answers the columns of the table with their type', async () => {
     // Asks the columns of the comments, with no rows
     const { body } = await send('QUERY', oServer.url, '/comment', { fields: true, limit: 0 });
 
-    // Checks the names, without rows
-    assert.deepEqual(body.result, { values: [], count: 0, fields: ['id', 'text', 'noteId'] });
+    // Checks the names and types, without rows
+    assert.deepEqual(body.result, {
+      values: [],
+      fields: [
+        { name: 'id', type: 'string' },
+        { name: 'text', type: 'string' },
+        { name: 'noteId', type: 'number' },
+      ],
+    });
   });
 
   test('QUERY reads one record by its string id', async () => {
@@ -142,15 +148,15 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
     assert.equal(status, 404);
   });
 
-  test('a body that breaks the validation of the app answers 400 with the field and the rule', async () => {
+  test('a body that breaks the validation of the app answers 400 nano.error.invalidBody', async () => {
     // Creates a comment whose text is a number, and asks for more comments than the app allows
     const oInsert = await send('POST', oServer.url, '/comment', { text: 1, noteId: iNoteId });
     const oQuery = await send('QUERY', oServer.url, '/comment', { limit: 51 });
 
     // Checks that both name their field
     assert.deepEqual([oInsert.status, oQuery.status], [400, 400]);
-    assert.match(oInsert.body.message, /^text: /);
-    assert.match(oQuery.body.message, /^limit: /);
+    assert.equal(oInsert.body.message, 'nano.error.invalidBody');
+    assert.equal(oQuery.body.message, 'nano.error.invalidBody');
   });
 
   test('a query filters by a relation and loads it', async () => {
@@ -160,11 +166,11 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
       with: { note: true },
     });
 
-    // Checks the comment, the note it brings and the count
+    // Checks the comment and the note it brings
     assert.equal(status, 200);
+    assert.equal(body.result.values.length, 1);
     assert.equal(body.result.values[0].text, 'first');
     assert.equal(body.result.values[0].note.title, `${sTag}-a`);
-    assert.equal(body.result.count, 1);
   });
 
   test('Postgres errors answer 500 without their message, and a body off the table 400', async () => {
@@ -188,6 +194,6 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
 
     // The schema of the table stops the note without its title before Postgres
     assert.equal(oInvalid.status, 400);
-    assert.match(oInvalid.body.message, /^title: /);
+    assert.equal(oInvalid.body.message, 'nano.error.invalidBody');
   });
 });
