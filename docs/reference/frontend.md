@@ -77,6 +77,7 @@ A store with a backend. Besides `get` and `set`:
 
 - Each method returns a promise of the `ApiResponse`, with its HTTP `status`.
 - A read keeps its answer over what was there: a field the new answer lacks stays from the last one.
+- A `QUERY` with an empty query (`{}`) keeps its answer at its path, as a `GET` of it: `get(path)` reads either.
 - An answer without `success` is a failure. A non-JSON answer becomes `{ success: false, message: 'nano.error.requestFailed', result: <text> }`, and no answer `{ success: false, message: 'nano.error.requestFailed' }`.
 - On the server (the first HTML render), a request asks nothing and resolves with `{}`.
 

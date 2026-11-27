@@ -2,10 +2,10 @@
 
 import { Select } from '@mantine/core';
 import { createView } from '@nano-app/frontend';
-import { FieldController } from '@nano-app/controllers';
+import { OptionsController } from '@nano-app/controllers';
 
 /** A Mantine select of the field's options, with its label and its error */
-export default createView(FieldController, input => (
+export default createView(OptionsController, input => (
   <Select
     label={input.label()}
     placeholder={input.placeholder()}

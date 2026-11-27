@@ -86,7 +86,7 @@ describe('table', () => {
 
     // Reads only the rows: the view gave its columns
     await expectNames('@Ana,@Beto,@Ciro');
-    assert.deepEqual(aRequests, ['QUERY /api/api/users {"where":{}}']);
+    assert.deepEqual(aRequests, ['QUERY /api/api/users {}']);
   });
 
   test('without columns it reads the fields of the table once, beside the rows, with their form type and an enum as a select', async () => {
@@ -105,7 +105,7 @@ describe('table', () => {
     await expectNames('id:number,name:text,banned:switch,role:selectadmin,user');
     assert.deepEqual([...aRequests].sort(), [
       'QUERY /api/api/users {"fields":true,"limit":0}',
-      'QUERY /api/api/users {"where":{}}',
+      'QUERY /api/api/users {}',
     ]);
   });
 
@@ -247,7 +247,7 @@ describe('table', () => {
     renderApp(<Users path="/users" columns={COLUMNS} />);
     await expectNames('@Ana,@Beto,@Ciro');
 
-    assert.deepEqual(aRequests, ['QUERY /api/admin/users {"where":{}}']);
+    assert.deepEqual(aRequests, ['QUERY /api/admin/users {}']);
   });
 
   test('sort and filter read the rows with the where of each type and one sort', async () => {
@@ -281,9 +281,9 @@ describe('table', () => {
     for (const sButton of ['asc', 'desc', 'desc']) screen.getByText(sButton).click();
     await waitFor(() => assert.equal(aRequests.length, 4));
     assert.deepEqual(aRequests.slice(1), [
-      'QUERY /api/api/users {"where":{},"orderBy":{"name":"asc"}}',
-      'QUERY /api/api/users {"where":{},"orderBy":{"name":"desc"}}',
-      'QUERY /api/api/users {"where":{}}',
+      'QUERY /api/api/users {"orderBy":{"name":"asc"}}',
+      'QUERY /api/api/users {"orderBy":{"name":"desc"}}',
+      'QUERY /api/api/users {}',
     ]);
 
     // Every filter at once, the days of the date whole in the user's time zone

@@ -7,32 +7,33 @@ import { createServer } from 'node:http';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { z } from 'zod';
 import { createView } from '@nano-app/frontend';
-import { FieldController } from '../src';
+import { FieldController, OptionsController } from '../src';
 import TestApp from './provider';
 import type { FormField } from '../src/types/field';
 
 const PORT = 4201;
 
+// Requests the backend received, with their body
+const aRequests: string[] = [];
+
 // Backend behind the proxy: answers the roles of a select
-const oBackend = createServer((_oReq, oRes) => {
-  const aRoles = [
-    { id: 1, name: 'Admin' },
-    { id: 2, name: 'User' },
-  ];
-  const sAnswer = JSON.stringify({
-    success: true,
-    result: { values: aRoles, count: 2 },
+const oBackend = createServer((oReq, oRes) => {
+  let sBody = '';
+  oReq.on('data', oChunk => (sBody += oChunk));
+  oReq.on('end', () => {
+    // Keeps the request, then answers the roles
+    aRequests.push(`${oReq.method} ${oReq.url} ${sBody}`.trim());
+    const aRoles = [
+      { id: 1, name: 'Admin' },
+      { id: 2, name: 'User' },
+    ];
+    const sAnswer = JSON.stringify({ success: true, result: { values: aRoles } });
+    oRes.writeHead(200, { 'content-type': 'application/json' }).end(sAnswer);
   });
-  oRes.writeHead(200, { 'content-type': 'application/json' }).end(sAnswer);
 });
 
-/** Field whose options come from the `api` store */
-class SelectController extends FieldController {
-  protected api = this.stores.api;
-}
-
 // View of a select: shows its options
-const Select = createView(SelectController, select => (
+const Select = createView(OptionsController, select => (
   <output>
     {select
       .options()
@@ -203,7 +204,7 @@ describe('field', () => {
 
   test('a select keeps the value of the item it chose, of its own type, and no value when cleared', async () => {
     // Renders a select of roles that chooses the text of the second one, or clears it
-    const Choice = createView(SelectController, choice => (
+    const Choice = createView(OptionsController, choice => (
       <>
         <button onClick={() => choice.change('2')}>choose</button>
         <button onClick={() => choice.change(null)}>clear</button>
@@ -229,7 +230,7 @@ describe('field', () => {
     );
   });
 
-  test('options are the items of their path, read when the view mounts', async () => {
+  test('options are the items of their path, read as a list when the view mounts', async () => {
     // Renders a select of roles
     const oRole: FormField = { name: 'role', options: { path: '/roles' } };
     render(
@@ -238,8 +239,9 @@ describe('field', () => {
       </TestApp>,
     );
 
-    // Shows the roles of the backend
+    // Shows the roles of the backend, read with the query of any list of its path
     await waitFor(() => assert.equal(screen.getByRole('status').textContent, '1:Admin,2:User'));
+    assert.deepEqual(aRequests.slice(-1), ['QUERY /api/api/roles {}']);
   });
 
   test('fixed options are their values, each its value and its text, with no request', async () => {

@@ -31,7 +31,7 @@ export default class ApiController extends AppController {
   }
 
   /** `api.QUERY` */
-  protected QUERY(sPath: string, oQuery: QueryParams): Promise<ApiResponse> {
+  protected QUERY(sPath: string, oQuery: QueryParams = {}): Promise<ApiResponse> {
     return this.request(() => this.api.QUERY(sPath, oQuery));
   }
 

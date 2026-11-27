@@ -80,7 +80,7 @@ export default createShell({
 | `Input`     | `FieldController`    | `form`, `field` (`label`, `type`)                                     |
 | `Password`  | `FieldController`    | `form`, `field` (`label`)                                             |
 | `Numeric`   | `FieldController`    | `form`, `field` (`label`)                                             |
-| `Select`    | `FieldController`    | `form`, `field` (`label`, `options`)                                  |
+| `Select`    | `OptionsController`  | `form`, `field` (`label`, `options`)                                  |
 | `Switch`    | `FieldController`    | `form`, `field` (`label`)                                             |
 | `Calendar`  | `FieldController`    | `form`, `field` (`label`)                                             |
 | `Form`      | `FormController`     | `name`, `fields`, `onSubmit`, `children`                              |

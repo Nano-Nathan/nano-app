@@ -142,7 +142,7 @@ export default class TableController extends ApiController {
     return this.QUERY(this.props.path, this.query());
   }
 
-  /** crud's query of its filters and its sort */
+  /** crud's query of its filters and its sort; `where` only with a filter, so without any it reads as any list of its path */
   protected query(): QueryParams {
     const oSort = this.get('/sort');
     const aWhere = this.filters().map(({ name, type = 'text' }) => [
@@ -150,7 +150,7 @@ export default class TableController extends ApiController {
       (FIELD_TYPES[type] ?? FIELD_TYPES.text).where(this.filtered(name)),
     ]);
     return {
-      where: Object.fromEntries(aWhere),
+      ...(aWhere.length > 0 && { where: Object.fromEntries(aWhere) }),
       orderBy: oSort && { [oSort.field]: oSort.direction },
     };
   }

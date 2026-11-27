@@ -52,31 +52,40 @@ Sign-up, sign-in and sign-out with Better Auth of the `api` store's backend.
 
 The controller of a field view. Props: `form` (the form's name) and `field` (its config).
 
-| Method          | Description                                                                                                                                                    |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value()`       | The value kept, through `format`.                                                                                                                              |
-| `change(value)` | Keeps the value, through `parse`, and validates it.                                                                                                            |
-| `error()`       | The text of the first rule the value breaks.                                                                                                                   |
-| `label()`       | The text of the field's `label` key.                                                                                                                           |
-| `placeholder()` | The text of `placeholder`, else of `nano.form.placeholder.<type>` (`text`, `email`, `password`, `number`, `select`, `date`; any other type takes `text`).      |
-| `options()`     | The items of `GET options.path` (`result.values`, read when the view mounts), or `options.values` each as its value and its text, as `{ value, label }` texts. |
+| Method          | Description                                                                                                                                               |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value()`       | The value kept, through `format`.                                                                                                                         |
+| `change(value)` | Keeps the value, through `parse`, and validates it.                                                                                                       |
+| `error()`       | The text of the first rule the value breaks.                                                                                                              |
+| `label()`       | The text of the field's `label` key.                                                                                                                      |
+| `placeholder()` | The text of `placeholder`, else of `nano.form.placeholder.<type>` (`text`, `email`, `password`, `number`, `select`, `date`; any other type takes `text`). |
+
+## OptionsController
+
+A `FieldController` of a field that chooses among options (`Select`): fixed values or the list of a path. Besides the methods of `FieldController`:
+
+| Member      | Description                                                                                                                                                                |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api`       | The api store of the options, `api` by default: `protected api = this.stores.admin;`.                                                                                      |
+| `options()` | The items of `options.path`, read with `QUERY {}` when the view mounts (`result.values`), or `options.values` each as its value and its text, as `{ value, label }` texts. |
+
+- `change` keeps the value of the item it chose, of its own type (a numeric `id` as a number); its own `parse` goes first.
 
 ### FormField
 
-| Key           | Description                                                                                                                                                                                               |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`        | Key of its value.                                                                                                                                                                                         |
-| `type`        | Type of its view, `text` by default. `number` keeps a numeric text as a number.                                                                                                                           |
-| `label`       | Key of the text of its label.                                                                                                                                                                             |
-| `placeholder` | Key of the text of its placeholder; by default the one of its type.                                                                                                                                       |
-| `validation`  | A zod schema. Its messages are keys of the texts.                                                                                                                                                         |
-| `format`      | What the view shows of the value kept.                                                                                                                                                                    |
-| `parse`       | What to keep of what the view gives.                                                                                                                                                                      |
-| `options`     | `{ path, value, label }`: the items of a select, from the `api` store; `value` and `label` are the keys of an item, `id` and `name` by default. `{ values }` instead gives fixed values, with no request. |
-| any other     | Passed as is to its view (`disabled`).                                                                                                                                                                    |
+| Key           | Description                                                                                                                                                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | Key of its value.                                                                                                                                                                                                               |
+| `type`        | Type of its view, `text` by default. `number` keeps a numeric text as a number.                                                                                                                                                 |
+| `label`       | Key of the text of its label.                                                                                                                                                                                                   |
+| `placeholder` | Key of the text of its placeholder; by default the one of its type.                                                                                                                                                             |
+| `validation`  | A zod schema. Its messages are keys of the texts.                                                                                                                                                                               |
+| `format`      | What the view shows of the value kept.                                                                                                                                                                                          |
+| `parse`       | What to keep of what the view gives.                                                                                                                                                                                            |
+| `options`     | `{ path, value, label }`: the items of a field of `OptionsController`, from the `api` store; `value` and `label` are the keys of an item, `id` and `name` by default. `{ values }` instead gives fixed values, with no request. |
+| any other     | Passed as is to its view (`disabled`).                                                                                                                                                                                          |
 
 - An empty text or `null` is kept as `undefined`.
-- A `select` keeps the value of the item it chose, of its own type (a numeric `id` as a number).
 - State: `/form/<form>/values/<name>` and `/form/<form>/errors/<name>` of `app`.
 - To show only the field's messages, put `noValidate` on the `<form>`.
 
