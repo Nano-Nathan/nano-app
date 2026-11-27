@@ -28,8 +28,14 @@ const oBackend = createServer((oReq, oRes) => {
     const isFields = JSON.parse(sBody || '{}').fields;
     const aValues = oReq.url?.endsWith('/empty') ? [] : USERS;
     const oResult = isFields
-      ? { values: [], count: 0, fields: ['name', 'age'] }
-      : { values: aValues, count: aValues.length };
+      ? {
+          values: [],
+          fields: [
+            { name: 'name', type: 'string' },
+            { name: 'age', type: 'number' },
+          ],
+        }
+      : { values: aValues };
     const sAnswer = JSON.stringify({ success: true, result: oResult });
     oRes.writeHead(200, { 'content-type': 'application/json' }).end(sAnswer);
   });
@@ -66,7 +72,7 @@ test('DataTable shows a column per field and a row per item, each cell as its fo
   assert.ok(screen.getByText('Email'));
   assert.ok(screen.getByText('i18n.age'));
   assert.ok(screen.getByText('41 years'));
-  assert.equal(aRequests[0], 'GET /api/api/users ');
+  assert.equal(aRequests[0], 'QUERY /api/api/users {}');
 });
 
 test('DataTable without columns shows those of the table, and a row that invites to create the first one', async () => {

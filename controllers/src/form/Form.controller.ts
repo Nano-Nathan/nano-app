@@ -15,6 +15,12 @@ export default class FormController extends AppController {
   /** View of each field type (`{ text: Input, select: Select }`), the prop `components`; `text` shows the types without one */
   protected components: NanoObject<(props: ComponentProps) => ReactNode> = this.props.components;
 
+  /** Starts with the prop `values` when the view gives them, without errors */
+  public onMount(): void {
+    const { values } = this.props;
+    if (values) this.set('', { values });
+  }
+
   /** The view of each field, with its form and its config */
   public fields(): ReactNode[] {
     const { name } = this.props;

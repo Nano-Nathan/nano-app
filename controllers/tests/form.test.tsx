@@ -3,7 +3,7 @@ import './dom';
 import './env/form';
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { z } from 'zod';
 import { createView } from '@nano-app/frontend';
 import { FieldController } from '../src';
@@ -65,13 +65,14 @@ const Login = createView(LoginController, login => (
   </form>
 ));
 
-/** Renders the login, whose onSubmit keeps the values and answers `sent` */
-function renderLogin(): void {
+/** Renders the login, with the values it starts with, whose onSubmit keeps the values and answers `sent` */
+function renderLogin(oValues?: NanoObject): void {
   render(
     <TestApp>
       <Login
         name="login"
         fields={LOGIN}
+        values={oValues}
         onSubmit={(oValues: NanoObject) => {
           aSent.push(oValues);
           return 'sent';
@@ -160,6 +161,18 @@ describe('form', () => {
     // Sends the email and the age as a number, and returns the answer of onSubmit
     assert.deepEqual(aSent, [{ email: 'ana@mail.com', age: 30 }]);
     assert.deepEqual(aReturned, ['sent']);
+  });
+
+  test('values are the ones it starts with, and submit sends them', async () => {
+    // Renders the login with an email and submits it untouched
+    renderLogin({ email: 'bea@mail.com' });
+    await waitFor(() =>
+      assert.equal(screen.getByLabelText<HTMLInputElement>('email').value, 'bea@mail.com'),
+    );
+    fireEvent.click(screen.getByText('send'));
+
+    // Sends the values it started with
+    assert.deepEqual(aSent, [{ email: 'bea@mail.com' }]);
   });
 
   test('reset empties the values and the errors', () => {

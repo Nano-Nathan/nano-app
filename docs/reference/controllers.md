@@ -91,25 +91,23 @@ A `FieldController` of a field that chooses among options (`Select`): fixed valu
 
 ## FormController
 
-A form from a list of fields. Props: `name`, `fields`, `onSubmit`, and `components` unless a subclass sets them.
+A form from a list of fields. Props: `name`, `fields`, `onSubmit`, `values` (the values it starts with, optional), and `components` unless a subclass sets them.
 
 | Field        | Description                                     |
 | ------------ | ----------------------------------------------- |
 | `components` | The view of each field type: `{ text: Input }`. |
 
-| Method          | Description                                                                                                                     |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `isLoading()`   | Whether its rows, or its columns when `columns` is not given, are still to come: a request is out, or one has not answered yet. |
-| `isEmpty()`     | Whether it has read its rows and there are none.                                                                                |
-| `fields()`      | The view of each field, in order: the view of its `type`, or of `text`. Neither stops the render.                               |
-| `submit(event)` | Stops the browser's submit, validates every field, and calls `onSubmit(values)` when none breaks a rule.                        |
-| `reset()`       | Empties the values and the errors.                                                                                              |
+| Method          | Description                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------- |
+| `fields()`      | The view of each field, in order: the view of its `type`, or of `text`. Neither stops the render.        |
+| `submit(event)` | Stops the browser's submit, validates every field, and calls `onSubmit(values)` when none breaks a rule. |
+| `reset()`       | Empties the values and the errors.                                                                       |
 
 A rule between fields (a password and its repeat) goes in `onSubmit`. `name` and `fields` are set once per form.
 
-## TableController
+## ListController
 
-The rows of a backend path, read with `QUERY` when its view mounts, filtered and sorted as its state says, and their form to create, edit and delete them, for `DataTable` of `@nano-app/mantine`. Props: `path`, the backend path it reads, and `columns` (`FormField[]`: the columns, and the fields of its form with their `type` and `validation`), optional; its state goes to `/table<path>` of `app`. It reads lists as crud answers them: `result: { values }`. Without `columns` it also reads, once, the table's fields with crud's `fields`.
+The rows of a backend path, read with `QUERY` when its view mounts, filtered and sorted as its state says. Props: `path`, the backend path it reads, and `columns` (`FormField[]`: the columns with their `type`), optional; its state goes to `/list<path>` of `app`. It reads lists as crud answers them: `result: { values }`. Without `columns` it also reads, once, the table's fields with crud's `fields`.
 
 | Method                   | Description                                                                                                                                                                                                   |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -121,17 +119,27 @@ The rows of a backend path, read with `QUERY` when its view mounts, filtered and
 | `filters()`              | The fields that filter the rows.                                                                                                                                                                              |
 | `fields()`               | Its columns: `columns`, or every field of the table, labeled `nano.label.<name>` and typed `number`, `switch` (boolean) or `date` by its type, an enum a `select` of its `options.values`; text for the rest. |
 | `cell(row, field)`       | The text of a cell: the value of the field, as its `format` shows it.                                                                                                                                         |
-| `open(action, row?)`     | Opens over `row` the form (`edit`, with its values; empty without it) or the confirmation of its deletion (`delete`).                                                                                         |
-| `opened(action)`         | Whether the form (`edit`) or the confirmation (`delete`) is open.                                                                                                                                             |
-| `press(key, row)`        | Opens the form of `row` when `key` is `Enter` (`OPEN_KEY`), as a click does.                                                                                                                                  |
-| `row()`                  | The row last opened, `{}` for a new one. It stays after `close()`, so a view keeps its title while it fades out.                                                                                              |
-| `save(values)`           | `PUT <path>/<id>` of `row()`, or `POST <path>` for a new one.                                                                                                                                                 |
-| `remove()`               | `DELETE <path>/<id>` of `row()`.                                                                                                                                                                              |
-| `close()`                | Closes the form or the confirmation.                                                                                                                                                                          |
+| `isLoading()`            | Whether its rows of the current query, or its fields without `columns`, have not answered yet; a write (`isBusy()`) does not count.                                                                           |
+| `isEmpty()`              | Whether it read its rows and there are none.                                                                                                                                                                  |
 
-After a write that succeeds it closes the form and reads the rows again. The form's state is `/form/table<path>` of `app`.
+A filter becomes crud's `where` by the `type` of its field, as `FIELD_TYPES` (`controllers/src/const.ts`) says: `select` and `switch` equal the value; `number` takes `{ from, to }` as `gte` and `lte`; `date` takes `{ from, to }` of `YYYY-MM-DD` as `gte` the start of `from` and `lt` the start of the day after `to`, in the user's time zone and sent in ISO; any other type, `ilike` `%value%`. Its sort and filters are `<root>/sort` and `<root>/filters` of `app`; a subclass reads its rows again with `read()`.
 
-A filter becomes crud's `where` by the `type` of its field, as `FIELD_TYPES` (`controllers/src/const.ts`) says: `select` and `switch` equal the value; `number` takes `{ from, to }` as `gte` and `lte`; `date` takes `{ from, to }` of `YYYY-MM-DD` as `gte` the start of `from` and `lt` the start of the day after `to`, in the user's time zone and sent in ISO; any other type, `ilike` `%value%`. Its sort and filters are `/table<path>/sort` and `/table<path>/filters` of `app`.
+## TableController
+
+A `ListController` whose rows open a form to create, edit and delete them, for `DataTable` of `@nano-app/mantine`. Its `columns` are also the fields of its form, with their `validation`; its state goes to `/table<path>` of `app`. Besides the methods of `ListController`:
+
+| Method               | Description                                                                                                      |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `open(action, row?)` | Opens over `row` the form (`edit`; empty without it) or the confirmation of its deletion (`delete`).             |
+| `opened(action)`     | Whether the form (`edit`) or the confirmation (`delete`) is open.                                                |
+| `press(key, row)`    | Opens the form of `row` when `key` is `Enter` (`OPEN_KEY`), as a click does.                                     |
+| `row()`              | The row last opened, `{}` for a new one. It stays after `close()`, so a view keeps its title while it fades out. |
+| `values()`           | The values its form starts with: those of its fields in `row()`, so a write sends nothing else.                  |
+| `save(values)`       | `PUT <path>/<id>` of `row()`, or `POST <path>` for a new one.                                                    |
+| `remove()`           | `DELETE <path>/<id>` of `row()`.                                                                                 |
+| `close()`            | Closes the form or the confirmation.                                                                             |
+
+After a write that succeeds it closes the form and reads the rows again. The form's name is `table<path>`.
 
 ## ProgressController
 

@@ -39,7 +39,13 @@ export default function EditModal({
         </Button>
       }
     >
-      <Form name={sForm} fields={table.fields()} onSubmit={table.save} />
+      <Form
+        key={row.id ?? ''}
+        name={sForm}
+        fields={table.fields()}
+        values={table.values()}
+        onSubmit={table.save}
+      />
     </Dialog>
   );
 }

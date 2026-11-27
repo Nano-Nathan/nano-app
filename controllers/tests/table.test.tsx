@@ -143,6 +143,29 @@ describe('table', () => {
     await waitFor(() => assert.ok(screen.getByText('loading false')));
   });
 
+  test('a write keeps isLoading off while isBusy is on, so the rows stay on screen', async () => {
+    // Renders a save of Beto, keeping its controller to read it right after the click
+    let oUsers: TableController | undefined;
+    const Users = createView(TableController, users => {
+      oUsers = users;
+      return (
+        <>
+          <button onClick={() => users.open('edit', USERS[1])}>edit</button>
+          <button onClick={() => users.save({ name: 'Bea' })}>save</button>
+          <output>{`loading ${users.isLoading()} busy ${users.isBusy()}`}</output>
+        </>
+      );
+    });
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+    await expectNames('loading false busy false');
+
+    // While the write is out it is busy, not loading; then neither
+    screen.getByText('edit').click();
+    screen.getByText('save').click();
+    assert.deepEqual([oUsers?.isLoading(), oUsers?.isBusy()], [false, true]);
+    await expectNames('loading false busy false');
+  });
+
   test('isEmpty is off while its rows load and once they came', async () => {
     // Renders whether it is empty for the users and for a path without rows
     const Table = createView(TableController, users => <span>{`empty ${users.isEmpty()}`}</span>);
@@ -154,14 +177,14 @@ describe('table', () => {
     assert.ok(screen.getByText('empty false'));
   });
 
-  test('open shows the form of a row with its values, and the row stays while it closes', async () => {
-    // Renders whether the form is open, the row's name and the value of its form
+  test('open shows the form of a row with the values of its fields, and the row stays while it closes', async () => {
+    // Renders whether the form is open, the row's name and the values its form starts with
     const Users = createView(TableController, users => (
       <>
         <button onClick={() => users.open('edit', USERS[1])}>edit</button>
         <button onClick={users.close}>close</button>
         <output>
-          {`${users.opened('edit')} ${users.row().name} ${users.stores.app.get('/form/table/users/values/name')}`}
+          {`${users.opened('edit')} ${users.row().name} ${JSON.stringify(users.values())}`}
         </output>
       </>
     ));
@@ -169,13 +192,13 @@ describe('table', () => {
     // Waits for its rows, so their request does not reach the next test
     await waitFor(() => assert.equal(aRequests.length, 1));
 
-    // Opens the form of Beto with its value
+    // Opens the form of Beto with the value of its one field
     screen.getByText('edit').click();
-    await expectNames('true Beto Beto');
+    await expectNames('true Beto {"name":"Beto"}');
 
     // Closed, the row is still Beto, so a view that fades out keeps its title
     screen.getByText('close').click();
-    await expectNames('false Beto Beto');
+    await expectNames('false Beto {"name":"Beto"}');
   });
 
   test('press opens the form of a row only with the key that opens it', async () => {
