@@ -111,7 +111,7 @@ The rows of a backend path, read with `QUERY` when its view mounts, filtered and
 
 | Method                   | Description                                                                                                                                                                                                   |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rows()`                 | The rows read with its filters and its sort: `result.values` of the answer.                                                                                                                                   |
+| `rows()`                 | The rows of every page read, with its filters and its sort: `result.values` of each answer.                                                                                                                   |
 | `sort(field, direction)` | Sorts by `field` (`asc` or `desc`); the same direction again stops sorting. One field at a time. Reads the rows.                                                                                              |
 | `sorted(field)`          | The direction of the sort of `field`; none when the rows are not sorted by it.                                                                                                                                |
 | `filter(field, value)`   | Filters by `value` of `field`; without one stops filtering by it. Reads the rows.                                                                                                                             |
@@ -121,8 +121,13 @@ The rows of a backend path, read with `QUERY` when its view mounts, filtered and
 | `cell(row, field)`       | The text of a cell: the value of the field, as its `format` shows it.                                                                                                                                         |
 | `isLoading()`            | Whether its rows of the current query, or its fields without `columns`, have not answered yet; a write (`isBusy()`) does not count.                                                                           |
 | `isEmpty()`              | Whether it read its rows and there are none.                                                                                                                                                                  |
+| `hasMore()`              | Whether its last page came full (`limit` rows), so there may be more.                                                                                                                                         |
+| `more()`                 | Reads the next page, unless the last came short or a request is out.                                                                                                                                          |
+| `scroll(box)`            | Calls `more()` when what is left to scroll of `box` (`scrollTop`, `scrollHeight`, `clientHeight`; an element gives them) is less than what shows.                                                             |
 
 A filter becomes crud's `where` by the `type` of its field, as `FIELD_TYPES` (`controllers/src/const.ts`) says: `select` and `switch` equal the value; `number` takes `{ from, to }` as `gte` and `lte`; `date` takes `{ from, to }` of `YYYY-MM-DD` as `gte` the start of `from` and `lt` the start of the day after `to`, in the user's time zone and sent in ISO; any other type, `ilike` `%value%`. Its sort and filters are `<root>/sort` and `<root>/filters` of `app`; a subclass reads its rows again with `read()`.
+
+It reads by pages of `limit` rows (`protected limit = 50`), with `offset`; how many it read is `<root>/pages`. A sort or a filter goes back to the first page; `read()`, after a write, reads again every page read.
 
 ## TableController
 

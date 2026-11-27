@@ -26,9 +26,9 @@ const oBackend = createServer((oReq, oRes) => {
     // Keeps the request, with its store and its body
     aRequests.push(`${oReq.method} ${oReq.url} ${sBody}`.trim());
 
-    // The columns without rows when asked, or every user
-    const isFields = JSON.parse(sBody || '{}').fields;
-    const oResult = isFields
+    // The columns without rows when asked, or the users of the page
+    const { fields, limit, offset = 0 } = JSON.parse(sBody || '{}');
+    const oResult = fields
       ? {
           values: [],
           fields: [
@@ -38,7 +38,7 @@ const oBackend = createServer((oReq, oRes) => {
             { name: 'role', type: 'string', options: ['admin', 'user'] },
           ],
         }
-      : { values: USERS };
+      : { values: USERS.slice(offset, limit && offset + limit) };
     const sAnswer = JSON.stringify({ success: true, result: oResult });
     oRes.writeHead(200, { 'content-type': 'application/json' }).end(sAnswer);
   });
@@ -86,7 +86,7 @@ describe('table', () => {
 
     // Reads only the rows: the view gave its columns
     await expectNames('@Ana,@Beto,@Ciro');
-    assert.deepEqual(aRequests, ['QUERY /api/api/users {}']);
+    assert.deepEqual(aRequests, ['QUERY /api/api/users {"limit":50,"offset":0}']);
   });
 
   test('without columns it reads the fields of the table once, beside the rows, with their form type and an enum as a select', async () => {
@@ -105,7 +105,7 @@ describe('table', () => {
     await expectNames('id:number,name:text,banned:switch,role:selectadmin,user');
     assert.deepEqual([...aRequests].sort(), [
       'QUERY /api/api/users {"fields":true,"limit":0}',
-      'QUERY /api/api/users {}',
+      'QUERY /api/api/users {"limit":50,"offset":0}',
     ]);
   });
 
@@ -164,6 +164,31 @@ describe('table', () => {
     screen.getByText('save').click();
     assert.deepEqual([oUsers?.isLoading(), oUsers?.isBusy()], [false, true]);
     await expectNames('loading false busy false');
+  });
+
+  test('more reads the next page while the last came full, and scrolling near the end asks it', async () => {
+    // Renders the users two by two, and a scroll at the end of what shows
+    class PageController extends TableController {
+      protected limit = 2;
+    }
+    const Users = createView(PageController, users => (
+      <>
+        <button
+          onClick={() => users.scroll({ scrollTop: 100, scrollHeight: 300, clientHeight: 150 })}
+        >
+          end
+        </button>
+        <output>{`${users.rows().map(oRow => oRow.name)} ${users.hasMore()}`}</output>
+      </>
+    ));
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+    await expectNames('Ana,Beto true');
+
+    // The end reads the second page, short, so there is no more
+    screen.getByText('end').click();
+    await expectNames('Ana,Beto,Ciro false');
+    screen.getByText('end').click();
+    assert.deepEqual(aRequests.slice(1), ['QUERY /api/api/users {"limit":2,"offset":2}']);
   });
 
   test('isEmpty is off while its rows load and once they came', async () => {
@@ -270,7 +295,7 @@ describe('table', () => {
     renderApp(<Users path="/users" columns={COLUMNS} />);
     await expectNames('@Ana,@Beto,@Ciro');
 
-    assert.deepEqual(aRequests, ['QUERY /api/admin/users {}']);
+    assert.deepEqual(aRequests, ['QUERY /api/admin/users {"limit":50,"offset":0}']);
   });
 
   test('sort and filter read the rows with the where of each type and one sort', async () => {
@@ -304,9 +329,9 @@ describe('table', () => {
     for (const sButton of ['asc', 'desc', 'desc']) screen.getByText(sButton).click();
     await waitFor(() => assert.equal(aRequests.length, 4));
     assert.deepEqual(aRequests.slice(1), [
-      'QUERY /api/api/users {"orderBy":{"name":"asc"}}',
-      'QUERY /api/api/users {"orderBy":{"name":"desc"}}',
-      'QUERY /api/api/users {}',
+      'QUERY /api/api/users {"orderBy":{"name":"asc"},"limit":50,"offset":0}',
+      'QUERY /api/api/users {"orderBy":{"name":"desc"},"limit":50,"offset":0}',
+      'QUERY /api/api/users {"limit":50,"offset":0}',
     ]);
 
     // Every filter at once, the days of the date whole in the user's time zone

@@ -11,7 +11,7 @@ import EditModal from './components/EditModal';
 import type { CSSProperties } from 'react';
 import type { NanoObject } from '@nano-app/core/types/objects';
 
-/** A table of a backend path: a button to create, a column per field, a row per item that opens its form on a click or Enter */
+/** A table of a backend path: a button to create, a column per field, a row per item that opens its form on a click or Enter, more rows as it scrolls to the end */
 export default createView(TableController, table => {
   // Its columns, read once for the header, the grid and every row
   const aFields = table.fields();
@@ -35,7 +35,7 @@ export default createView(TableController, table => {
                   ))}
                 </Table.Tr>
               </Table.Thead>
-              <Table.Tbody role="rowgroup">
+              <Table.Tbody role="rowgroup" onScroll={oEvent => table.scroll(oEvent.currentTarget)}>
                 {table.rows().map((oRow: NanoObject) => (
                   <Table.Tr
                     key={oRow.id}

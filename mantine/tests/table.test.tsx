@@ -72,7 +72,7 @@ test('DataTable shows a column per field and a row per item, each cell as its fo
   assert.ok(screen.getByText('Email'));
   assert.ok(screen.getByText('i18n.age'));
   assert.ok(screen.getByText('41 years'));
-  assert.equal(aRequests[0], 'QUERY /api/api/users {}');
+  assert.equal(aRequests[0], 'QUERY /api/api/users {"limit":50,"offset":0}');
 });
 
 test('DataTable without columns shows those of the table, and a row that invites to create the first one', async () => {
