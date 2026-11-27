@@ -36,6 +36,9 @@ export type FieldType = 'string' | 'number' | 'boolean' | 'date' | 'json';
 /** A field of a model, as `fields` of a list answers it: its name, its type and, for an enum, its values */
 export type ModelField = { name: string; type: FieldType; options?: string[] };
 
+/** What the user of a session may do: per path of a route, `true` on each action it is granted; a missing one is not */
+export type Access = NanoObject<NanoObject<true>>;
+
 /** Query parameters, sent as the JSON body of a `QUERY` request */
 export type QueryParams = {
   /** Drizzle's relational filter: `{ title: { like: 'a%' } }` */

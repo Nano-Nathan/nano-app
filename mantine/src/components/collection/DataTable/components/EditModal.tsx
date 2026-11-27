@@ -15,28 +15,40 @@ export default function EditModal({
   opened: boolean;
   row: NanoObject;
 }): ReactNode {
-  // Its title and its submit say whether it creates a row or edits one; the submit sends the form by its name
-  const oText = row.id
-    ? { title: 'nano.table.edit', submit: 'nano.table.save' }
-    : { title: 'nano.table.create', submit: 'nano.table.create' };
+  // Whether it creates a row or edits one: its texts, and what the user may do
+  const oMode = row.id
+    ? {
+        title: 'nano.table.edit',
+        submit: 'nano.table.save',
+        action: 'update',
+        isRemovable: table.allowed('delete'),
+      }
+    : {
+        title: 'nano.table.create',
+        submit: 'nano.table.create',
+        action: 'create',
+        isRemovable: false,
+      };
   const sForm = `table${table.props.path}`;
   return (
     <Dialog
       opened={opened}
       onClose={table.close}
-      title={table.text(oText.title)}
+      title={table.text(oMode.title)}
       cancel={table.text('nano.table.cancel')}
       start={
-        Boolean(row.id) && (
+        oMode.isRemovable && (
           <Button color="red" onClick={() => table.open('delete', row)}>
             {table.text('nano.table.delete')}
           </Button>
         )
       }
       submit={
-        <Button type="submit" form={sForm} loading={table.isBusy()}>
-          {table.text(oText.submit)}
-        </Button>
+        table.allowed(oMode.action) && (
+          <Button type="submit" form={sForm} loading={table.isBusy()}>
+            {table.text(oMode.submit)}
+          </Button>
+        )
       }
     >
       <Form

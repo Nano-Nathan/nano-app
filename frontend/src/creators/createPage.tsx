@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { AUTH_PATH } from '@nano-app/core/const';
 import NanoError from '@nano-app/core/utils/NanoError';
+import { AccessProvider } from '../app/AccessProvider';
 import { API_NAME } from '../const';
 import { URLS } from '../defines/server';
 import type { ReactNode } from 'react';
@@ -39,6 +40,12 @@ export default function createPage<P>(
     // Redirects unless the session is the one the page asks; the view gets it, `{}` without one
     const oSession = await getSession(sUrl);
     if (auth !== Boolean(oSession)) redirect(oOptions.redirect);
-    return fnView({ ...oProps, session: oSession ?? {} });
+
+    // Its tree knows what the user may do, as the backend answered for this render
+    return (
+      <AccessProvider access={oSession?.access ?? {}}>
+        {fnView({ ...oProps, session: oSession ?? {} })}
+      </AccessProvider>
+    );
   };
 }

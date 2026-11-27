@@ -5,6 +5,7 @@ import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { AccessProvider } from '@nano-app/frontend';
 import { DataTable } from '../src/components/collection';
 import TestApp from './provider';
 
@@ -102,4 +103,23 @@ test('DataTable opens the form of a row on a click, and an empty one to create',
   fireEvent.click(screen.getByText('Create'));
   await waitFor(() => assert.equal(screen.getAllByText('Create').length, 3));
   assert.equal(screen.queryByDisplayValue('Beto'), null);
+});
+
+test('DataTable shows only what the access of the page grants: no create, no save, no delete', async () => {
+  // Renders the users for a user who may only read them
+  render(
+    <TestApp>
+      <AccessProvider access={{ '/users': { read: true } }}>
+        <DataTable path="/users" columns={COLUMNS} />
+      </AccessProvider>
+    </TestApp>,
+  );
+  await waitFor(() => assert.ok(screen.getByText('Beto')));
+
+  // No button to create; a row opens its form without save nor delete
+  assert.equal(screen.queryByText('Create'), null);
+  fireEvent.click(screen.getByText('Beto'));
+  await waitFor(() => assert.ok(screen.getByText('Edit')));
+  assert.equal(screen.queryByText('Save'), null);
+  assert.equal(screen.queryByText('Delete'), null);
 });

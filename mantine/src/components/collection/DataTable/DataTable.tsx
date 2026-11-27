@@ -18,9 +18,11 @@ export default createView(TableController, table => {
   return (
     <Stack gap="md" h="100%">
       <Group justify="flex-end">
-        <Button leftSection={<IconPlus />} onClick={() => table.open('edit')}>
-          {table.text('nano.table.create')}
-        </Button>
+        {table.allowed('create') && (
+          <Button leftSection={<IconPlus />} onClick={() => table.open('edit')}>
+            {table.text('nano.table.create')}
+          </Button>
+        )}
       </Group>
       <Skeleton visible={table.isLoading()} flex={1} mih={0}>
         <Stack h="100%" gap={0}>

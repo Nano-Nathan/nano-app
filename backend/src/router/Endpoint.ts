@@ -1,5 +1,6 @@
 import { NanoError } from '@nano-app/core';
-import Auth from '../auth/Auth';
+import Access from '../auth/Access';
+import { ACTIONS } from '../const';
 import type { Request, RequestHandler } from 'express';
 import type { ApiPromise, NanoObject } from '@nano-app/core';
 import type { Callbacks, EndpointParams, MethodEntry, Params } from '../types/route';
@@ -30,6 +31,15 @@ export default class Endpoint {
     this.isPublic = isPublic;
   }
 
+  /** The permissions each action of its methods asks; none for a public route or a method without them */
+  public permissions(): NanoObject<NanoObject<string[]> | undefined> {
+    const aActions = Object.entries(this.oMethods).map(([sMethod, { permissions }]) => [
+      ACTIONS[sMethod],
+      this.isPublic ? undefined : permissions,
+    ]);
+    return Object.fromEntries(aActions);
+  }
+
   /** Runs its onInit and gives its handler for all methods */
   public async init(oParams: Params): Promise<RequestHandler> {
     // Runs the onInit callback
@@ -53,7 +63,7 @@ export default class Endpoint {
     const oMethod = this.oMethods[sMethod];
 
     // The session, checked with the permissions of the method; then 405 without it
-    const session = await Auth.guard(oReq, this.isPublic, oMethod?.permissions);
+    const session = await Access.guard(oReq, this.isPublic, oMethod?.permissions);
     if (!oMethod) throw new NanoError(`Method ${sMethod} not implemented`, 405);
 
     // Runs onBefore, then the method

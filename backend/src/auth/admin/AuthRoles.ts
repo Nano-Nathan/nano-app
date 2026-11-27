@@ -1,4 +1,4 @@
-import Model from '../model/Model';
+import Model from '../../model/Model';
 import type { BetterAuthPlugin } from 'better-auth';
 import type { ModelField, NanoObject } from '@nano-app/core';
 

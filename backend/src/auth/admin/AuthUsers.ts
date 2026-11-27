@@ -1,4 +1,4 @@
-import Model from '../model/Model';
+import Model from '../../model/Model';
 import { FIELD_TYPES, USER_ACTIONS } from './const';
 import query, { schema } from './query';
 import type { IncomingHttpHeaders } from 'node:http';
@@ -6,7 +6,7 @@ import type { ZodType } from 'zod';
 import type { Auth as BetterAuthInstance, User } from 'better-auth';
 import type { parseUserOutput } from 'better-auth/db';
 import type { FieldType, ModelField, NanoObject } from '@nano-app/core';
-import type { ModelAction, ModelContext } from '../types/model';
+import type { ModelAction, ModelContext } from '../../types/model';
 
 /** The users of Better Auth: read from its adapter, written through its admin plugin */
 export default class AuthUsers extends Model {

@@ -1,5 +1,6 @@
 import { NanoError } from '@nano-app/core';
-import { ACTIONS, DEFAULT_LIMIT } from './const';
+import { ACTIONS } from '../const';
+import { DEFAULT_LIMIT } from './const';
 import type { Request } from 'express';
 import type { ZodType } from 'zod';
 import type { ApiResponse, ModelField, NanoObject } from '@nano-app/core';

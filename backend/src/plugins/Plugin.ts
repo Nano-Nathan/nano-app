@@ -1,3 +1,4 @@
+import Access from '../auth/Access';
 import Router from '../router/Router';
 import DatabaseManager from '../database/DatabaseManager';
 import Drizzle from '../database/clients/Drizzle';
@@ -40,10 +41,11 @@ export default class Plugin {
     const aMiddlewares = middlewares.map(handler => ({ handler }));
     const aRoutes = await new Router(routesDir, basePath, routes).load();
     const aEndpoints = await Promise.all(
-      aRoutes.map(async ({ path, endpoint }) => ({
-        path,
-        handler: await endpoint.init(oParams),
-      })),
+      aRoutes.map(async ({ path, route, endpoint }) => {
+        // The permissions of its actions, for the access of each session
+        Access.register(route, endpoint.permissions());
+        return { path, handler: await endpoint.init(oParams) };
+      }),
     );
     return [...aMiddlewares, ...aEndpoints];
   }

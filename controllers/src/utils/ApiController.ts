@@ -12,11 +12,16 @@ export default class ApiController extends AppController {
     return (this.api.get(`${this.root}/requests`) ?? 0) > 0;
   }
 
-  /** Counts a request at `<root>/requests` of `api` while it is out; `api` counts its own at `/requests` */
+  /** Sends a request, counted under its root; a 403 renders the page again, so its access is the backend's */
   private async request(fnSend: () => Promise<ApiResponse>): Promise<ApiResponse> {
     // Without a root its store's count is its own
-    if (!this.root) return fnSend();
+    const oResponse = await (this.root ? this.count(fnSend) : fnSend());
+    if (oResponse.status === 403) this.router.refresh();
+    return oResponse;
+  }
 
+  /** Counts a request at `<root>/requests` of `api` while it is out; `api` counts its own at `/requests` */
+  private async count(fnSend: () => Promise<ApiResponse>): Promise<ApiResponse> {
     // One more request out, one less once it answers
     const sPath = `${this.root}/requests`;
     this.api.set(sPath, (this.api.get(sPath) ?? 0) + 1);

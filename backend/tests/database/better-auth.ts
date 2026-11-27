@@ -182,6 +182,19 @@ describe('Better Auth', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is no
     assert.deepEqual([oListed.status, oCreated.status], [403, 200]);
   });
 
+  test('the session says what its user may do, by path and action, only what it is granted', async () => {
+    // The session of the admin
+    const { body } = await request(oApp.url, '/auth/get-session', { headers: { cookie: sCookie } });
+    const { access } = body.result;
+
+    // The actions it is granted on each route, a public one too; none where it is denied
+    assert.deepEqual(access['/permissions/methods'], { create: true });
+    assert.deepEqual(access['/permissions/users'], { read: true });
+    assert.deepEqual(access['/permissions/open'], { read: true });
+    assert.equal(access['/permissions/notes'], undefined);
+    assert.equal(access['/auth/users'].delete, true);
+  });
+
   test('QUERY /auth/users filters and sorts them with the body of crud', async () => {
     // A tag of this run in their names, and a QUERY of the session
     const sTag = `tag${Date.now()}`;

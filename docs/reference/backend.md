@@ -176,6 +176,17 @@ A route asks for permissions of Better Auth's [admin plugin](https://www.better-
 - Without any, a session is enough.
 - A public route checks none. Without Better Auth nothing checks them.
 
+### Access
+
+`GET <basePath>/get-session` also answers `access`: what the user of the session may do, by the path of each route (without its expression) and the action of each method (`GET` and `QUERY` `read`, `POST` `create`, `PUT` `update`, `DELETE` `delete`). Only the granted actions, as `true`:
+
+```json
+{ "user": {…}, "session": {…}, "access": { "/auth/users": { "read": true, "create": true }, "/notes": { "read": true } } }
+```
+
+- It checks the same permissions the routes ask, with the role of the user; a route without them, or public, is granted to any session.
+- Worked out once per role, after every route is mounted. It is what the UI shows: each request is still checked.
+
 ### Users
 
 With the admin plugin in `auth.plugins`, `<basePath>/users` manages its users with the contract of crud, for `DataTable` of `@nano-app/mantine`:

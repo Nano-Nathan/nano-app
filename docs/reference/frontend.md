@@ -96,16 +96,18 @@ export default class NotesController extends Controller {
 }
 ```
 
-| Member              | Description                                                                 |
-| ------------------- | --------------------------------------------------------------------------- |
-| `this.props`        | The props of the last render on screen.                                     |
-| `this.stores`       | Every store of the app, typed by `nano-app-env.d.ts`.                       |
-| `this.router`       | Next's router.                                                              |
-| `this.pathname`     | Next's `usePathname()` of this render, without the query.                   |
-| `text(key)`         | The text of `key` in the current locale; `i18n.<key>` without one.          |
-| `setLocale(locale)` | Switches the locale, `<html lang>` and the cookie `nano-locale` (one year). |
-| `onMount()`         | Runs once when the view mounts, never on the server.                        |
-| `onUnmount()`       | Runs once when the view unmounts.                                           |
+| Member              | Description                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `this.props`        | The props of the last render on screen.                                                                               |
+| `this.stores`       | Every store of the app, typed by `nano-app-env.d.ts`.                                                                 |
+| `this.router`       | Next's router.                                                                                                        |
+| `this.pathname`     | Next's `usePathname()` of this render, without the query.                                                             |
+| `this.access`       | What the user of the page's session may do (`Access`); `null` outside a page of `createPage`.                         |
+| `can(path, action)` | Whether the user may do `action` (`create`) on the route of `path` (`/notes`); `true` outside a page of `createPage`. |
+| `text(key)`         | The text of `key` in the current locale; `i18n.<key>` without one.                                                    |
+| `setLocale(locale)` | Switches the locale, `<html lang>` and the cookie `nano-locale` (one year).                                           |
+| `onMount()`         | Runs once when the view mounts, never on the server.                                                                  |
+| `onUnmount()`       | Runs once when the view unmounts.                                                                                     |
 
 - Every method is bound once per mount and stays the same function while the view is mounted.
 - Fields are set after the base constructor, so a field can read the context: `oApi = this.stores.backend;`.
@@ -179,5 +181,6 @@ export default createPage({ redirect: '/login' }, ({ session }) => (
 | `auth`     | `true`  | `false` for a page only without a session (a login). The view gets `session` as `{}`. |
 
 - The view gets Next's props and `session`, Better Auth's `{ session, user }`.
+- Its tree gets the session's `access` (see the backend's [Access](backend.md#access)) through `AccessProvider`, read by every controller as `this.access` and `can`. Each page asks it on its render, so a navigation reads it again. `AccessProvider` is exported for a tree built another way.
 - On each render the server asks `GET <API_<STORE>_URL>/auth/get-session` with the browser's cookie. A backend that moves Better Auth's `basePath` breaks it.
 - The page only hides itself: the backend protects the data.

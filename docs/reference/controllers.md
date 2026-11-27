@@ -23,6 +23,8 @@ import { AuthController, TableController } from '@nano-app/controllers';
 | `toggle()`    | Switches the flag.                                                                                                     |
 | `isBusy()`    | Whether a request of this controller is out, counted at `<root>/requests` of `api`; of the whole store without `root`. |
 
+- A request of a controller answered `403` renders the page again (`router.refresh()`), so the access of its session is the backend's.
+
 - Options are `protected` fields set by a subclass. A field without a default is `abstract`.
 - Change a method by extending: `class X extends AuthController`, the original through `super`.
 
@@ -121,6 +123,7 @@ The rows of a backend path, read with `QUERY` when its view mounts, filtered and
 | `cell(row, field)`       | The text of a cell: the value of the field, as its `format` shows it.                                                                                                                                         |
 | `isLoading()`            | Whether its rows of the current query, or its fields without `columns`, have not answered yet; a write (`isBusy()`) does not count.                                                                           |
 | `isEmpty()`              | Whether it read its rows and there are none.                                                                                                                                                                  |
+| `allowed(action)`        | Whether the user may do `action` (`create`, `update`, `delete`) on its `path`, as `can(path, action)`.                                                                                                        |
 | `hasMore()`              | Whether its last page came full (`limit` rows), so there may be more.                                                                                                                                         |
 | `more()`                 | Reads the next page, unless the last came short or a request is out.                                                                                                                                          |
 | `scroll(box)`            | Calls `more()` when what is left to scroll of `box` (`scrollTop`, `scrollHeight`, `clientHeight`; an element gives them) is less than what shows.                                                             |

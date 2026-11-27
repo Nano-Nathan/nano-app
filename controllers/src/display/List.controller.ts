@@ -30,6 +30,11 @@ export default class ListController extends ApiController {
     return !(this.page(0) && (columns ?? this.api.get(path, FIELDS_QUERY)));
   }
 
+  /** Whether the user may do an action (`create`) on its path, as the page's access says */
+  public allowed(sAction: string): boolean {
+    return this.can(this.props.path, sAction);
+  }
+
   /** Whether its last page came full, so there may be more rows */
   public hasMore(): boolean {
     return this.page(this.pages().length - 1)?.length === this.limit;
