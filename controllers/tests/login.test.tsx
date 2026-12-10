@@ -42,21 +42,23 @@ class HomeAuthController extends AuthController {
   protected home = '/home';
 }
 
-// View of the login: its mode and buttons
+// View of the login: its mode, its messages and buttons
 const Login = createView(HomeAuthController, login => (
   <div>
-    <output>{login.isToggled() ? 'sign up' : 'sign in'}</output>
-    <button onClick={login.toggle}>toggle</button>
+    <output>{login.mode()}</output>
+    <p>{login.stores.api.get('/message/list')?.[0]?.message}</p>
+    <button onClick={() => login.show('signUp')}>sign up</button>
+    <button onClick={() => login.show('forgot')}>forgot</button>
     <button onClick={() => login.send({ email: 'ana@nano.app', password: 'secret' })}>send</button>
   </div>
 ));
 
-/** Renders the login inside the provider and the router of the app */
-function renderLogin(): void {
+/** Renders the login inside the provider and the router of the app, with a link's token */
+function renderLogin(sToken?: string): void {
   render(
     <AppRouterContext.Provider value={oRouter}>
       <NanoAppProvider>
-        <Login />
+        <Login token={sToken} />
       </NanoAppProvider>
     </AppRouterContext.Provider>,
   );
@@ -83,10 +85,10 @@ describe('auth login', () => {
     ]);
   });
 
-  test('toggle switches to sign up, which sends the email as the name', async () => {
+  test('the sign-up mode sends the email as the name', async () => {
     renderLogin();
-    fireEvent.click(screen.getByText('toggle'));
-    assert.equal(screen.getByRole('status').textContent, 'sign up');
+    fireEvent.click(screen.getByText('sign up'));
+    assert.equal(screen.getByRole('status').textContent, 'signUp');
     fireEvent.click(screen.getByText('send'));
 
     // Better Auth's sign-up got the values with the name, and the router went home
@@ -94,5 +96,35 @@ describe('auth login', () => {
     assert.deepEqual(aRequests, [
       'POST /api/api/auth/sign-up/email {"name":"ana@nano.app","email":"ana@nano.app","password":"secret","callbackURL":"/home","errorCallbackURL":"/"}',
     ]);
+  });
+
+  test('the forgot mode asks a reset link back to the login, then signs in with a message', async () => {
+    renderLogin();
+    fireEvent.click(screen.getByText('forgot'));
+    fireEvent.click(screen.getByText('send'));
+
+    // Better Auth got the email and the login, and the card went back to sign-in
+    await waitFor(() => assert.equal(screen.getByRole('status').textContent, 'signIn'));
+    assert.deepEqual(aRequests, [
+      'POST /api/api/auth/request-password-reset {"email":"ana@nano.app","redirectTo":"http://localhost:4201/login"}',
+    ]);
+    assert.ok(screen.getByText('nano.login.resetSent'));
+  });
+
+  test('the token of a reset link opens the reset, which sends it with the new password', async () => {
+    // Comes back from the link with its token: reset from the first render
+    history.replaceState(null, '', '/login?token=abc');
+    renderLogin('abc');
+    assert.equal(screen.getByRole('status').textContent, 'reset');
+    assert.equal(location.search, '');
+    fireEvent.click(screen.getByText('send'));
+
+    // Better Auth got the token and the password, and the card went back to sign-in
+    await waitFor(() => assert.equal(screen.getByRole('status').textContent, 'signIn'));
+    assert.deepEqual(aRequests, [
+      'POST /api/api/auth/reset-password {"newPassword":"secret","token":"abc"}',
+    ]);
+    assert.ok(screen.getByText('nano.login.passwordChanged'));
+    history.replaceState(null, '', '/');
   });
 });

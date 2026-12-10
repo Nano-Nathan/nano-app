@@ -66,6 +66,8 @@
     }
   },
   "dependencies": {
-    "croner": "^11.0.1"
+    "@types/nodemailer": "^8.0.2",
+    "croner": "^11.0.1",
+    "nodemailer": "^10.6.6"
   }
 }

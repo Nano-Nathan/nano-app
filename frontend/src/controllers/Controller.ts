@@ -12,6 +12,8 @@ export default class Controller {
   public readonly router: ComponentContext['router'];
   /** Path of the page (`/dashboard`), without the query, as of this render */
   public pathname: ComponentContext['pathname'];
+  /** What the user of the page's session may do, as of this render */
+  public access: ComponentContext['access'];
 
   /** Takes the view's context and binds every method, so a view can pass one alone */
   constructor(oContext: ComponentContext) {
@@ -20,6 +22,7 @@ export default class Controller {
     this.stores = oContext.stores;
     this.router = oContext.router;
     this.pathname = oContext.pathname;
+    this.access = oContext.access;
 
     // Binds each method once, the last override of each name first
     const oSelf: NanoObject = this;
@@ -50,6 +53,12 @@ export default class Controller {
     this.stores.app.set('/locale', sLocale);
     document.cookie = `${LOCALE_COOKIE}=${sLocale}; path=/; max-age=${LOCALE_MAX_AGE}; samesite=lax`;
     document.documentElement.lang = sLocale;
+  }
+
+  /** Whether the user may do an action (`create`) on the route of a path (`/notes`); any outside a page of `createPage`, as the backend without auth */
+  public can(sPath: string, sAction: string): boolean {
+    if (!this.access) return true;
+    return this.access[sPath]?.[sAction] ?? false;
   }
 
   /** Runs once when the view mounts, never on the server */

@@ -55,10 +55,7 @@ describe(
       // Mounts the app's database and the plugin under /api, with no route of the app
       const oAppDB = new Drizzle('app', { relations: schema.relations });
       oDb = await DatabaseManager.mount(oAppDB);
-      oBackend = await startApp(
-        [crud({ models: { note: schema.note }, basePath: '/api' })],
-        oAppDB,
-      );
+      oBackend = await startApp([crud({ models: ['note'], basePath: '/api' })], oAppDB);
 
       // Points the store `api` to it: the proxy reads its URL when it loads
       Object.assign(globalThis, { [BACKENDS_DEFINE]: JSON.stringify([['api', 'API_API_URL']]) });
@@ -87,18 +84,18 @@ describe(
       };
 
       // Creates two notes and reads the first
-      const { result: oFirst } = await oStore.POST('/note', { title: `${sTag}-a` });
+      const oFirst = (await oStore.POST('/note', { title: `${sTag}-a` })).result;
       await oStore.POST('/note', { title: `${sTag}-b` });
-      const { result: oRead } = await oStore.GET(`/note/${oFirst.id}`);
+      const oRead = (await oStore.GET(`/note/${oFirst.id}`)).result;
 
       // Filters them, updates the first and filters again
-      const { result: aCreated } = await oStore.QUERY('/note', oQuery);
+      const aCreated = (await oStore.QUERY('/note', oQuery)).result.values;
       await oStore.PUT(`/note/${oFirst.id}`, { title: `${sTag}-c` });
-      const { result: aUpdated } = await oStore.QUERY('/note', oQuery);
+      const aUpdated = (await oStore.QUERY('/note', oQuery)).result.values;
 
       // Deletes the first and filters again
       await oStore.DELETE(`/note/${oFirst.id}`);
-      const { result: aDeleted } = await oStore.QUERY('/note', oQuery);
+      const aDeleted = (await oStore.QUERY('/note', oQuery)).result.values;
 
       // Checks each step, and the last answer kept in the store
       const fnTitles = (aNotes: { title: string }[]) => aNotes.map(oNote => oNote.title);
@@ -106,7 +103,7 @@ describe(
       assert.deepEqual(fnTitles(aCreated), [`${sTag}-a`, `${sTag}-b`]);
       assert.deepEqual(fnTitles(aUpdated), [`${sTag}-b`, `${sTag}-c`]);
       assert.deepEqual(fnTitles(aDeleted), [`${sTag}-b`]);
-      assert.deepEqual(oStore.get('/note', oQuery).result, aDeleted);
+      assert.deepEqual(oStore.get('/note', oQuery).result.values, aDeleted);
     });
   },
 );

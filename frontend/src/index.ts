@@ -1,3 +1,4 @@
+export { AccessProvider } from './app/AccessProvider';
 export { NanoAppProvider } from './app/NanoAppProvider';
 export { default as Controller } from './controllers/Controller';
 export { default as createView } from './creators/createView';

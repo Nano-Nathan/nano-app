@@ -5,6 +5,7 @@ import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
+import { AccessProvider } from '../src/app/AccessProvider';
 import Controller from '../src/controllers/Controller';
 import createView from '../src/creators/createView';
 import { MISSING_PROVIDER } from '../src/const';
@@ -151,6 +152,32 @@ describe('createView', () => {
     // Navigates to another page
     rerender(fnPage('/settings'));
     assert.equal(screen.getByRole('status').textContent, '/settings');
+  });
+
+  test('can says what the access of the page grants, and anything outside a page of createPage', () => {
+    // A view that asks two actions on the notes
+    const Can = createView(Controller, oController => (
+      <output>{`${oController.can('/notes', 'read')} ${oController.can('/notes', 'delete')}`}</output>
+    ));
+
+    // Outside a page every action is allowed, as the backend without auth
+    const { unmount } = render(
+      <TestApp>
+        <Can />
+      </TestApp>,
+    );
+    assert.equal(screen.getByRole('status').textContent, 'true true');
+    unmount();
+
+    // Inside one only the granted ones
+    render(
+      <TestApp>
+        <AccessProvider access={{ '/notes': { read: true } }}>
+          <Can />
+        </AccessProvider>
+      </TestApp>,
+    );
+    assert.equal(screen.getByRole('status').textContent, 'true false');
   });
 
   test('a method keeps one function for the whole mount', () => {

@@ -46,7 +46,7 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
     oServer = await startApp(
       [
         crud({
-          models: { note: schema.note, comment: schema.comment },
+          models: ['note', 'comment'],
           validations: { comment: oValidation },
         }),
       ],
@@ -85,7 +85,7 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
 
     // Checks the list
     assert.equal(status, 200);
-    assert.ok(body.result.length >= 2);
+    assert.ok(body.result.values.length >= 2);
   });
 
   test('QUERY filters, orders, pages and picks columns', async () => {
@@ -98,8 +98,23 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
       columns: { title: true },
     });
 
-    // Checks the page and the fields
-    assert.deepEqual(body.result, [{ title: `${sTag}-a` }]);
+    // Checks the page and its fields
+    assert.deepEqual(body.result, { values: [{ title: `${sTag}-a` }] });
+  });
+
+  test('QUERY with fields answers the columns of the table with their type', async () => {
+    // Asks the columns of the comments, with no rows
+    const { body } = await send('QUERY', oServer.url, '/comment', { fields: true, limit: 0 });
+
+    // Checks the names and types, without rows
+    assert.deepEqual(body.result, {
+      values: [],
+      fields: [
+        { name: 'id', type: 'string' },
+        { name: 'text', type: 'string' },
+        { name: 'noteId', type: 'number' },
+      ],
+    });
   });
 
   test('QUERY reads one record by its string id', async () => {
@@ -113,35 +128,35 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
 
   test('POST creates, PUT updates the fields sent and DELETE deletes', async () => {
     // Creates a comment on the first note
-    const { body: oCreated } = await send('POST', oServer.url, '/comment', {
+    const oCreated = await send('POST', oServer.url, '/comment', {
       text: 'second',
       noteId: iNoteId,
     });
-    const sPath = `/comment/${oCreated.result.id}`;
+    const sPath = `/comment/${oCreated.body.result.id}`;
 
     // Updates only its text
-    const { body: oUpdated } = await send('PUT', oServer.url, sPath, { text: 'edited' });
+    const oUpdated = await send('PUT', oServer.url, sPath, { text: 'edited' });
 
     // Deletes it, then reads it
-    const { body: oDeleted } = await request(oServer.url, sPath, { method: 'DELETE' });
+    const oDeleted = await request(oServer.url, sPath, { method: 'DELETE' });
     const { status } = await request(oServer.url, sPath);
 
     // Checks each change
-    assert.equal(oCreated.result.text, 'second');
-    assert.deepEqual(oUpdated.result, { ...oCreated.result, text: 'edited' });
-    assert.equal(oDeleted.result.text, 'edited');
+    assert.equal(oCreated.body.result.text, 'second');
+    assert.deepEqual(oUpdated.body.result, { ...oCreated.body.result, text: 'edited' });
+    assert.equal(oDeleted.body.result.text, 'edited');
     assert.equal(status, 404);
   });
 
-  test('a body that breaks the validation of the app answers 400 with the field and the rule', async () => {
+  test('a body that breaks the validation of the app answers 400 nano.error.invalidBody', async () => {
     // Creates a comment whose text is a number, and asks for more comments than the app allows
     const oInsert = await send('POST', oServer.url, '/comment', { text: 1, noteId: iNoteId });
     const oQuery = await send('QUERY', oServer.url, '/comment', { limit: 51 });
 
     // Checks that both name their field
     assert.deepEqual([oInsert.status, oQuery.status], [400, 400]);
-    assert.match(oInsert.body.message, /^text: /);
-    assert.match(oQuery.body.message, /^limit: /);
+    assert.equal(oInsert.body.message, 'nano.error.invalidBody');
+    assert.equal(oQuery.body.message, 'nano.error.invalidBody');
   });
 
   test('a query filters by a relation and loads it', async () => {
@@ -153,31 +168,32 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
 
     // Checks the comment and the note it brings
     assert.equal(status, 200);
-    assert.equal(body.result[0].text, 'first');
-    assert.equal(body.result[0].note.title, `${sTag}-a`);
+    assert.equal(body.result.values.length, 1);
+    assert.equal(body.result.values[0].text, 'first');
+    assert.equal(body.result.values[0].note.title, `${sTag}-a`);
   });
 
-  test('Postgres errors answer 500 without their message', async () => {
+  test('Postgres errors answer 500 without their message, and a body off the table 400', async () => {
     // A comment nobody created: read, updated and deleted
     const sPath = '/comment/00000000-0000-0000-0000-000000000000';
-    const { status: iRead, body: oRead } = await request(oServer.url, sPath);
-    const { status: iUpdate } = await send('PUT', oServer.url, sPath, { text: 'edited' });
-    const { status: iDelete } = await request(oServer.url, sPath, { method: 'DELETE' });
+    const oRead = await request(oServer.url, sPath);
+    const oUpdate = await send('PUT', oServer.url, sPath, { text: 'edited' });
+    const oDelete = await request(oServer.url, sPath, { method: 'DELETE' });
 
     // A comment of a note that does not exist, and a note without its title
-    const { status: iConflict, body: oConflict } = await send('POST', oServer.url, '/comment', {
-      text: 'orphan',
-      noteId: 0,
-    });
-    const { status: iInvalid, body: oInvalid } = await send('POST', oServer.url, '/note', {
-      name: 'unknown field',
-    });
+    const oConflict = await send('POST', oServer.url, '/comment', { text: 'orphan', noteId: 0 });
+    const oInvalid = await send('POST', oServer.url, '/note', { name: 'unknown field' });
 
     // Checks each status, and that the messages name no table or column
-    assert.deepEqual([iRead, iUpdate, iDelete, iConflict, iInvalid], [404, 404, 404, 500, 500]);
+    const aStatuses = [oRead, oUpdate, oDelete, oConflict].map(oAnswer => oAnswer.status);
+    assert.deepEqual(aStatuses, [404, 404, 404, 500]);
     assert.deepEqual(
-      [oRead.message, oConflict.message, oInvalid.message],
-      ['nano.error.notFound', 'nano.error.internal', 'nano.error.internal'],
+      [oRead.body.message, oConflict.body.message],
+      ['nano.error.notFound', 'nano.error.internal'],
     );
+
+    // The schema of the table stops the note without its title before Postgres
+    assert.equal(oInvalid.status, 400);
+    assert.equal(oInvalid.body.message, 'nano.error.invalidBody');
   });
 });

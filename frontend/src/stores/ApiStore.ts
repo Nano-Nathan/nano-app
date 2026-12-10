@@ -93,8 +93,9 @@ export default class ApiStore extends Store {
     return oResponse;
   }
 
-  /** Key of a read: its path, with its query when it has one */
+  /** Key of a read: its path, with its query when it asks something; an empty query is the path's, as a `GET` */
   private static key(sPath: string, oQuery?: unknown): string {
-    return oQuery ? `${sPath}?${JSON.stringify(oQuery)}` : sPath;
+    const sQuery = JSON.stringify(oQuery ?? {});
+    return sQuery === '{}' ? sPath : `${sPath}?${sQuery}`;
   }
 }

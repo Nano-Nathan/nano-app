@@ -18,7 +18,7 @@ export default class Router {
   }
 
   /** Loads the routes and creates one endpoint per route, the most specific path first */
-  public async load(): Promise<{ path: string; endpoint: Endpoint }[]> {
+  public async load(): Promise<{ path: string; route: string; endpoint: Endpoint }[]> {
     // Loads the routes of the directory, when it has one; an invalid one throws
     const oRoutes = this.sRoutesDir
       ? await FileLoader.findMany('route', ROUTE, this.sRoutesDir)
@@ -31,10 +31,15 @@ export default class Router {
 
     // Creates the endpoints; Express answers with the first path that matches
     return Object.entries(oRoutes)
-      .map(([sFilePath, { expression = '', ...oEndpointParams }]) => ({
-        path: `${this.sBasePath}${sFilePath.replace(/\/index$/, '')}${expression}` || '/',
-        endpoint: new Endpoint(oEndpointParams),
-      }))
+      .map(([sFilePath, { expression = '', ...oEndpointParams }]) => {
+        // Its path without its expression, and the Express path with it
+        const route = `${this.sBasePath}${sFilePath.replace(/\/index$/, '')}`;
+        return {
+          path: `${route}${expression}` || '/',
+          route: route || '/',
+          endpoint: new Endpoint(oEndpointParams),
+        };
+      })
       .sort((oA, oB) => Router.specificity(oA.path).localeCompare(Router.specificity(oB.path)));
   }
 

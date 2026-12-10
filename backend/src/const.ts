@@ -2,6 +2,7 @@ import { Logger } from '@nano-app/core';
 import type { Request } from 'express';
 import type { NanoObject } from '@nano-app/core';
 import type { PackagesConfig } from './types/app';
+import type { ModelAction } from './types/model';
 
 /** Loopback and private networks: the proxies the backend trusts by default */
 export const PRIVATE_NETWORKS = [
@@ -12,6 +13,15 @@ export const PRIVATE_NETWORKS = [
   '192.168.0.0/16',
   'fc00::/7',
 ];
+
+/** Action of each method of a route: its permission, its place in a session's access and, in a model, the validation of its body */
+export const ACTIONS: NanoObject<ModelAction> = {
+  GET: 'read',
+  QUERY: 'read',
+  POST: 'create',
+  PUT: 'update',
+  DELETE: 'delete',
+};
 
 /** Application port */
 export const PORT = 3000;

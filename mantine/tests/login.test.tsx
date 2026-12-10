@@ -25,9 +25,9 @@ const oBackend = createServer((oReq, oRes) => {
   });
 });
 
-/** Login card of the api store that goes to /home, as createLoginPage renders it */
-function LoginPage(): ReactNode {
-  return <Login home="/home" providers={['google']} signUp />;
+/** Login card of the api store that goes to /home, as createLoginPage renders it, with a link's token */
+function LoginPage({ token }: { token?: string }): ReactNode {
+  return <Login home="/home" providers={['google']} signUp token={token} />;
 }
 
 before(() => new Promise<void>(fnResolve => oBackend.listen(PORT, fnResolve)));
@@ -72,11 +72,14 @@ test('the login page signs in at the store with the values and goes to home', as
   ]);
 });
 
-test('the login page signs up with the same values, the email as the name, and goes to home', async () => {
+test('the login page signs up with the email as the name, in a form that starts empty, and goes to home', async () => {
   renderLogin();
 
-  // Switches to sign-up and submits the form
+  // Switches to sign-up, whose form starts empty, types the values again and submits
   fireEvent.click(screen.getByText('Create account'));
+  assert.equal(screen.getByLabelText<HTMLInputElement>('Email').value, '');
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ana@nano.app' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } });
   fireEvent.submit(screen.getByRole('button', { name: 'Create account' }));
 
   // Better Auth's sign-up got the values with the name, and the router went home
@@ -134,4 +137,48 @@ test('the sign-up shows its own fields', () => {
   assert.equal(screen.queryAllByRole('textbox').length, 1);
   fireEvent.click(screen.getByText('Create account'));
   assert.equal(screen.queryAllByRole('textbox').length, 2);
+});
+
+test('the forgot link asks a reset link for the email and goes back to sign in', async () => {
+  // Opens the forgot mode, without providers nor password
+  renderLogin();
+  fireEvent.click(screen.getByText('Forgot your password?'));
+  assert.equal(screen.queryByText('Continue with Google'), null);
+  assert.equal(screen.queryByLabelText('Password'), null);
+
+  // Sends the email
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ana@nano.app' } });
+  fireEvent.submit(screen.getByRole('button', { name: 'Send link' }));
+
+  // Better Auth got it, and the card is the sign-in again
+  await waitFor(() =>
+    assert.deepEqual(aRequests, [
+      'POST /api/api/auth/request-password-reset {"email":"ana@nano.app","redirectTo":"http://localhost:4202/login"}',
+    ]),
+  );
+  await waitFor(() => assert.ok(screen.getByLabelText('Password')));
+});
+
+test('a reset link opens the new password, with a link back to sign in', async () => {
+  // Comes back from the link with its token: the new password from the first render
+  history.replaceState(null, '', '/login?token=abc');
+  render(
+    <TestApp>
+      <LoginPage token="abc" />
+    </TestApp>,
+  );
+
+  // Sets the new password
+  assert.ok(screen.getByLabelText('New password'));
+  assert.ok(screen.getByText('Remembered it?'));
+  fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'secret2' } });
+  fireEvent.submit(screen.getByRole('button', { name: 'Change password' }));
+
+  // Better Auth got the token and the password
+  await waitFor(() =>
+    assert.deepEqual(aRequests, [
+      'POST /api/api/auth/reset-password {"newPassword":"secret2","token":"abc"}',
+    ]),
+  );
+  history.replaceState(null, '', '/');
 });

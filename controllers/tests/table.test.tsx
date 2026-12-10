@@ -1,0 +1,580 @@
+// First: Testing Library needs the DOM when it loads
+import './dom';
+import './env/table';
+import { test, describe, before, after, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { AccessProvider, createView } from '@nano-app/frontend';
+import { TableController } from '../src';
+import TestApp from './provider';
+import type { ReactNode } from 'react';
+import type { ApiResponse } from '@nano-app/core/types/api';
+import type { NanoObject } from '@nano-app/core/types/objects';
+
+const PORT = 4201;
+
+// Users of the backend, and the requests it received
+const USERS = ['Ana', 'Beto', 'Ciro'].map((sName, iId) => ({ id: iId, name: sName }));
+const aRequests: string[] = [];
+
+// Backend behind the proxy: answers the users as crud does, or their columns when asked
+const oBackend = createServer((oReq, oRes) => {
+  let sBody = '';
+  oReq.on('data', oChunk => (sBody += oChunk));
+  oReq.on('end', () => {
+    // Keeps the request, with its store and its body
+    aRequests.push(`${oReq.method} ${oReq.url} ${sBody}`.trim());
+
+    // The columns without rows when asked, or the users of the page
+    const { fields, limit, offset = 0 } = JSON.parse(sBody || '{}');
+    const oResult = fields
+      ? {
+          values: [],
+          fields: [
+            { name: 'id', type: 'number' },
+            { name: 'name', type: 'string' },
+            { name: 'banned', type: 'boolean' },
+            { name: 'role', type: 'string', options: ['admin', 'user'] },
+          ],
+        }
+      : { values: USERS.slice(offset, limit && offset + limit) };
+    const sAnswer = JSON.stringify({ success: true, result: oResult });
+    oRes.writeHead(200, { 'content-type': 'application/json' }).end(sAnswer);
+  });
+});
+
+// Columns a view gives: the name only
+const COLUMNS = [{ name: 'name' }];
+
+/** View of a table: the names of its rows, the name of a field shown by `cell` */
+function view(users: TableController): ReactNode {
+  const oField = { name: 'name', format: (oValue: unknown) => `@${oValue}` };
+  return (
+    <output>
+      {users
+        .rows()
+        .map((oRow: NanoObject) => users.cell(oRow, oField))
+        .join(',')}
+    </output>
+  );
+}
+
+/** Renders a view inside the provider */
+function renderApp(oNode: ReactNode): void {
+  render(<TestApp>{oNode}</TestApp>);
+}
+
+/** Waits until the table shows these names */
+async function expectNames(sNames: string): Promise<void> {
+  await waitFor(() => assert.equal(screen.getByRole('status').textContent, sNames));
+}
+
+describe('table', () => {
+  before(() => new Promise<void>(fnResolve => oBackend.listen(PORT, fnResolve)));
+  after(() => oBackend.close());
+  afterEach(cleanup);
+  beforeEach(() => {
+    // Starts each test without requests
+    aRequests.length = 0;
+  });
+
+  test('reads the rows of its path when the view mounts, each cell as its format shows it', async () => {
+    // Renders the users with the columns of the view
+    const Users = createView(TableController, view);
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+
+    // Reads only the rows: the view gave its columns
+    await expectNames('@Ana,@Beto,@Ciro');
+    assert.deepEqual(aRequests, ['QUERY /api/api/users {"limit":50,"offset":0}']);
+  });
+
+  test('a boolean cell says its text, as its filter does', async () => {
+    // Renders the cells of banned of two rows, once its rows came
+    const aRows = [{ banned: true }, { banned: false }];
+    const Banned = createView(TableController, users => (
+      <output>
+        {!users.isLoading() && aRows.map(oRow => users.cell(oRow, { name: 'banned' })).join(',')}
+      </output>
+    ));
+    renderApp(<Banned path="/users" columns={COLUMNS} />);
+
+    // Each says the text of its value, once its rows came
+    await expectNames('i18n.nano.table.true,i18n.nano.table.false');
+  });
+
+  test('without columns it reads the fields of the table once, beside the rows, with their form type and an enum as a select', async () => {
+    // Renders the names of its fields
+    const Users = createView(TableController, users => (
+      <output>
+        {users
+          .fields()
+          .map(({ name, type = 'text', options }) => `${name}:${type}${options?.values ?? ''}`)
+          .join(',')}
+      </output>
+    ));
+    renderApp(<Users path="/users" />);
+
+    // The columns of the table with the form type of theirs, read once with no rows
+    await expectNames('id:number,name:text,banned:switch,role:selectadmin,user');
+    assert.deepEqual([...aRequests].sort(), [
+      'QUERY /api/api/users {"fields":true,"limit":0}',
+      'QUERY /api/api/users {"limit":50,"offset":0}',
+    ]);
+  });
+
+  test('with columns it reads beside the rows the options of each column with a path, once', async () => {
+    // Renders the users with a column of roles from their path
+    const Users = createView(TableController, view);
+    const aColumns = [{ name: 'name' }, { name: 'role', options: { path: '/roles' } }];
+    renderApp(<Users path="/users" columns={aColumns} />);
+
+    // The rows and the roles at the same time, one request each
+    await expectNames('@Ana,@Beto,@Ciro');
+    await waitFor(() => assert.equal(aRequests.length, 2));
+    assert.deepEqual([...aRequests].sort(), [
+      'QUERY /api/api/roles {}',
+      'QUERY /api/api/users {"limit":50,"offset":0}',
+    ]);
+  });
+
+  test('refresh reads again the rows and the options of each column with a path, keeping the rows on screen', async () => {
+    // Renders the users with a column of roles and a button to refresh
+    const Users = createView(TableController, users => (
+      <>
+        <button onClick={() => users.refresh()}>refresh</button>
+        <output>{`${users.rows().length} loading ${users.isLoading()}`}</output>
+      </>
+    ));
+    const aColumns = [{ name: 'name' }, { name: 'role', options: { path: '/roles' } }];
+    renderApp(<Users path="/users" columns={aColumns} />);
+    await expectNames('3 loading false');
+    await waitFor(() => assert.equal(aRequests.length, 2));
+
+    // The rows and the roles again, though both were read; the rows never leave
+    aRequests.length = 0;
+    screen.getByText('refresh').click();
+    await expectNames('3 loading false');
+    await waitFor(() => assert.equal(aRequests.length, 2));
+    assert.deepEqual([...aRequests].sort(), [
+      'QUERY /api/api/roles {}',
+      'QUERY /api/api/users {"limit":50,"offset":0}',
+    ]);
+  });
+
+  test('isBusy is on only while a request of its own controller is out', async () => {
+    // Renders the users and a table of another path that requests nothing
+    class IdleController extends TableController {
+      public onMount(): Promise<ApiResponse[]> {
+        return Promise.resolve([]);
+      }
+    }
+    const Users = createView(TableController, users => <span>{`users ${users.isBusy()}`}</span>);
+    const Idle = createView(IdleController, idle => <span>{`idle ${idle.isBusy()}`}</span>);
+    renderApp(
+      <>
+        <Users path="/users" columns={COLUMNS} />
+        <Idle path="/idle" />
+      </>,
+    );
+
+    // The users are busy while their rows are out, the other never
+    await waitFor(() => assert.ok(screen.getByText('users true')));
+    assert.ok(screen.getByText('idle false'));
+    await waitFor(() => assert.ok(screen.getByText('users false')));
+  });
+
+  test('isLoading is on until its rows answer, so a view waits instead of showing none', async () => {
+    // Renders whether it is loading, on the first render too
+    const Users = createView(TableController, users => (
+      <span>{`loading ${users.isLoading()}`}</span>
+    ));
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+
+    // Loading before the request goes out, done once it answers
+    assert.ok(screen.getByText('loading true'));
+    await waitFor(() => assert.ok(screen.getByText('loading false')));
+  });
+
+  test('a write keeps isLoading off while isBusy is on, so the rows stay on screen', async () => {
+    // Renders a save of Beto, keeping its controller to read it right after the click
+    let oUsers: TableController | undefined;
+    const Users = createView(TableController, users => {
+      oUsers = users;
+      return (
+        <>
+          <button onClick={() => users.open('edit', USERS[1])}>edit</button>
+          <button onClick={() => users.save({ name: 'Bea' })}>save</button>
+          <output>{`loading ${users.isLoading()} busy ${users.isBusy()}`}</output>
+        </>
+      );
+    });
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+    await expectNames('loading false busy false');
+
+    // While the write is out it is busy, not loading; then neither
+    screen.getByText('edit').click();
+    screen.getByText('save').click();
+    assert.deepEqual([oUsers?.isLoading(), oUsers?.isBusy()], [false, true]);
+    await expectNames('loading false busy false');
+    // Waits for the read after the write too, so it does not reach the next test
+    await waitFor(() => assert.equal(aRequests.length, 3));
+  });
+
+  test('more reads the next page while the last came full, and scrolling near the end asks it', async () => {
+    // Renders the users two by two, and a scroll at the end of what shows
+    class PageController extends TableController {
+      protected limit = 2;
+    }
+    const Users = createView(PageController, users => (
+      <>
+        <button
+          onClick={() => users.scroll({ scrollTop: 100, scrollHeight: 300, clientHeight: 150 })}
+        >
+          end
+        </button>
+        <output>{`${users.rows().map(oRow => oRow.name)} ${users.hasMore()}`}</output>
+      </>
+    ));
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+    await expectNames('Ana,Beto true');
+
+    // The end reads the second page, short, so there is no more
+    screen.getByText('end').click();
+    await expectNames('Ana,Beto,Ciro false');
+    screen.getByText('end').click();
+    assert.deepEqual(aRequests.slice(1), ['QUERY /api/api/users {"limit":2,"offset":2}']);
+  });
+
+  test('isEmpty is off while its rows load and once they came', async () => {
+    // Renders whether it is empty for the users and for a path without rows
+    const Table = createView(TableController, users => <span>{`empty ${users.isEmpty()}`}</span>);
+    renderApp(<Table path="/users" columns={COLUMNS} />);
+
+    // Not empty while loading, nor once its users came
+    assert.ok(screen.getByText('empty false'));
+    await waitFor(() => assert.equal(aRequests.length, 1));
+    assert.ok(screen.getByText('empty false'));
+  });
+
+  test('open shows the form of a row with the values of its inputs, and the row stays while it closes', async () => {
+    // Renders whether the form is open, the row's name and the values its form starts with
+    const Users = createView(TableController, users => (
+      <>
+        <button onClick={() => users.open('edit', USERS[1])}>edit</button>
+        <button onClick={users.close}>close</button>
+        <output>
+          {`${users.opened('edit')} ${users.row().name} ${JSON.stringify(users.values())}`}
+        </output>
+      </>
+    ));
+    renderApp(<Users path="/users" columns={[...COLUMNS, { name: 'id', form: false }]} />);
+    // Waits for its rows, so their request does not reach the next test
+    await waitFor(() => assert.equal(aRequests.length, 1));
+
+    // Opens the form of Beto with the value of its one field: id is only a column
+    screen.getByText('edit').click();
+    await expectNames('true Beto {"name":"Beto"}');
+
+    // Closed, the row is still Beto, so a view that fades out keeps its title
+    screen.getByText('close').click();
+    await expectNames('false Beto {"name":"Beto"}');
+  });
+
+  test('isSaving is on only while a write is out, not while its rows are read', async () => {
+    // Renders a save of Beto, keeping its controller to read it right after each step
+    let oUsers: TableController | undefined;
+    const Users = createView(TableController, users => {
+      oUsers = users;
+      return (
+        <>
+          <button onClick={() => users.open('edit', USERS[1])}>edit</button>
+          <button onClick={() => users.save({ name: 'Bea' })}>save</button>
+          <output>{`busy ${users.isBusy()} saving ${users.isSaving()}`}</output>
+        </>
+      );
+    });
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+
+    // Reading its rows it is busy, not saving
+    await expectNames('busy true saving false');
+    await expectNames('busy false saving false');
+
+    // While the write is out it is saving; then not, and the read after it does not count
+    screen.getByText('edit').click();
+    screen.getByText('save').click();
+    assert.equal(oUsers?.isSaving(), true);
+    await waitFor(() => assert.equal(aRequests.length, 3));
+    await expectNames('busy false saving false');
+  });
+
+  test('write is update of a row with an id, even 0, and create of a new one, which cannot be removed', async () => {
+    // Renders buttons that open Ana (id 0) and a new row, and the write of the form with what the user may do
+    const Users = createView(TableController, users => (
+      <>
+        <button onClick={() => users.open('edit', USERS[0])}>ana</button>
+        <button onClick={() => users.open('edit')}>new</button>
+        <output>{`${users.write()} ${users.canSave()} ${users.canRemove()}`}</output>
+      </>
+    ));
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+    // Waits for its rows, so their request does not reach the next test
+    await waitFor(() => assert.equal(aRequests.length, 1));
+
+    // Without a page's access the user may do anything: Ana is updated or removed, a new row only created
+    screen.getByText('ana').click();
+    await expectNames('update true true');
+    screen.getByText('new').click();
+    await expectNames('create true false');
+  });
+
+  test('press opens the form of a row only with the key that opens it', async () => {
+    // Renders buttons that press Enter and another key on Beto, and whether the form is open
+    const Users = createView(TableController, users => (
+      <>
+        <button onClick={() => users.press('Escape', USERS[1])}>escape</button>
+        <button onClick={() => users.press('Enter', USERS[1])}>enter</button>
+        <output>{`${users.opened('edit')} ${users.row().name}`}</output>
+      </>
+    ));
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+    // Waits for its rows, so their request does not reach the next test
+    await waitFor(() => assert.equal(aRequests.length, 1));
+
+    // Another key leaves it closed; Enter opens Beto's
+    screen.getByText('escape').click();
+    await expectNames('false undefined');
+    screen.getByText('enter').click();
+    await expectNames('true Beto');
+  });
+
+  test('save updates the open row or creates one, remove deletes it, then the rows are read again', async () => {
+    // Renders buttons that open a row, a new one or its deletion, and save or remove
+    const Users = createView(TableController, users => (
+      <>
+        <button onClick={() => users.open('edit', USERS[1])}>edit</button>
+        <button onClick={() => users.open('edit')}>new</button>
+        <button onClick={() => users.open('delete', USERS[2])}>delete</button>
+        <button onClick={() => users.save({ name: 'Bea' })}>save</button>
+        <button onClick={users.remove}>remove</button>
+        <output>{`${users.opened('edit')} ${users.opened('delete')}`}</output>
+      </>
+    ));
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+    await waitFor(() => assert.equal(aRequests.length, 1));
+
+    // Updates the open row, closes the form and reads the rows again
+    screen.getByText('edit').click();
+    screen.getByText('save').click();
+    await expectNames('false false');
+    await waitFor(() => assert.equal(aRequests.length, 3));
+
+    // Creates a new one
+    screen.getByText('new').click();
+    screen.getByText('save').click();
+    await waitFor(() => assert.equal(aRequests.length, 5));
+
+    // Deletes the row of the confirmation
+    screen.getByText('delete').click();
+    screen.getByText('remove').click();
+    await waitFor(() => assert.equal(aRequests.length, 7));
+    assert.deepEqual(
+      aRequests.slice(1).filter(sRequest => !sRequest.startsWith('QUERY')),
+      [
+        'PUT /api/api/users/1 {"name":"Bea"}',
+        'POST /api/api/users {"name":"Bea"}',
+        'DELETE /api/api/users/2',
+      ],
+    );
+  });
+
+  test('a subclass reads the api store it gives', async () => {
+    // Renders the users of another api store
+    class AdminUsersController extends TableController {
+      protected api = this.stores.admin;
+    }
+    const Users = createView(AdminUsersController, view);
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+    await expectNames('@Ana,@Beto,@Ciro');
+
+    assert.deepEqual(aRequests, ['QUERY /api/admin/users {"limit":50,"offset":0}']);
+  });
+
+  test('the filters of a column keep what its view gives as the type of its field', async () => {
+    // Renders buttons that filter by checks, a range and a search
+    const ROLE = { name: 'role', type: 'select', options: { path: '/roles' } };
+    const BANNED = { name: 'banned', type: 'switch' };
+    const AGE = { name: 'age', type: 'number' };
+    let oUsers: TableController | undefined;
+    const Users = createView(TableController, users => {
+      oUsers = users;
+      return (
+        <>
+          <button onClick={() => users.check(ROLE, ['1'])}>role</button>
+          <button onClick={() => users.check(BANNED, ['true', 'false'])}>banned</button>
+          <button onClick={() => users.range(AGE, ['18', ''])}>age</button>
+          <button onClick={() => users.search('name', '')}>name</button>
+          <output>
+            {users
+              .filters()
+              .map(oField => oField.name)
+              .join(',')}
+          </output>
+        </>
+      );
+    });
+    renderApp(<Users path="/users" columns={[{ name: 'name' }, ROLE, BANNED, AGE]} />);
+    await waitFor(() => assert.equal(oUsers?.isLoading(), false));
+
+    // Each column says how it filters, and a switch chooses yes or no
+    assert.deepEqual(
+      [ROLE, BANNED, AGE, { name: 'name' }].map(oField => oUsers?.filterType(oField)),
+      ['checks', 'checks', 'numbers', 'search'],
+    );
+    assert.deepEqual(
+      oUsers?.choices(BANNED).map(({ value }) => value),
+      [true, false],
+    );
+
+    // The text of a check keeps the value of its choice, a bound its number
+    for (const sButton of ['role', 'banned', 'age', 'name']) screen.getByText(sButton).click();
+    await expectNames('role,banned,age');
+    assert.deepEqual(oUsers?.checked('role'), ['1']);
+    assert.deepEqual(oUsers?.chips(), [
+      { name: 'role', label: 'i18n.role', text: 'Beto' },
+      { name: 'banned', label: 'i18n.banned', text: 'i18n.nano.table.true, i18n.nano.table.false' },
+      { name: 'age', label: 'i18n.age', text: '18 – …' },
+    ]);
+    await waitFor(() => assert.equal(aRequests.length, 6));
+    assert.deepEqual(JSON.parse(aRequests[5].split(' ').slice(2).join(' ')).where, {
+      role: { in: [1] },
+      age: { gte: 18 },
+    });
+  });
+
+  test('the menu of a column opens one at a time, and a sort or a search closes it, not a check', async () => {
+    // Renders the users and keeps its controller
+    let oUsers: TableController | undefined;
+    const Users = createView(TableController, users => {
+      oUsers = users;
+      return <output>{`${users.menuOpened('name')} ${users.menuOpened('role')}`}</output>;
+    });
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+    await expectNames('false false');
+
+    // Opening another closes the first, and the same again closes it
+    oUsers?.toggleMenu('name');
+    oUsers?.toggleMenu('role');
+    await expectNames('false true');
+    oUsers?.toggleMenu('role');
+    await expectNames('false false');
+
+    // A check leaves it open; a search and a sort close it
+    oUsers?.toggleMenu('name');
+    oUsers?.check({ name: 'role', options: { values: ['admin'] } }, ['admin']);
+    await expectNames('true false');
+    oUsers?.search('name', 'an');
+    await expectNames('false false');
+    oUsers?.toggleMenu('name');
+    oUsers?.sort('name', 'asc');
+    await expectNames('false false');
+    await waitFor(() => assert.equal(aRequests.length, 4));
+  });
+
+  test('actions are the routes under its path the access grants a POST, and run posts the id of the row', async () => {
+    // Renders the users with an access of actions of its path and of others
+    let oUsers: TableController | undefined;
+    const Users = createView(TableController, users => {
+      oUsers = users;
+      return (
+        <output>{`${users.actions()} ${users.opened('edit')} ${users.opened('run')} ${users.pending()}`}</output>
+      );
+    });
+    const oAccess = {
+      '/users': { read: true },
+      '/users/ban': { create: true },
+      '/users/unban': { read: true },
+      '/users/ban/later': { create: true },
+      '/roles/ban': { create: true },
+    } as const;
+    renderApp(
+      <AccessProvider access={oAccess}>
+        <Users path="/users" columns={COLUMNS} />
+      </AccessProvider>,
+    );
+    await expectNames('ban false false ');
+    await waitFor(() => assert.equal(oUsers?.isLoading(), false));
+
+    // Confirming opens it over the form of the row, and cancelling goes back to the form
+    oUsers?.open('edit', USERS[1]);
+    oUsers?.confirm('ban');
+    await expectNames('ban true true ban');
+    oUsers?.cancel();
+    await expectNames('ban true false ban');
+
+    // Running it posts the row's id, then closes the confirmation and the form
+    oUsers?.confirm('ban');
+    aRequests.length = 0;
+    await oUsers?.run();
+    assert.equal(aRequests[0], 'POST /api/api/users/ban {"id":1}');
+    await expectNames('ban false false ban');
+    await waitFor(() => assert.equal(aRequests.length, 2));
+  });
+
+  test('sort and filter read the rows with the where of each type and one sort', async () => {
+    // Renders buttons that sort and filter by fields of every kind
+    const FIELDS = [
+      { name: 'name' },
+      { name: 'role', type: 'select' },
+      { name: 'banned', type: 'switch' },
+      { name: 'age', type: 'number' },
+      { name: 'createdAt', type: 'date' },
+    ];
+    const Users = createView(TableController, users => (
+      <>
+        <button onClick={() => users.sort('name', 'asc')}>asc</button>
+        <button onClick={() => users.sort('name', 'desc')}>desc</button>
+        <button onClick={() => users.filter('name', 'an')}>name</button>
+        <button onClick={() => users.filter('role', ['admin'])}>role</button>
+        <button onClick={() => users.filter('banned', [false])}>banned</button>
+        <button onClick={() => users.filter('age', { from: 18 })}>age</button>
+        <button onClick={() => users.filter('createdAt', { from: '2026-11-01', to: '2026-11-26' })}>
+          date
+        </button>
+        <button onClick={() => users.filter('name', undefined)}>clear</button>
+        <output>{`${users.sorted('name')} ${users.filters().map(oField => oField.name)}`}</output>
+      </>
+    ));
+    renderApp(<Users path="/users" columns={FIELDS} />);
+    await waitFor(() => assert.equal(aRequests.length, 1));
+
+    // A sort, the other direction instead, and the same again stops it
+    for (const sButton of ['asc', 'desc', 'desc']) screen.getByText(sButton).click();
+    await waitFor(() => assert.equal(aRequests.length, 4));
+    assert.deepEqual(aRequests.slice(1), [
+      'QUERY /api/api/users {"orderBy":{"name":"asc"},"limit":50,"offset":0}',
+      'QUERY /api/api/users {"orderBy":{"name":"desc"},"limit":50,"offset":0}',
+      'QUERY /api/api/users {"limit":50,"offset":0}',
+    ]);
+
+    // Every filter at once, the days of the date whole in the user's time zone
+    for (const sButton of ['name', 'role', 'banned', 'age', 'date'])
+      screen.getByText(sButton).click();
+    await expectNames('undefined name,role,banned,age,createdAt');
+    await waitFor(() => assert.equal(aRequests.length, 9));
+    assert.deepEqual(JSON.parse(aRequests[8].split(' ').slice(2).join(' ')).where, {
+      name: { ilike: '%an%' },
+      role: { in: ['admin'] },
+      banned: false,
+      age: { gte: 18 },
+      createdAt: {
+        gte: new Date(2026, 10, 1).toISOString(),
+        lt: new Date(2026, 10, 27).toISOString(),
+      },
+    });
+
+    // Without a value it stops filtering by the field
+    screen.getByText('clear').click();
+    await expectNames('undefined role,banned,age,createdAt');
+  });
+});

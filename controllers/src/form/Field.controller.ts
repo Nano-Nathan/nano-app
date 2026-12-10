@@ -1,19 +1,12 @@
-import ApiController from '../utils/ApiController';
+import AppController from '../utils/AppController';
+import { FIELD_TYPES } from '../const';
 import validate from './validate';
-import type { ApiResponse } from '@nano-app/core/types/api';
-import type { NanoObject } from '@nano-app/core/types/objects';
 import type { FormField } from '../types/field';
 
-/** A field of a form: its value and error at `/form/<form>` of `app`, and its select items */
-export default class FieldController extends ApiController {
+/** A field of a form: its value and error at `/form/<form>` of `app` */
+export default class FieldController extends AppController {
   /** Path of the state of its form, from the props when it mounts */
   protected root = `/form/${this.props.form}`;
-
-  /** Reads the items of its options from the backend when the view mounts */
-  public onMount(): Promise<ApiResponse> | undefined {
-    const { path } = this.field().options ?? {};
-    return path ? this.GET(path) : undefined;
-  }
 
   /** The value kept, through the field's format when it has one */
   public value(): any {
@@ -26,6 +19,13 @@ export default class FieldController extends ApiController {
   public label(): string | undefined {
     const { label } = this.field();
     return label && this.text(label);
+  }
+
+  /** The text of its placeholder: its own key, else the one of its type, or of text when its type has none */
+  public placeholder(): string {
+    const { placeholder, type = 'text' } = this.field();
+    const sType = FIELD_TYPES[type]?.placeholder ? type : 'text';
+    return this.text(placeholder ?? `nano.form.placeholder.${sType}`);
   }
 
   /** The text of the message of the first rule the value kept breaks, a key of the texts */
@@ -42,14 +42,13 @@ export default class FieldController extends ApiController {
     this.set(this.key('errors'), this.validate(oValue));
   }
 
-  /** Its own parse; else no value for `''`, a number for one */
+  /** Its own parse; else no value for `''` or `null`, the parse of its type */
   protected parse(oInput: unknown): unknown {
     const oField = this.field();
     if (oField.parse) return oField.parse(oInput);
-    if (oInput === '') return undefined;
-    const iNumber = Number(oInput);
-    const isNumber = oField.type === 'number' && String(iNumber) === oInput;
-    return isNumber ? iNumber : oInput;
+    if (oInput === '' || oInput === null) return undefined;
+    const fnParse = FIELD_TYPES[oField.type ?? 'text']?.parse;
+    return fnParse ? fnParse(oInput) : oInput;
   }
 
   /** The message of the first rule of its validation the value breaks */
@@ -57,14 +56,8 @@ export default class FieldController extends ApiController {
     return validate(this.field(), oValue);
   }
 
-  /** The items read for its options, as the backend gave them */
-  public options(): NanoObject[] {
-    const { path } = this.field().options ?? {};
-    return path ? (this.api.get(path)?.result ?? []) : [];
-  }
-
   /** Its config, from the props */
-  private field(): FormField {
+  protected field(): FormField {
     return this.props.field;
   }
 

@@ -2,6 +2,7 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { boot, request } from '../helpers';
+import type { NanoObject } from '@nano-app/core';
 import type { Booted } from '../helpers';
 
 // Better Auth suite, imported by database.test.ts
@@ -179,6 +180,179 @@ describe('Better Auth', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is no
       headers: { cookie: sCookie },
     });
     assert.deepEqual([oListed.status, oCreated.status], [403, 200]);
+  });
+
+  test('the session says what its user may do, by path and action, only what it is granted', async () => {
+    // The session of the admin
+    const { body } = await request(oApp.url, '/auth/get-session', { headers: { cookie: sCookie } });
+    const { access } = body.result;
+
+    // The actions it is granted on each route, a public one too; none where it is denied
+    assert.deepEqual(access['/permissions/methods'], { create: true });
+    assert.deepEqual(access['/permissions/users'], { read: true });
+    assert.deepEqual(access['/permissions/open'], { read: true });
+    assert.equal(access['/permissions/notes'], undefined);
+    assert.equal(access['/auth/users'].delete, true);
+    assert.deepEqual(access['/auth/users/ban'], { create: true });
+  });
+
+  test('QUERY /auth/users filters and sorts them with the body of crud', async () => {
+    // A tag of this run in their names, and a QUERY of the session
+    const sTag = `tag${Date.now()}`;
+    const fnSend = (sMethod: string, oBody: unknown) =>
+      request(oApp.url, '/auth/users', {
+        method: sMethod,
+        headers: { 'content-type': 'application/json', origin: oApp.url, cookie: sCookie },
+        body: JSON.stringify(oBody),
+      });
+    const fnNames = async (oWhere: unknown, oOrderBy?: unknown) => {
+      const { body } = await fnSend('QUERY', { where: oWhere, orderBy: oOrderBy });
+      return body.result.values.map(({ name }: { name: string }) => name);
+    };
+
+    // Creates two users with the tag, one of them a user and the other an admin
+    for (const [sName, sRole] of [
+      ['alpha', 'user'],
+      ['beta', 'admin'],
+    ]) {
+      const oCreated = await fnSend('POST', {
+        name: `${sName} ${sTag}`,
+        email: `${sName}-${sTag}@nano-app.test`,
+        role: sRole,
+      });
+      assert.equal(oCreated.status, 200, JSON.stringify(oCreated.body));
+    }
+
+    // ilike matches without case, sorted as orderBy says
+    const oTag = { ilike: `%${sTag.toUpperCase()}%` };
+    assert.deepEqual(await fnNames({ name: oTag }, { name: 'desc' }), [
+      `beta ${sTag}`,
+      `alpha ${sTag}`,
+    ]);
+
+    // Several filters at once, a plain value its equality
+    assert.deepEqual(await fnNames({ name: oTag, role: 'user' }), [`alpha ${sTag}`]);
+
+    // A range of dates in ISO
+    const iNow = Date.now();
+    const oToday = {
+      gte: new Date(iNow - 60_000).toISOString(),
+      lt: new Date(iNow + 60_000).toISOString(),
+    };
+    assert.equal((await fnNames({ name: oTag, createdAt: oToday })).length, 2);
+    const oLater = { gte: new Date(iNow + 60_000).toISOString() };
+    assert.deepEqual(await fnNames({ name: oTag, createdAt: oLater }), []);
+
+    // Two sorts, a field it does not have or an operator Better Auth lacks answer 400
+    for (const oBody of [
+      { orderBy: { name: 'asc', email: 'asc' } },
+      { where: { nowhere: 'x' } },
+      { where: { OR: [{ name: 'x' }] } },
+      { where: { name: { like: 'x%' } } },
+    ]) {
+      const { status, body } = await fnSend('QUERY', oBody);
+      assert.deepEqual([status, body.message], [400, 'nano.error.invalidBody']);
+    }
+  });
+
+  test('the reset link goes straight to the page the frontend asked, and its token resets', async () => {
+    // A user of its own
+    const oInit = {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: oApp.url },
+    };
+    const sEmail = `reset-${Date.now()}@nano-app.test`;
+    await request(oApp.url, '/auth/sign-up/email', {
+      ...oInit,
+      body: JSON.stringify({ email: sEmail, password: 'a-long-password', name: 'Reset' }),
+    });
+
+    // Asks the link back to the login of the frontend
+    const sPage = `${oApp.url}/login`;
+    const oAsk = await request(oApp.url, '/auth/request-password-reset', {
+      ...oInit,
+      body: JSON.stringify({ email: sEmail, redirectTo: sPage }),
+    });
+    assert.equal(oAsk.status, 200, JSON.stringify(oAsk.body));
+
+    // The mail gets the page with the token, not the backend's url
+    const aMatch = oApp.output().match(new RegExp(`RESET ${sPage}\\?token=(\\w+)`));
+    assert.ok(aMatch, oApp.output());
+
+    // Its token sets the new password
+    const oReset = await request(oApp.url, '/auth/reset-password', {
+      ...oInit,
+      body: JSON.stringify({ newPassword: 'another-long-password', token: aMatch[1] }),
+    });
+    assert.equal(oReset.status, 200, JSON.stringify(oReset.body));
+  });
+
+  test("/auth/users and /auth/roles answer the rest of crud's contract", async () => {
+    // A request of the session
+    const fnSend = (sPath: string, sMethod: string, oBody?: NanoObject) =>
+      request(oApp.url, sPath, {
+        method: sMethod,
+        headers: { 'content-type': 'application/json', origin: oApp.url, cookie: sCookie },
+        body: oBody && JSON.stringify(oBody),
+      });
+
+    // Its fields with their type, without users
+    const { body: oFields } = await fnSend('/auth/users', 'QUERY', { fields: true, limit: 0 });
+    assert.deepEqual(oFields.result.values, []);
+    const aTypes = oFields.result.fields.map(({ name, type }: NanoObject) => `${name}:${type}`);
+    assert.ok(aTypes.includes('id:string') && aTypes.includes('createdAt:date'));
+
+    // A user by its id, then deleted: the answer is the user, and it is gone
+    const sTag = `rest${Date.now()}`;
+    const { body: oCreated } = await fnSend('/auth/users', 'POST', {
+      name: sTag,
+      email: `${sTag}@nano-app.test`,
+    });
+    const sPath = `/auth/users/${oCreated.result.id}`;
+    const { body: oRead } = await fnSend(sPath, 'GET');
+    assert.equal(oRead.result.name, sTag);
+    const { body: oDeleted } = await fnSend(sPath, 'DELETE');
+    assert.equal(oDeleted.result.name, sTag);
+    assert.equal((await fnSend(sPath, 'GET')).status, 404);
+
+    // The roles of the admin plugin, also with QUERY
+    const { status, body: oRoles } = await fnSend('/auth/roles', 'QUERY', {});
+    assert.equal(status, 200);
+    assert.ok(oRoles.result.values.some(({ id }: NanoObject) => id === 'admin'));
+  });
+
+  test('/auth/users/ban and /auth/users/unban run only when they apply', async () => {
+    // A request of the session, and a user to ban
+    const fnSend = (sPath: string, oBody: NanoObject) =>
+      request(oApp.url, sPath, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: oApp.url, cookie: sCookie },
+        body: JSON.stringify(oBody),
+      });
+    const sTag = `ban${Date.now()}`;
+    const { body: oCreated } = await fnSend('/auth/users', {
+      name: sTag,
+      email: `${sTag}@nano-app.test`,
+    });
+    const { id } = oCreated.result;
+
+    // Bans it once; again it does not apply
+    const oBan = await fnSend('/auth/users/ban', { id });
+    assert.equal(oBan.status, 200, JSON.stringify(oBan.body));
+    assert.equal(oBan.body.result.banned, true);
+    const oAgain = await fnSend('/auth/users/ban', { id });
+    assert.deepEqual([oAgain.status, oAgain.body.message], [400, 'nano.error.notApplicable']);
+
+    // Unbans it, and a body without an id is invalid
+    const oUnban = await fnSend('/auth/users/unban', { id });
+    assert.equal(oUnban.body.result.banned, false);
+    assert.equal((await fnSend('/auth/users/ban', {})).status, 400);
+
+    // Removes the user
+    await request(oApp.url, `/auth/users/${id}`, {
+      method: 'DELETE',
+      headers: { origin: oApp.url, cookie: sCookie },
+    });
   });
 
   test('sign-in is limited per client behind private proxies', async () => {

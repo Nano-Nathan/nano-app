@@ -12,8 +12,22 @@ export default class FormController extends AppController {
   /** Path of its state, from the props when it mounts */
   protected root = `/form/${this.props.name}`;
 
+  /** Whether it empties its values when its view unmounts: the prop `clear`, `false` by default */
+  protected clear: boolean = this.props.clear ?? false;
+
   /** View of each field type (`{ text: Input, select: Select }`), the prop `components`; `text` shows the types without one */
   protected components: NanoObject<(props: ComponentProps) => ReactNode> = this.props.components;
+
+  /** Starts with the prop `values` when the view gives them, without errors */
+  public onMount(): void {
+    const { values } = this.props;
+    if (values) this.set('', { values });
+  }
+
+  /** Empties its values and errors once its view leaves, when it clears */
+  public onUnmount(): void {
+    if (this.clear) this.reset();
+  }
 
   /** The view of each field, with its form and its config */
   public fields(): ReactNode[] {

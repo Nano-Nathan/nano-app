@@ -5,48 +5,54 @@ import { test, describe, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { z } from 'zod';
 import { createView } from '@nano-app/frontend';
-import { FieldController } from '../src';
+import { FieldController, OptionsController } from '../src';
 import TestApp from './provider';
+import type { ReactNode } from 'react';
 import type { FormField } from '../src/types/field';
 
 const PORT = 4201;
 
+// Requests the backend received, with their body
+const aRequests: string[] = [];
+
 // Backend behind the proxy: answers the roles of a select
-const oBackend = createServer((_oReq, oRes) => {
-  const aRoles = [
-    { id: 1, name: 'Admin' },
-    { id: 2, name: 'User' },
-  ];
-  const sAnswer = JSON.stringify({ success: true, result: aRoles });
-  oRes.writeHead(200, { 'content-type': 'application/json' }).end(sAnswer);
+const oBackend = createServer((oReq, oRes) => {
+  let sBody = '';
+  oReq.on('data', oChunk => (sBody += oChunk));
+  oReq.on('end', () => {
+    // Keeps the request, then answers the roles
+    aRequests.push(`${oReq.method} ${oReq.url} ${sBody}`.trim());
+    const aRoles = [
+      { id: 1, name: 'Admin' },
+      { id: 2, name: 'User' },
+    ];
+    const sAnswer = JSON.stringify({ success: true, result: { values: aRoles } });
+    oRes.writeHead(200, { 'content-type': 'application/json' }).end(sAnswer);
+  });
 });
 
-/** Field whose options come from the `api` store */
-class SelectController extends FieldController {
-  protected api = this.stores.api;
-}
-
 // View of a select: shows its options
-const Select = createView(SelectController, select => (
+const Select = createView(OptionsController, select => (
   <output>
     {select
       .options()
-      .map(oRole => `${oRole.id}:${oRole.name}`)
+      .map(oRole => `${oRole.value}:${oRole.label}`)
       .join(',')}
   </output>
 ));
 
 // View of a field: a text input with its error
-const Input = createView(FieldController, (input, { field: oField }) => (
+const Input = createView(FieldController, (input, { field }) => (
   <label>
     <input
-      aria-label={oField.name}
+      aria-label={field.name}
       value={input.value() ?? ''}
       onChange={oEvent => input.change(oEvent.target.value)}
     />
-    <output>{`${oField.name}: ${input.error() ?? 'ok'}`}</output>
+    <output>{`${field.name}: ${input.error() ?? 'ok'}`}</output>
   </label>
 ));
 
@@ -112,6 +118,30 @@ describe('field', () => {
     assert.ok(screen.getByText('none'));
   });
 
+  test('placeholder gives the text of its key, else the one of its type, else the one of text', () => {
+    // Renders the placeholder of fields with a key, of a type with one, and of a type without one
+    const Placeholder = createView(FieldController, (input, { field }) => (
+      <span>{`${field.name}: ${input.placeholder()}`}</span>
+    ));
+    const aFields: FormField[] = [
+      { name: 'code', placeholder: 'form.required' },
+      { name: 'mail', type: 'email' },
+      { name: 'phone', type: 'tel' },
+    ];
+    render(
+      <TestApp>
+        {aFields.map(oField => (
+          <Placeholder key={oField.name} form="placeholders" field={oField} />
+        ))}
+      </TestApp>,
+    );
+
+    // Its own key, the one of email, and the one of text for tel
+    assert.ok(screen.getByText('code: Required'));
+    assert.ok(screen.getByText('mail: name@example.com'));
+    assert.ok(screen.getByText('phone: Write here'));
+  });
+
   test('an empty text is no value: only a field whose validation needs one breaks', () => {
     // Renders the sign-up, and types and empties the phone and the optional number
     renderFields('signUp', SIGN_UP);
@@ -174,7 +204,35 @@ describe('field', () => {
     assert.equal(errorOf('count'), 'count: ok');
   });
 
-  test('options are the items of their path, read when the view mounts', async () => {
+  test('a select keeps the value of the item it chose, of its own type, and no value when cleared', async () => {
+    // Renders a select of roles that chooses the text of the second one, or clears it
+    const Choice = createView(OptionsController, choice => (
+      <>
+        <button onClick={() => choice.change('2')}>choose</button>
+        <button onClick={() => choice.change(null)}>clear</button>
+        <output>{`${typeof choice.value()} ${choice.value()} ${choice.options().length}`}</output>
+      </>
+    ));
+    const oRole: FormField = { name: 'role', type: 'select', options: { path: '/roles' } };
+    render(
+      <TestApp>
+        <Choice form="pick" field={oRole} />
+      </TestApp>,
+    );
+    await waitFor(() =>
+      assert.equal(screen.getByRole('status').textContent, 'undefined undefined 2'),
+    );
+
+    // The text '2' keeps the id 2, a number; clearing keeps no value
+    screen.getByText('choose').click();
+    await waitFor(() => assert.equal(screen.getByRole('status').textContent, 'number 2 2'));
+    screen.getByText('clear').click();
+    await waitFor(() =>
+      assert.equal(screen.getByRole('status').textContent, 'undefined undefined 2'),
+    );
+  });
+
+  test('options are the items of their path, read as a list when the view mounts', async () => {
     // Renders a select of roles
     const oRole: FormField = { name: 'role', options: { path: '/roles' } };
     render(
@@ -183,7 +241,48 @@ describe('field', () => {
       </TestApp>,
     );
 
-    // Shows the roles of the backend
+    // Shows the roles of the backend, read with the query of any list of its path
     await waitFor(() => assert.equal(screen.getByRole('status').textContent, '1:Admin,2:User'));
+    assert.deepEqual(aRequests.slice(-1), ['QUERY /api/api/roles {}']);
+  });
+
+  test('options of a path are read only the first time a view mounts them', async () => {
+    // A select of roles that a button hides and shows again, in the same app
+    const oRole: FormField = { name: 'role', options: { path: '/roles' } };
+    const Toggle = (): ReactNode => {
+      const [isShown, setShown] = useState(true);
+      return (
+        <>
+          <button onClick={() => setShown(!isShown)}>switch</button>
+          {isShown && <Select form="user" field={oRole} />}
+        </>
+      );
+    };
+    render(
+      <TestApp>
+        <Toggle />
+      </TestApp>,
+    );
+    await waitFor(() => assert.equal(screen.getByRole('status').textContent, '1:Admin,2:User'));
+    const iRequests = aRequests.length;
+
+    // Mounts it again: it shows the roles read before, with no new request
+    fireEvent.click(screen.getByText('switch'));
+    fireEvent.click(screen.getByText('switch'));
+    assert.equal(screen.getByRole('status').textContent, '1:Admin,2:User');
+    assert.equal(aRequests.length, iRequests);
+  });
+
+  test('fixed options are their values, each its value and its text, with no request', async () => {
+    // Renders a select of fixed moods
+    const oMood: FormField = { name: 'mood', options: { values: ['happy', 'sad'] } };
+    render(
+      <TestApp>
+        <Select form="user" field={oMood} />
+      </TestApp>,
+    );
+
+    // Shows each value as its value and its text
+    assert.equal(screen.getByRole('status').textContent, 'happy:happy,sad:sad');
   });
 });

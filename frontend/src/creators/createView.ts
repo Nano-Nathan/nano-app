@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { observer } from 'mobx-react-lite';
+import { useAccess } from '../app/AccessProvider';
 import { useStores } from '../app/NanoAppProvider';
 import type { ReactNode } from 'react';
 import type Controller from '../controllers/Controller';
@@ -19,10 +20,14 @@ export default function createView<C extends Controller>(
     const stores = useStores();
     const router = useRouter();
     const pathname = usePathname();
-    const [oController] = useState(() => new ControllerClass({ props, stores, router, pathname }));
+    const access = useAccess();
+    const [oController] = useState(
+      () => new ControllerClass({ props, stores, router, pathname, access }),
+    );
 
-    // Gives the methods the path of this render, so the view reads it as it is
+    // Gives the methods the path and the access of this render, so the view reads them as they are
     oController.pathname = pathname;
+    oController.access = access;
 
     // Gives the methods the props of the last render on screen
     useLayoutEffect(() => {

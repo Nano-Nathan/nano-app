@@ -3,7 +3,7 @@ import './dom';
 import './env/form';
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { z } from 'zod';
 import { createView } from '@nano-app/frontend';
 import { FieldController } from '../src';
@@ -34,14 +34,14 @@ const LOGIN: FormField[] = [
 ];
 
 // View of a field with an input and its error
-const Field = createView(FieldController, (input, { field: oField }) => (
+const Field = createView(FieldController, (input, { field }) => (
   <label>
     <input
-      aria-label={oField.name}
+      aria-label={field.name}
       value={input.value() ?? ''}
       onChange={oEvent => input.change(oEvent.target.value)}
     />
-    <output>{`${oField.name}: ${input.error() ?? 'ok'}`}</output>
+    <output>{`${field.name}: ${input.error() ?? 'ok'}`}</output>
   </label>
 ));
 
@@ -65,13 +65,14 @@ const Login = createView(LoginController, login => (
   </form>
 ));
 
-/** Renders the login, whose onSubmit keeps the values and answers `sent` */
-function renderLogin(): void {
+/** Renders the login, with the values it starts with, whose onSubmit keeps the values and answers `sent` */
+function renderLogin(oValues?: NanoObject): void {
   render(
     <TestApp>
       <Login
         name="login"
         fields={LOGIN}
+        values={oValues}
         onSubmit={(oValues: NanoObject) => {
           aSent.push(oValues);
           return 'sent';
@@ -162,6 +163,18 @@ describe('form', () => {
     assert.deepEqual(aReturned, ['sent']);
   });
 
+  test('values are the ones it starts with, and submit sends them', async () => {
+    // Renders the login with an email and submits it untouched
+    renderLogin({ email: 'bea@mail.com' });
+    await waitFor(() =>
+      assert.equal(screen.getByLabelText<HTMLInputElement>('email').value, 'bea@mail.com'),
+    );
+    fireEvent.click(screen.getByText('send'));
+
+    // Sends the values it started with
+    assert.deepEqual(aSent, [{ email: 'bea@mail.com' }]);
+  });
+
   test('reset empties the values and the errors', () => {
     // Types an age, submits to show the email's error, then resets
     renderLogin();
@@ -172,5 +185,30 @@ describe('form', () => {
     // The inputs are empty and no field shows an error
     assert.equal(screen.getByLabelText<HTMLInputElement>('age').value, '');
     assert.equal(errorOf('email'), 'email: ok');
+  });
+
+  test('a form keeps its values when it leaves, and forgets them with clear', () => {
+    // Types an email in a login, mounted again: once kept, once cleared
+    const fnSubmit = (): string => 'sent';
+    for (const [isClear, sValue] of [
+      [false, 'ana@nano.app'],
+      [true, ''],
+    ] as const) {
+      const { rerender } = render(
+        <TestApp>
+          <Login key="first" name="login" clear={isClear} fields={LOGIN} onSubmit={fnSubmit} />
+        </TestApp>,
+      );
+      type('email', 'ana@nano.app');
+      rerender(
+        <TestApp>
+          <Login key="again" name="login" clear={isClear} fields={LOGIN} onSubmit={fnSubmit} />
+        </TestApp>,
+      );
+
+      // Its input as the option says
+      assert.equal(screen.getByLabelText<HTMLInputElement>('email').value, sValue);
+      cleanup();
+    }
   });
 });

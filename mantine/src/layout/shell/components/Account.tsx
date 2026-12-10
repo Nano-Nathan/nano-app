@@ -1,45 +1,45 @@
-import { Avatar, NavLink, Tooltip } from '@mantine/core';
+import { Avatar, Group, Menu, Stack, Text, UnstyledButton } from '@mantine/core';
 import ColorScheme from './ColorScheme';
 import Logout from './Logout';
-import Slot from './Slot';
-import type { CSSProperties, ReactNode } from 'react';
-import type { NanoObject } from '@nano-app/core/types/objects';
-import type { ShellUser } from '../../../types/shell';
+import type { ReactNode } from 'react';
+import type { ShellItems, ShellUser } from '../../../types/shell';
 
-/** The user of the session, its photo or initials with its name and email, the color scheme and its sign-out */
+/** The avatar of the user at the right of the header, which opens the menu of the items that are on: the user, the color scheme and its sign-out */
 export default function Account({
   user,
+  items,
   login,
   theme,
-  isOpen,
-  styles,
-  linkStyles,
 }: {
   user: ShellUser;
+  items: ShellItems;
   login: string;
   theme: string;
-  isOpen: boolean;
-  styles: NanoObject<CSSProperties>;
-  linkStyles: NanoObject<CSSProperties>;
 }): ReactNode {
+  const oAvatar = <Avatar src={user.image} name={user.name} size="md" />;
   return (
-    <>
-      <Tooltip label={`${user.name} · ${user.email}`} position="right" disabled={isOpen}>
-        <NavLink
-          component="div"
-          label={user.name}
-          description={user.email}
-          noWrap
-          leftSection={
-            <Slot>
-              <Avatar src={user.image} name={user.name} size="md" />
-            </Slot>
-          }
-          styles={styles}
-        />
-      </Tooltip>
-      <ColorScheme label={theme} isOpen={isOpen} styles={linkStyles} />
-      <Logout login={login} isOpen={isOpen} styles={linkStyles} />
-    </>
+    <Menu position="bottom-end">
+      <Menu.Target>
+        <UnstyledButton aria-label={user.name}>{oAvatar}</UnstyledButton>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {items.user && (
+          <>
+            <Group gap="sm" px="sm" py="xs" wrap="nowrap">
+              {oAvatar}
+              <Stack gap={0} miw={0}>
+                <Text truncate>{user.name}</Text>
+                <Text c="dimmed" truncate>
+                  {user.email}
+                </Text>
+              </Stack>
+            </Group>
+            <Menu.Divider />
+          </>
+        )}
+        {items.theme && <ColorScheme label={theme} />}
+        {items.logout && <Logout login={login} />}
+      </Menu.Dropdown>
+    </Menu>
   );
 }

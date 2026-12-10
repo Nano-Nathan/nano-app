@@ -1,0 +1,37 @@
+import type { NanoObject } from '@nano-app/core/types/objects';
+import type { FieldKind, Range } from './types/field';
+
+/** The start in ISO of a `YYYY-MM-DD` day in the user's time zone, moved some days */
+function day(sDay: string, iDays: number): string {
+  const [iYear, iMonth, iDate] = sDay.split('-').map(Number);
+  return new Date(iYear, iMonth - 1, iDate + iDays).toISOString();
+}
+
+/** A text filters by `ilike` `%text%` */
+const TEXT: FieldKind = { where: (sText: string) => ({ ilike: `%${sText}%` }), placeholder: true };
+
+/** Each type of field: its parse, its filter and whether its placeholder is its own; a type without an entry is a text */
+export const FIELD_TYPES: NanoObject<FieldKind> = {
+  text: TEXT,
+  email: TEXT,
+  password: TEXT,
+  number: {
+    // The text of a number as a number
+    parse: oInput => {
+      const iNumber = Number(oInput);
+      return String(iNumber) === oInput ? iNumber : oInput;
+    },
+    where: ({ from, to }: Range<number>) => ({ gte: from, lte: to }),
+    filter: 'numbers',
+    placeholder: true,
+  },
+  select: { where: aValues => ({ in: aValues }), filter: 'checks', placeholder: true },
+  // Both marked is not filtering
+  switch: { where: aValues => (aValues.length === 1 ? aValues[0] : undefined), filter: 'checks' },
+  // The whole day of `to`: up to the start of the next one
+  date: {
+    where: ({ from, to }: Range<string>) => ({ gte: from && day(from, 0), lt: to && day(to, 1) }),
+    filter: 'dates',
+    placeholder: true,
+  },
+};

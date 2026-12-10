@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
+import { SHELL_ITEMS } from '../src/layout/shell/const';
 import Shell from '../src/layout/shell/Shell';
 import TestApp, { aVisited } from './provider';
 
@@ -43,6 +44,7 @@ function renderShell(): void {
         <Shell
           title="finance"
           links={LINKS}
+          items={SHELL_ITEMS}
           login="/login"
           user={{ name: 'Ana Diaz', email: 'ana@nano.app' }}
         >
@@ -53,15 +55,14 @@ function renderShell(): void {
   );
 }
 
-test('the shell shows the title, a link per option with the current one active, the page and the user', () => {
+test('the shell shows the title, a link per option with the current one active, the page and the user', async () => {
   renderShell();
 
-  // The title in the navbar, the page and the user
+  // The title in the header, the page, and the user in the menu of its avatar
   assert.ok(screen.getByText('finance'));
   assert.ok(screen.getByText('page'));
-  assert.ok(screen.getByText('AD'));
-  assert.ok(screen.getByText('Ana Diaz'));
-  assert.ok(screen.getByText('ana@nano.app'));
+  fireEvent.click(screen.getByRole('button', { name: 'Ana Diaz' }));
+  await waitFor(() => assert.ok(screen.getByText('ana@nano.app')));
 
   // Each link leads to its path, only the current one active
   const oHome = screen.getByRole('link', { name: 'i18n.home.title' });
@@ -75,22 +76,28 @@ test('the shell shows the title, a link per option with the current one active, 
 test('sign out signs out at Better Auth and goes to login', async () => {
   renderShell();
 
-  // Clicks the sign-out of the navbar
-  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+  // Opens the user's menu and clicks its sign-out
+  fireEvent.click(screen.getByRole('button', { name: 'Ana Diaz' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
 
   // Better Auth signed out, and the router went to the login
   await waitFor(() => assert.deepEqual(aVisited, ['/login']));
   assert.deepEqual(aRequests, ['POST /api/api/auth/sign-out']);
 });
 
-test('change theme switches the color scheme between light and dark', async () => {
+test('change theme switches the color scheme between light and dark, and closes the menu', async () => {
   renderShell();
   const oHtml = document.documentElement;
-  const oButton = screen.getByRole('button', { name: 'Change theme' });
+  // Opens the user's menu and picks its theme item, which closes the menu
+  const changeTheme = async (): Promise<void> => {
+    fireEvent.click(screen.getByRole('button', { name: 'Ana Diaz' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Change theme' }));
+    await waitFor(() => assert.equal(screen.queryByRole('menu'), null));
+  };
 
-  // Light first, dark after a click, light again after another
-  fireEvent.click(oButton);
-  await waitFor(() => assert.equal(oHtml.getAttribute('data-mantine-color-scheme'), 'dark'));
-  fireEvent.click(oButton);
-  await waitFor(() => assert.equal(oHtml.getAttribute('data-mantine-color-scheme'), 'light'));
+  // Light first, dark after a pick, light again after another
+  await changeTheme();
+  assert.equal(oHtml.getAttribute('data-mantine-color-scheme'), 'dark');
+  await changeTheme();
+  assert.equal(oHtml.getAttribute('data-mantine-color-scheme'), 'light');
 });

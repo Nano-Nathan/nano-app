@@ -1,8 +1,8 @@
 ---
-status: todo
+status: in-progress
 owner: null
 depends_on: []
-updated: 2026-10-28
+updated: 2026-12-10
 ---
 
 # Mail
@@ -45,3 +45,8 @@ Templates: the HTML is built by the app (the debt summary of personal-app stays 
 - Moving personal-app onto the plugin is not tracked here (see `features/README.md`). It would also need its login on Better Auth to use the route of the plugin; the `send_mails` endpoint does not need it, it only calls `sendMail`.
 
 ## Log
+
+- 2026-12-10 · claude · Decided with the maintainer: no route. The plugin gives only `sendMail`; the route, `authorize` and their tests leave the scope (no app sends mail from the frontend; if one does, the route takes `permissions`, which routes have now). `nodemailer` is no longer in `backend/package.json`: `plugins/` adds it at its latest version. First use: Better Auth's `emailAndPassword.sendResetPassword` calls `sendMail`.
+- 2026-12-10 · claude · Module 1 done (local commit, no push): `plugins/mail` with `mail({ transport, from })` and `sendMail`, `from` as nodemailer's default; options missing fail at mount. `nodemailer` 10 ships no types: `@types/nodemailer` is a dependency so the `.d.ts` resolves for apps. Tests 4/4 with `jsonTransport` (before mount, default and own `from`, an app route, a failing SMTP). Next: reset screens in mantine, then finance (`sendResetPassword` + Resend) and the admin action on users.
+- 2026-12-10 · claude · Module 2 done (local commit): reset modes in the login card (`forgot`, `reset` by `?token=`), `requestReset`/`resetPassword` in AuthController, texts en/es. Next: finance wires `sendResetPassword` to Resend; then the admin action on users.
+- 2026-12-10 · claude · Module 3 done: finance mails the reset link through Resend; the link goes straight to the frontend (`0c69cce`). The admin action to send the link was dropped by the maintainer: the login's "Forgot your password?" is enough. Left: React Email for a framework reset mail, to evaluate.
