@@ -1,4 +1,4 @@
-import { HEADING, heading, NANO_CLASSES } from '../../const';
+import { HEADING, heading, NANO_CLASSES, PRIMARY_TEXT } from '../../const';
 import { BORDER, GLASS, GROUND, LINE, MODAL_OVERLAY, MODAL_TRANSITION, VEIL, shade } from './const';
 import type { MantineTheme, MantineThemeOverride } from '@mantine/core';
 
@@ -74,5 +74,11 @@ export const NANO_THEME: MantineThemeOverride = {
     Divider: { styles: { root: { '--divider-color': BORDER } } },
     Avatar: { defaultProps: (oTheme: MantineTheme) => ({ color: oTheme.primaryColor }) },
     NavLink: { defaultProps: { variant: 'light' } },
+    // Chips in the accent's light color, as the active link: a state that is on
+    Pill: {
+      styles: {
+        root: { backgroundColor: 'var(--mantine-primary-color-light)', color: PRIMARY_TEXT },
+      },
+    },
   },
 };

@@ -82,7 +82,7 @@ The look of `@nano-app/mantine` lives in its theme: `NANO_THEME` (`layout/compon
 - **Surfaces**: cards are solid (the body, `veil` at 100%) with a neutral border and a soft shadow that lifts them off the ground; an app makes them glass with `veil` under 100%. Nothing translucent goes over content that moves under it: a table's header sits outside its scroll instead of over its rows.
 - **Forms of an entity** (`Panel`): a `Drawer` at the right, its content scrolling and its actions pinned to the bottom under a line; delete apart at the left, then cancel and submit.
 - **Dialogs** (`Dialog`, for a confirmation): one solid card on the app's ground under the same `VEIL`, both fixed to the screen, so it shows the part of the ground behind it as strong as the cards; title centered and apart by a line; content with `xl` room above and half more below; actions under a line. It fades in (a transform would undo the fixed ground) over a light overlay that blurs the page. Submit names its action (`Create`, `Save`), never `Confirm`.
-- **Tables** (`DataTable`): in a card, the actions to refresh (an icon with its tooltip) and to create in a bar above, at the right. A grid whose header, body and rows share columns with `subgrid` (widths from the content, roles ARIA restored); only the body scrolls, under a header on a neutral band, without bars, filling the height left. Rows are flat, split by Mantine's lines (`withRowBorders`), with its neutral hover (`highlightOnHover`) and the accent's outline on focus; a click or Enter opens the row. A click on the header of a column opens a popover with its sort and its filter, by the type of its field; the header shows an arrow while it sorts and a funnel while it filters, and each filter is a chip at the left of the bar above, removed only from its ×. Columns are at least as wide as their content and share what is left. A piece of a view that reads its controller is a function the view calls in its render (`columnMenu(table, field)`), or takes what it reads as props: only the view's render is tracked.
+- **Tables** (`DataTable`): in a card, the actions to refresh (an icon with its tooltip) and to create in a bar above, at the right. A grid whose header, body and rows share columns with `subgrid` (widths from the content, roles ARIA restored); only the body scrolls, under a header on a neutral band, without bars, filling the height left. Rows are flat, split by Mantine's lines (`withRowBorders`), with its neutral hover (`highlightOnHover`) and the accent's outline on focus; a click or Enter opens the row. A click on the header of a column opens a popover with its sort and its filter, by the type of its field; the header shows an arrow while it sorts and a funnel while it filters, and each filter is a chip in the accent's light color, as the active link, at the left of the bar above, removed only from its ×. Columns are at least as wide as their content and share what is left. A piece of a view that reads its controller is a function the view calls in its render (`columnMenu(table, field)`), or takes what it reads as props: only the view's render is tracked.
 - **States**: `Skeleton` while the data is still to come (`isLoading`), an empty state with an icon and a text that invites to act in the same space, field errors as the user types and on submit, a default placeholder per field type, and a thin progress bar (`Progress`) while a request is out or a page is on its way. No overlay spinner over the app.
 - **Motion**: only in answer to an action (open, close, hover), and none when the system asks for reduced motion.
 
@@ -92,14 +92,14 @@ Prefix by type on every internal name: local variables, parameters, class fields
 
 A destructuring never renames: each name keeps its key. When two would clash, read them from their object (`oRead.status`); a reserved word is the one exception (`public: isPublic`).
 
-| Prefix | Type | Example |
-|---|---|---|
-| `o` | object, class instance, Map, Set, Date, Promise, RegExp, `unknown` | `oPlugins`, `oConfig`, `oEntry` |
-| `a` | array | `aRoutes` |
-| `fn` | function | `fnMethod` |
-| `s` | string | `sPath` |
-| `i` | number, integer or not | `iPort`, `iValue` |
-| `is` | boolean | `isEnabled`, `isPlugin` |
+| Prefix | Type                                                               | Example                         |
+| ------ | ------------------------------------------------------------------ | ------------------------------- |
+| `o`    | object, class instance, Map, Set, Date, Promise, RegExp, `unknown` | `oPlugins`, `oConfig`, `oEntry` |
+| `a`    | array                                                              | `aRoutes`                       |
+| `fn`   | function                                                           | `fnMethod`                      |
+| `s`    | string                                                             | `sPath`                         |
+| `i`    | number, integer or not                                             | `iPort`, `iValue`               |
+| `is`   | boolean                                                            | `isEnabled`, `isPlugin`         |
 
 A union with `null` or `undefined` takes the prefix of the other type (`sName?: string`). An unused parameter starts with `_` before its prefix (`_oRes`). A class kept in a variable stays PascalCase (`const Pool = …`), as `new` expects. A variable or callback parameter born to fill a field of the same name has no prefix, so the shorthand reads (`const db = await DatabaseManager.mount(…); { ...options, db }`, `.then(onBeforeResult => fnMethod(oReq, { ...oParams, onBeforeResult }))`).
 
