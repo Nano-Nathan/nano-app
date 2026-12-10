@@ -186,4 +186,25 @@ describe('form', () => {
     assert.equal(screen.getByLabelText<HTMLInputElement>('age').value, '');
     assert.equal(errorOf('email'), 'email: ok');
   });
+
+  test('a form that leaves forgets its values, and starts empty when it comes back', () => {
+    // Types an email in a login
+    const fnSubmit = (): string => 'sent';
+    const { rerender } = render(
+      <TestApp>
+        <Login key="first" name="login" fields={LOGIN} onSubmit={fnSubmit} />
+      </TestApp>,
+    );
+    type('email', 'ana@nano.app');
+
+    // The same form mounts again, as when a page shows it once more
+    rerender(
+      <TestApp>
+        <Login key="again" name="login" fields={LOGIN} onSubmit={fnSubmit} />
+      </TestApp>,
+    );
+
+    // Its input is empty
+    assert.equal(screen.getByLabelText<HTMLInputElement>('email').value, '');
+  });
 });

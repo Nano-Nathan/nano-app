@@ -72,11 +72,14 @@ test('the login page signs in at the store with the values and goes to home', as
   ]);
 });
 
-test('the login page signs up with the same values, the email as the name, and goes to home', async () => {
+test('the login page signs up with the email as the name, in a form that starts empty, and goes to home', async () => {
   renderLogin();
 
-  // Switches to sign-up and submits the form
+  // Switches to sign-up, whose form starts empty, types the values again and submits
   fireEvent.click(screen.getByText('Create account'));
+  assert.equal(screen.getByLabelText<HTMLInputElement>('Email').value, '');
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ana@nano.app' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } });
   fireEvent.submit(screen.getByRole('button', { name: 'Create account' }));
 
   // Better Auth's sign-up got the values with the name, and the router went home

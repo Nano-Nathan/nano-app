@@ -7,7 +7,7 @@ import type { ComponentProps } from '@nano-app/frontend';
 import type { NanoObject } from '@nano-app/core/types/objects';
 import type { FormField } from '../types/field';
 
-/** A form from a config of fields: their views, and their submit at `/form/<name>` of `app` */
+/** A form from a config of fields: their views, and their submit at `/form/<name>` of `app`, emptied when it unmounts */
 export default class FormController extends AppController {
   /** Path of its state, from the props when it mounts */
   protected root = `/form/${this.props.name}`;
@@ -19,6 +19,11 @@ export default class FormController extends AppController {
   public onMount(): void {
     const { values } = this.props;
     if (values) this.set('', { values });
+  }
+
+  /** Empties its values and errors once its view leaves */
+  public onUnmount(): void {
+    this.reset();
   }
 
   /** The view of each field, with its form and its config */

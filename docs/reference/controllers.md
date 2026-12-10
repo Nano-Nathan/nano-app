@@ -109,7 +109,7 @@ A form from a list of fields. Props: `name`, `fields`, `onSubmit`, `values` (the
 | `submit(event)` | Stops the browser's submit, validates every field, and calls `onSubmit(values)` when none breaks a rule. |
 | `reset()`       | Empties the values and the errors.                                                                       |
 
-A rule between fields (a password and its repeat) goes in `onSubmit`. `name` and `fields` are set once per form.
+A rule between fields (a password and its repeat) goes in `onSubmit`. `name` and `fields` are set once per form. When its view unmounts, it empties its values and errors: a form that shows again starts empty, or with `values`.
 
 ## ListController
 
