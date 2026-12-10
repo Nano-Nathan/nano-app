@@ -5,7 +5,7 @@ import { test, describe, before, after, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { createView } from '@nano-app/frontend';
+import { AccessProvider, createView } from '@nano-app/frontend';
 import { TableController } from '../src';
 import TestApp from './provider';
 import type { ReactNode } from 'react';
@@ -465,6 +465,39 @@ describe('table', () => {
     oUsers?.sort('name', 'asc');
     await expectNames('false false');
     await waitFor(() => assert.equal(aRequests.length, 4));
+  });
+
+  test('actions are the routes under its path the access grants a POST, and run posts the id of the row', async () => {
+    // Renders the users with an access of actions of its path and of others
+    let oUsers: TableController | undefined;
+    const Users = createView(TableController, users => {
+      oUsers = users;
+      return <output>{`${users.actions()} ${users.opened('run')} ${users.pending()}`}</output>;
+    });
+    const oAccess = {
+      '/users': { read: true },
+      '/users/ban': { create: true },
+      '/users/unban': { read: true },
+      '/users/ban/later': { create: true },
+      '/roles/ban': { create: true },
+    } as const;
+    renderApp(
+      <AccessProvider access={oAccess}>
+        <Users path="/users" columns={COLUMNS} />
+      </AccessProvider>,
+    );
+    await expectNames('ban false ');
+    await waitFor(() => assert.equal(oUsers?.isLoading(), false));
+
+    // Confirming opens it over the row, and running it posts the row's id
+    oUsers?.open('edit', USERS[1]);
+    oUsers?.confirm('ban');
+    await expectNames('ban true ban');
+    aRequests.length = 0;
+    await oUsers?.run();
+    assert.equal(aRequests[0], 'POST /api/api/users/ban {"id":1}');
+    await expectNames('ban false ban');
+    await waitFor(() => assert.equal(aRequests.length, 2));
   });
 
   test('sort and filter read the rows with the where of each type and one sort', async () => {

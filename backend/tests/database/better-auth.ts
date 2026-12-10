@@ -193,6 +193,7 @@ describe('Better Auth', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is no
     assert.deepEqual(access['/permissions/open'], { read: true });
     assert.equal(access['/permissions/notes'], undefined);
     assert.equal(access['/auth/users'].delete, true);
+    assert.deepEqual(access['/auth/users/ban'], { create: true });
   });
 
   test('QUERY /auth/users filters and sorts them with the body of crud', async () => {
@@ -286,6 +287,40 @@ describe('Better Auth', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is no
     const { status, body: oRoles } = await fnSend('/auth/roles', 'QUERY', {});
     assert.equal(status, 200);
     assert.ok(oRoles.result.values.some(({ id }: NanoObject) => id === 'admin'));
+  });
+
+  test('/auth/users/ban and /auth/users/unban run only when they apply', async () => {
+    // A request of the session, and a user to ban
+    const fnSend = (sPath: string, oBody: NanoObject) =>
+      request(oApp.url, sPath, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: oApp.url, cookie: sCookie },
+        body: JSON.stringify(oBody),
+      });
+    const sTag = `ban${Date.now()}`;
+    const { body: oCreated } = await fnSend('/auth/users', {
+      name: sTag,
+      email: `${sTag}@nano-app.test`,
+    });
+    const { id } = oCreated.result;
+
+    // Bans it once; again it does not apply
+    const oBan = await fnSend('/auth/users/ban', { id });
+    assert.equal(oBan.status, 200, JSON.stringify(oBan.body));
+    assert.equal(oBan.body.result.banned, true);
+    const oAgain = await fnSend('/auth/users/ban', { id });
+    assert.deepEqual([oAgain.status, oAgain.body.message], [400, 'nano.error.notApplicable']);
+
+    // Unbans it, and a body without an id is invalid
+    const oUnban = await fnSend('/auth/users/unban', { id });
+    assert.equal(oUnban.body.result.banned, false);
+    assert.equal((await fnSend('/auth/users/ban', {})).status, 400);
+
+    // Removes the user
+    await request(oApp.url, `/auth/users/${id}`, {
+      method: 'DELETE',
+      headers: { origin: oApp.url, cookie: sCookie },
+    });
   });
 
   test('sign-in is limited per client behind private proxies', async () => {

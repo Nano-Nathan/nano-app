@@ -56,6 +56,26 @@ export default class TableController extends ListController {
     return this.get('/isSaving') ?? false;
   }
 
+  /** The actions on a row the user may run: each route under its path the page's access grants a `POST` (`/users/ban` → `ban`) */
+  public actions(): string[] {
+    const sPrefix = `${this.props.path}/`;
+    return Object.keys(this.access ?? {})
+      .filter(sPath => sPath.startsWith(sPrefix) && this.can(sPath, 'create'))
+      .map(sPath => sPath.slice(sPrefix.length))
+      .filter(sName => !sName.includes('/'));
+  }
+
+  /** Asks to confirm an action on the row opened */
+  public confirm(sAction: string): void {
+    this.set('/pending', sAction);
+    this.open('run', this.row());
+  }
+
+  /** The action its confirmation runs */
+  public pending(): string {
+    return this.get('/pending') ?? '';
+  }
+
   /** Closes the form or the confirmation */
   public close(): void {
     this.set('/action', undefined);
@@ -75,6 +95,12 @@ export default class TableController extends ListController {
   public async remove(): Promise<void> {
     const { path } = this.props;
     await this.reload(() => this.DELETE(`${path}/${this.row().id}`));
+  }
+
+  /** Runs the action of the confirmation on its row, a `POST` of its id; then reads the rows again */
+  public async run(): Promise<void> {
+    const { path } = this.props;
+    await this.reload(() => this.POST(`${path}/${this.pending()}`, { id: this.row().id }));
   }
 
   /** Sends a write, saving while it is out; once it succeeds, closes the form and reads the rows again */

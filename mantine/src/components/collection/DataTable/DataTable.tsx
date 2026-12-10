@@ -17,7 +17,7 @@ import { createView } from '@nano-app/frontend';
 import { COLUMNS_VAR } from '../../../const';
 import { columns } from './const';
 import columnMenu from './components/columnMenu';
-import DeleteModal from './components/DeleteModal';
+import ConfirmModal from './components/ConfirmModal';
 import Empty from './components/Empty';
 import EditPanel from './components/EditPanel';
 import type { CSSProperties } from 'react';
@@ -95,7 +95,23 @@ export default createView(TableController, table => {
         {table.isEmpty() && <Empty text={table.text('nano.table.empty')} />}
       </Stack>
       <EditPanel table={table} opened={table.opened('edit')} row={table.row()} />
-      <DeleteModal table={table} opened={table.opened('delete')} />
+      <ConfirmModal
+        table={table}
+        opened={table.opened('delete')}
+        title={table.text('nano.table.delete')}
+        text={table.text('nano.table.confirm')}
+        loading={table.isSaving()}
+        color="red"
+        onConfirm={table.remove}
+      />
+      <ConfirmModal
+        table={table}
+        opened={table.opened('run')}
+        title={table.text(`nano.action.${table.pending()}`)}
+        text={table.text(`nano.action.${table.pending()}.confirm`)}
+        loading={table.isSaving()}
+        onConfirm={table.run}
+      />
     </Paper>
   );
 });

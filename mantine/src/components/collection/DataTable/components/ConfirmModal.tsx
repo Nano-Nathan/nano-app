@@ -3,27 +3,37 @@ import Dialog from '../../../overlay/Dialog';
 import type { ReactNode } from 'react';
 import type { TableController } from '@nano-app/controllers';
 
-/** The confirmation of the deletion of a row in a dialog, open as its table reads it; it cannot be undone */
-export default function DeleteModal({
+/** The confirmation of a write on a row in a dialog, open as its table reads it: its title names the write, also on its submit */
+export default function ConfirmModal({
   table,
   opened,
+  title,
+  text,
+  loading,
+  color,
+  onConfirm,
 }: {
   table: TableController;
   opened: boolean;
+  title: string;
+  text: string;
+  loading: boolean;
+  color?: string;
+  onConfirm(): void;
 }): ReactNode {
   return (
     <Dialog
       opened={opened}
       onClose={table.close}
-      title={table.text('nano.table.delete')}
+      title={title}
       cancel={table.text('nano.table.cancel')}
       submit={
-        <Button color="red" onClick={table.remove} loading={table.isSaving()}>
-          {table.text('nano.table.delete')}
+        <Button color={color} onClick={onConfirm} loading={loading}>
+          {title}
         </Button>
       }
     >
-      <Text>{table.text('nano.table.confirm')}</Text>
+      <Text>{text}</Text>
     </Dialog>
   );
 }

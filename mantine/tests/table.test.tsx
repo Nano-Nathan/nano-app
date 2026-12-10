@@ -152,3 +152,27 @@ test('DataTable shows only what the access of the page grants: no create, no sav
   assert.equal(screen.queryByText('Save'), null);
   assert.equal(screen.queryByText('Delete'), null);
 });
+
+test('DataTable runs an action of the access from the menu of a row, after its confirmation', async () => {
+  // Renders the users for a user who may ban them
+  render(
+    <TestApp>
+      <AccessProvider access={{ '/users': { read: true }, '/users/ban': { create: true } }}>
+        <DataTable path="/users" columns={COLUMNS} />
+      </AccessProvider>
+    </TestApp>,
+  );
+  await waitFor(() => assert.ok(screen.getByText('Beto')));
+
+  // The menu of the row offers the action, and its confirmation runs it
+  fireEvent.click(screen.getByText('Beto'));
+  fireEvent.click(await screen.findByLabelText('More actions'));
+  fireEvent.click(await screen.findByText('Ban'));
+  await waitFor(() =>
+    assert.ok(
+      screen.getByText('The user will not be able to sign in, and their open sessions are closed.'),
+    ),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Ban' }));
+  await waitFor(() => assert.ok(aRequests.includes('POST /api/api/users/ban {"id":2}')));
+});

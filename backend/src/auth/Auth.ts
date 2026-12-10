@@ -5,6 +5,7 @@ import BetterAuth from '../database/clients/BetterAuth';
 import Access from './Access';
 import AuthRoles from './admin/AuthRoles';
 import AuthUsers from './admin/AuthUsers';
+import actions from './admin/actions';
 import contract from './plugins/contract';
 import session from './plugins/session';
 import type { NanoObject } from '@nano-app/core';
@@ -52,10 +53,12 @@ export default abstract class Auth {
     const oAuth = betterAuth({ ...oFullOptions, database: oDatabase });
     Access.mount(oAuth, fromNodeHeaders);
 
-    // Its users and roles with crud's contract, when its admin plugin is on
+    // Its users and roles with crud's contract, and the actions on a user, when its admin plugin is on
     const oAdmin = oRest.plugins?.find(oPlugin => oPlugin.id === 'admin');
     const oRoutes: NanoObject<RouteEntry> = oAdmin
       ? {
+          // Its actions before the users, whose `/:id` would take their path
+          ...actions(oAuth, fromNodeHeaders),
           '/users': new AuthUsers(oAuth, fromNodeHeaders).route(),
           '/roles': new AuthRoles(oAdmin).route(),
         }

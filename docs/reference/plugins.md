@@ -129,8 +129,9 @@ createNanoApp({
   auth: {
     emailAndPassword: {
       enabled: true,
-      sendResetPassword: ({ user, url }) =>
-        sendMail({ to: user.email, subject: 'Reset your password', text: url }),
+      sendResetPassword: async ({ user, url }) => {
+        await sendMail({ to: user.email, subject: 'Reset your password', text: url });
+      },
     },
   },
 });

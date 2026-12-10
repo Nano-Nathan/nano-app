@@ -42,3 +42,12 @@ export const USER_ACTIONS: NanoObject<string> = {
   update: 'update',
   delete: 'delete',
 };
+
+/** The body of an action on a user: its id */
+export const ACTION_BODY = z.strictObject({ id: z.string() });
+
+/** Each action on a user: whether it bans, and its endpoint of the admin plugin */
+export const BAN_ACTIONS = {
+  ban: { isBan: true, endpoint: 'banUser' },
+  unban: { isBan: false, endpoint: 'unbanUser' },
+};
