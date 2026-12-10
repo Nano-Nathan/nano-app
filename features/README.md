@@ -10,6 +10,7 @@ Planned work on this repository, one file per feature. A file says what the feat
 | [sse](sse.md)                               | The backend pushes an event and a component updates                                  | Only when the maintainer asks |
 | [scheduler-replicas](scheduler-replicas.md) | Each firing of a job runs once across the replicas of an app                         | Only when an app asks         |
 | [crud-models](crud-models.md)               | The admin page manages users through crud's `/users`, with no change in the frontend | The entity maintainer         |
+| [roles](roles.md)                           | An admin creates a role from the UI and assigns it, with no deploy                   | Only when the maintainer asks |
 
 The order of the table is the order of work. Work outside this repository (cluster, deploys, apps) is not tracked here.
 

@@ -27,7 +27,7 @@ export default function createPage<P>(
   oOptions: PageOptions,
   fnView: PageView<P>,
 ): (oProps: P) => Promise<ReactNode> {
-  const { store = API_NAME, auth = true } = oOptions;
+  const { store = API_NAME, auth = true, roles, home = '/' } = oOptions;
   return async function Page(oProps: P): Promise<ReactNode> {
     // Fails when the store has no backend URL
     const sUrl = URLS.get(store);
@@ -40,6 +40,9 @@ export default function createPage<P>(
     // Redirects unless the session is the one the page asks; the view gets it, `{}` without one
     const oSession = await getSession(sUrl);
     if (auth !== Boolean(oSession)) redirect(oOptions.redirect);
+
+    // Goes home when the user has none of its roles
+    if (roles && !roles.includes(oSession?.user.role)) redirect(home);
 
     // Its tree knows what the user may do, as the backend answered for this render
     return (

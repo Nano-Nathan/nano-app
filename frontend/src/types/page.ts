@@ -9,6 +9,10 @@ export type PageOptions = {
   auth?: boolean;
   /** Path the page redirects to when the session is not the one it asks */
   redirect: string;
+  /** Roles of the session's user that see it (`['admin']`); every user without them */
+  roles?: string[];
+  /** Path the page redirects to when the user has none of its `roles`, `/` by default */
+  home?: string;
 };
 
 /** Renders the page with Next's props and Better Auth's session (`{ session, user }`, `{}` with `auth: false`) */

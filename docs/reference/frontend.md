@@ -179,8 +179,11 @@ export default createPage({ redirect: '/login' }, ({ session }) => (
 | `redirect` | —       | Where the page goes without a session (or with one, with `auth: false`).              |
 | `store`    | `'api'` | The api store whose backend has Better Auth.                                          |
 | `auth`     | `true`  | `false` for a page only without a session (a login). The view gets `session` as `{}`. |
+| `roles`    | —       | Roles of the user that see it (`['admin']`); every user without them.                 |
+| `home`     | `'/'`   | Where the page goes when the user has none of its `roles`.                            |
 
 - The view gets Next's props and `session`, Better Auth's `{ session, user }`.
 - Its tree gets the session's `access` (see the backend's [Access](backend.md#access)) through `AccessProvider`, read by every controller as `this.access` and `can`. Each page asks it on its render, so a navigation reads it again. `AccessProvider` is exported for a tree built another way.
 - On each render the server asks `GET <API_<STORE>_URL>/auth/get-session` with the browser's cookie. A backend that moves Better Auth's `basePath` breaks it.
+- `roles` compares Better Auth's `user.role` (its admin plugin). In a layout (`app/admin/layout.tsx`) it covers every page under it.
 - The page only hides itself: the backend protects the data.

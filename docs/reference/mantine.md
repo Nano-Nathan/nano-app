@@ -67,7 +67,7 @@ export default createShell({
 - The cards of the shell overlap by the width of a border where they meet, so each joint shows one line.
 - The shell is as high as the screen: the page scrolls inside its card, so a view that fills its height (`DataTable`) scrolls inside itself.
 - A group shows its links under it when clicked; closed, clicking it opens the navbar with them.
-- A link with `roles` shows only to a user whose `role` (Better Auth's admin plugin) is one of them.
+- A link or a group with `roles` shows only to a user whose `role` (Better Auth's admin plugin) is one of them, at any level. It only hides the link: the page asks the same `roles` with `createPage`.
 - It asks the session with `createPage`. Each page keeps its own `createPage`: Next does not render a layout again on navigation.
 - The navbar is closed by default: icons only on a desktop, hidden on a phone. A button at the top left opens it. Following a link closes it.
 - Its state is the flag of `NavController`, at `/nav/isToggled` of `app`.
