@@ -105,6 +105,46 @@ createNanoApp({
 - The name of a job is unique in the app: two jobs of the same name stop the startup.
 - The jobs run in the process, with no database: a run is lost while the process is down, and two replicas of the app run each job twice. Run one replica, or the scheduler in a process of its own.
 
+## mail
+
+Sends emails over SMTP with [nodemailer](https://nodemailer.com). It has no endpoints: the app sends with `sendMail`, from a route, a job or a callback of Better Auth.
+
+```ts
+import mail, { sendMail } from '@nano-app/plugins/mail';
+
+createNanoApp({
+  plugins: {
+    before: [
+      mail({
+        transport: {
+          host: 'smtp.resend.com',
+          port: 465,
+          secure: true,
+          auth: { user: 'resend', pass: process.env.RESEND_APIKEY },
+        },
+        from: 'App <no-reply@example.com>',
+      }),
+    ],
+  },
+  auth: {
+    emailAndPassword: {
+      enabled: true,
+      sendResetPassword: ({ user, url }) =>
+        sendMail({ to: user.email, subject: 'Reset your password', text: url }),
+    },
+  },
+});
+```
+
+| Option      | Description                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------ |
+| `transport` | SMTP options of nodemailer (`host`, `port`, `secure`, `auth`), or `{ jsonTransport: true }` to send nothing. |
+| `from`      | Sender of every message that does not set its own.                                                           |
+
+- `sendMail(message)` takes nodemailer's message (`to`, `subject`, `html`, `text`, `from`). It resolves with nodemailer's answer when the server accepts the message, and rejects with the transport's error when it does not.
+- Called before the plugin mounts, it rejects. The app reads its credentials from the environment and passes them: the plugin reads no variable.
+- Nothing is queued nor retried: the caller decides what a failure means.
+
 ## Layout of a plugin
 
 ```
