@@ -38,15 +38,15 @@ Sign-up, sign-in, password reset and sign-out with Better Auth of the `api` stor
 | `home`  | the prop, or `/`      |
 | `login` | the prop, or `/login` |
 
-| Method                    | Description                                                                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `signIn(body, kind)`      | `POST /auth/sign-in/<kind>`. On `success`, goes to the `url` of the result (a provider) or to `home`.                                      |
-| `signUp(body, kind)`      | `POST /auth/sign-up/<kind>`. Same as `signIn`.                                                                                             |
-| `signOut()`               | `POST /auth/sign-out`. On `success`, goes to `login`.                                                                                      |
-| `requestReset(email)`     | `POST /auth/request-password-reset` with `redirectTo: login`. On `success`, the message `nano.login.resetSent` and `signIn`.               |
-| `resetPassword(password)` | `POST /auth/reset-password` with the token of the link. On `success`, the message `nano.login.passwordChanged` and `signIn`.               |
-| `mode()`, `show(mode)`    | Its mode: `signIn` (the default), `signUp`, `forgot` or `reset`.                                                                           |
-| `send(values)`            | What its mode asks: signs in, signs up with the email as the name unless `values` bring one, asks the reset link or sets the new password. |
+| Method                    | Description                                                                                                                                   |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `signIn(body, kind)`      | `POST /auth/sign-in/<kind>`. On `success`, goes to the `url` of the result (a provider) or to `home`.                                         |
+| `signUp(body, kind)`      | `POST /auth/sign-up/<kind>`. Same as `signIn`.                                                                                                |
+| `signOut()`               | `POST /auth/sign-out`. On `success`, goes to `login`.                                                                                         |
+| `requestReset(email)`     | `POST /auth/request-password-reset` with `redirectTo`, `login` of this origin. On `success`, the message `nano.login.resetSent` and `signIn`. |
+| `resetPassword(password)` | `POST /auth/reset-password` with the token of the link. On `success`, the message `nano.login.passwordChanged` and `signIn`.                  |
+| `mode()`, `show(mode)`    | Its mode: `signIn` (the default), `signUp`, `forgot` or `reset`.                                                                              |
+| `send(values)`            | What its mode asks: signs in, signs up with the email as the name unless `values` bring one, asks the reset link or sets the new password.    |
 
 - `signIn` and `signUp` send `callbackURL: home` and `errorCallbackURL`, the current page. When its view mounts, an `?error=` (of a provider, or `INVALID_TOKEN` of a reset link) becomes the message `nano.auth.<error>`, a `?token=` of a reset link opens `reset`, and both are dropped from the URL.
 - Values beyond `email`, `password` and `name` are kept only when the backend declares them in `auth.user.additionalFields`.

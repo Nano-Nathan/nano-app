@@ -6,6 +6,7 @@ import Access from './Access';
 import AuthRoles from './admin/AuthRoles';
 import AuthUsers from './admin/AuthUsers';
 import actions from './admin/actions';
+import reset from './reset';
 import contract from './plugins/contract';
 import session from './plugins/session';
 import type { NanoObject } from '@nano-app/core';
@@ -27,11 +28,12 @@ export default abstract class Auth {
     const { betterAuth } = await import('better-auth');
     const { fromNodeHeaders, toNodeHandler } = await import('better-auth/node');
 
-    // Its options, trusting the private proxies by default
+    // Its options, trusting the private proxies and with reset links to the frontend
     const { database = { push: true }, advanced, basePath = AUTH_PATH, ...oRest } = oOptions;
     const oFullOptions = {
       ...oRest,
       basePath,
+      emailAndPassword: reset(oRest.emailAndPassword),
       // Its session with its access, and its answers in the ApiResponse of the framework, after the app's plugins
       plugins: [
         ...(oRest.plugins ?? []),

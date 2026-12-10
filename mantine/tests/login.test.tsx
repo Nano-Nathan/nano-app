@@ -150,7 +150,7 @@ test('the forgot link asks a reset link for the email and goes back to sign in',
   // Better Auth got it, and the card is the sign-in again
   await waitFor(() =>
     assert.deepEqual(aRequests, [
-      'POST /api/api/auth/request-password-reset {"email":"ana@nano.app","redirectTo":"/login"}',
+      'POST /api/api/auth/request-password-reset {"email":"ana@nano.app","redirectTo":"http://localhost:4202/login"}',
     ]),
   );
   await waitFor(() => assert.ok(screen.getByLabelText('Password')));

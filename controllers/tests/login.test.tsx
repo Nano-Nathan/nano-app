@@ -106,7 +106,7 @@ describe('auth login', () => {
     // Better Auth got the email and the login, and the card went back to sign-in
     await waitFor(() => assert.equal(screen.getByRole('status').textContent, 'signIn'));
     assert.deepEqual(aRequests, [
-      'POST /api/api/auth/request-password-reset {"email":"ana@nano.app","redirectTo":"/login"}',
+      'POST /api/api/auth/request-password-reset {"email":"ana@nano.app","redirectTo":"http://localhost:4201/login"}',
     ]);
     assert.ok(screen.getByText('nano.login.resetSent'));
   });

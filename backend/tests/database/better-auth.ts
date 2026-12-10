@@ -255,6 +255,38 @@ describe('Better Auth', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is no
     }
   });
 
+  test('the reset link goes straight to the page the frontend asked, and its token resets', async () => {
+    // A user of its own
+    const oInit = {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: oApp.url },
+    };
+    const sEmail = `reset-${Date.now()}@nano-app.test`;
+    await request(oApp.url, '/auth/sign-up/email', {
+      ...oInit,
+      body: JSON.stringify({ email: sEmail, password: 'a-long-password', name: 'Reset' }),
+    });
+
+    // Asks the link back to the login of the frontend
+    const sPage = `${oApp.url}/login`;
+    const oAsk = await request(oApp.url, '/auth/request-password-reset', {
+      ...oInit,
+      body: JSON.stringify({ email: sEmail, redirectTo: sPage }),
+    });
+    assert.equal(oAsk.status, 200, JSON.stringify(oAsk.body));
+
+    // The mail gets the page with the token, not the backend's url
+    const aMatch = oApp.output().match(new RegExp(`RESET ${sPage}\\?token=(\\w+)`));
+    assert.ok(aMatch, oApp.output());
+
+    // Its token sets the new password
+    const oReset = await request(oApp.url, '/auth/reset-password', {
+      ...oInit,
+      body: JSON.stringify({ newPassword: 'another-long-password', token: aMatch[1] }),
+    });
+    assert.equal(oReset.status, 200, JSON.stringify(oReset.body));
+  });
+
   test("/auth/users and /auth/roles answer the rest of crud's contract", async () => {
     // A request of the session
     const fnSend = (sPath: string, sMethod: string, oBody?: NanoObject) =>

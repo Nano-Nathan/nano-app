@@ -163,6 +163,7 @@ createNanoApp({ auth: { emailAndPassword: { enabled: true } } });
 - It uses the pool of `DATABASE_URL`: the startup fails without it.
 - Its tables live in the Postgres schema `nano_auth`. `auth.database` says how they are applied, `{ push: true }` by default: `push` adds what new options need and never drops; `migrate` is a folder of Drizzle migrations of them (`npx auth generate --adapter drizzle`, then `drizzle-kit generate`).
 - Its endpoints are mounted at its `basePath` (`/auth` by default), before the plugins and your routes, and stay public.
+- The `url` that `emailAndPassword.sendResetPassword` gets goes straight to the frontend: the `redirectTo` of the request with `?token=`, not through the backend, which stays private. `redirectTo` must be an origin of `trustedOrigins`.
 - Its endpoints answer an `ApiResponse`: `{ success: true, result: <Better Auth's answer> }`, and a failure `{ success: false, type: 'error', message: 'nano.auth.<code>', code }` with its status. Redirects go as they are, and `api.getSession` keeps Better Auth's answer.
 - With it on, every route of the app and of every plugin needs a session: `401 nano.error.notAuthenticated` without one.
 - Extra user fields go in `user.additionalFields`.

@@ -79,9 +79,9 @@ export default class AuthController extends ApiController {
     return oResponse;
   }
 
-  /** Asks Better Auth to mail a link to reset the password, back to `login`; then sign-in */
+  /** Asks Better Auth to mail a link to reset the password, to `login` of this origin; then sign-in */
   public async requestReset(sEmail: string): Promise<ApiResponse> {
-    const oBody = { email: sEmail, redirectTo: this.login };
+    const oBody = { email: sEmail, redirectTo: `${location.origin}${this.login}` };
     const oResponse = await this.POST(`${AUTH_PATH}/request-password-reset`, oBody);
     if (oResponse.success) this.back('nano.login.resetSent');
     return oResponse;
