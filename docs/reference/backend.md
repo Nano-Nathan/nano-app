@@ -191,18 +191,21 @@ A route asks for permissions of Better Auth's [admin plugin](https://www.better-
 
 With the admin plugin in `auth.plugins`, `<basePath>/users` manages its users with the contract of crud, for `DataTable` of `@nano-app/mantine`:
 
-| Request                    | Answer                                    | Permission     |
-| -------------------------- | ----------------------------------------- | -------------- |
-| `GET /auth/users`          | The list in `result`: `{ values }`        | `user: list`   |
-| `GET /auth/users/<id>`     | One user                                  | `user: list`   |
-| `QUERY /auth/users{/<id>}` | The list, filtered and sorted by the body | `user: list`   |
-| `POST /auth/users`         | The created user                          | `user: create` |
-| `PUT /auth/users/<id>`     | The updated user                          | `user: update` |
-| `DELETE /auth/users/<id>`  | The deleted user                          | `user: delete` |
+| Request                    | Answer                                                              | Permission     |
+| -------------------------- | ------------------------------------------------------------------- | -------------- |
+| `GET /auth/users`          | The list in `result`: `{ values }`                                  | `user: list`   |
+| `GET /auth/users/<id>`     | One user                                                            | `user: list`   |
+| `QUERY /auth/users{/<id>}` | The list, filtered and sorted by the body                           | `user: list`   |
+| `POST /auth/users`         | The created user                                                    | `user: create` |
+| `PUT /auth/users/<id>`     | The updated user                                                    | `user: update` |
+| `DELETE /auth/users/<id>`  | The deleted user                                                    | `user: delete` |
+| `POST /auth/users/ban`     | Bans the user of `{ id }`: it cannot sign in and its sessions close | `user: ban`    |
+| `POST /auth/users/unban`   | Unbans the user of `{ id }`                                         | `user: ban`    |
 
 - It is a [Model](#model): `fields: true` in a `QUERY` body adds the fields of the user with their type; a user that does not exist answers `404`.
 - Reads go through Better Auth's `internalAdapter`, past the checks of the admin plugin: the route asks `user: list` itself. Writes call the admin plugin with the session of the request: Better Auth checks it too.
 - `POST` takes `email`, `name`, `role` and, optionally, `password`; `PUT` the fields to change.
+- `ban` and `unban` are actions on a user, as any route under the path of a table that takes a `POST` of `{ id }` (`DataTable` offers them from its access): they answer `400` `nano.error.notApplicable` when the user is already so, or is the one of the session, and `404` when it does not exist.
 - `QUERY` takes the body of crud over the fields of the user: `where` with a value (its equality) or `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in` and `ilike` as `%x%` (without case), as many as needed; `orderBy` with one field; `limit` and `offset`. Without `limit`, `100`. Dates compare in ISO. Anything else answers `400` `nano.error.invalidBody`.
 
 ### Roles
