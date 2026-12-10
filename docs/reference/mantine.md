@@ -114,8 +114,9 @@ export default createLoginPage({ providers: ['google'] });
 | `signUp`       | `true`         | `false` hides the link to sign up.                         |
 
 - A page with its own `fields` starts with `'use client'`: a zod schema cannot go from a server component.
-- State: `/form/login` and `/auth/isToggled` of `app`.
-- Texts: `nano.login.*`: `title`, `subtitle`, `divider`, `noAccount`, `haveAccount`, `email`, `password`, `submit`, `register`, `google`; and `nano.form.invalidEmail` and `nano.form.required`, the messages of its fields, for any form.
+- "Forgot your password?" under the sign-in asks a reset link for an email; the link comes back to the login, which asks the new password. The backend mails it with `sendResetPassword`.
+- State: `/form/login` and `/auth/mode` of `app`.
+- Texts: `nano.login.*`: `title`, `subtitle`, `divider`, `noAccount`, `haveAccount`, `email`, `password`, `submit`, `register`, `google`, `forgot`, `forgotSubtitle`, `resetSubtitle`, `remembered`, `sendLink`, `changePassword`, `newPassword`, `resetSent`, `passwordChanged`; and `nano.form.invalidEmail` and `nano.form.required`, the messages of its fields, for any form.
 
 ## createNotFoundPage
 

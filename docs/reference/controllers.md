@@ -30,7 +30,7 @@ import { AuthController, TableController } from '@nano-app/controllers';
 
 ## AuthController
 
-Sign-up, sign-in and sign-out with Better Auth of the `api` store's backend.
+Sign-up, sign-in, password reset and sign-out with Better Auth of the `api` store's backend.
 
 | Field   | Default               |
 | ------- | --------------------- |
@@ -38,17 +38,21 @@ Sign-up, sign-in and sign-out with Better Auth of the `api` store's backend.
 | `home`  | the prop, or `/`      |
 | `login` | the prop, or `/login` |
 
-| Method               | Description                                                                                           |
-| -------------------- | ----------------------------------------------------------------------------------------------------- |
-| `signIn(body, kind)` | `POST /auth/sign-in/<kind>`. On `success`, goes to the `url` of the result (a provider) or to `home`. |
-| `signUp(body, kind)` | `POST /auth/sign-up/<kind>`. Same as `signIn`.                                                        |
-| `signOut()`          | `POST /auth/sign-out`. On `success`, goes to `login`.                                                 |
-| `send(values)`       | Signs in, or signs up while its flag is on, with the email as the name unless `values` bring one.     |
+| Method                    | Description                                                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `signIn(body, kind)`      | `POST /auth/sign-in/<kind>`. On `success`, goes to the `url` of the result (a provider) or to `home`.                                      |
+| `signUp(body, kind)`      | `POST /auth/sign-up/<kind>`. Same as `signIn`.                                                                                             |
+| `signOut()`               | `POST /auth/sign-out`. On `success`, goes to `login`.                                                                                      |
+| `requestReset(email)`     | `POST /auth/request-password-reset` with `redirectTo: login`. On `success`, the message `nano.login.resetSent` and `signIn`.               |
+| `resetPassword(password)` | `POST /auth/reset-password` with the token of the link. On `success`, the message `nano.login.passwordChanged` and `signIn`.               |
+| `mode()`, `show(mode)`    | Its mode: `signIn` (the default), `signUp`, `forgot` or `reset`.                                                                           |
+| `send(values)`            | What its mode asks: signs in, signs up with the email as the name unless `values` bring one, asks the reset link or sets the new password. |
 
-- `signIn` and `signUp` send `callbackURL: home` and `errorCallbackURL`, the current page. When its view mounts, an `?error=` of a provider becomes the message `nano.auth.<error>` and is dropped from the URL.
+- `signIn` and `signUp` send `callbackURL: home` and `errorCallbackURL`, the current page. When its view mounts, an `?error=` (of a provider, or `INVALID_TOKEN` of a reset link) becomes the message `nano.auth.<error>`, a `?token=` of a reset link opens `reset`, and both are dropped from the URL.
 - Values beyond `email`, `password` and `name` are kept only when the backend declares them in `auth.user.additionalFields`.
 - Better Auth checks the `Origin` of every `POST`: add the frontend's URL to its `trustedOrigins`.
-- State: `/auth/isToggled` of `app`, `/auth/requests` of `api`.
+- The reset link is mailed by the backend's `auth.emailAndPassword.sendResetPassword` (see the `mail` plugin); without it the request answers `nano.auth.RESET_PASSWORD_DISABLED`.
+- State: `/auth/mode` and `/auth/token` of `app`, `/auth/requests` of `api`.
 
 ## FieldController
 
@@ -121,16 +125,16 @@ Its columns come from `ColumnsController` (`display/Columns.controller.ts`), whi
 | `filter(field, value)`   | Filters by `value` of `field`; without one stops filtering by it. Reads the rows.                                                                                                                             |
 | `filtered(field)`        | The value `field` filters by; none without its filter.                                                                                                                                                        |
 | `filters()`              | The fields that filter the rows.                                                                                                                                                                              |
-| `filterType(field)`      | How the column of `field` filters: `checks` (select and switch), `numbers`, `dates`, or `search` (any other type). |
-| `choices(field)`         | The choices of `field` to filter by, each `{ value, label }`: yes and no (`nano.table.true`, `false`) for a switch, else its options. |
-| `check(field, texts)`    | Filters by the choices of `field` whose value reads as one of `texts`; none stops filtering by it. Reads the rows. |
-| `checked(field)`         | The text of each choice `field` filters by. |
-| `range(field, bounds)`   | Filters by `field` between `[from, to]`, each parsed as its type, `''` or `null` open; both open stops filtering by it. Reads the rows. |
-| `search(field, text)`    | Filters by `text` of `field`; an empty one stops filtering by it. Reads the rows. |
-| `chips()`                | Each filter as a view shows it: `{ name, label, text }`, the text the labels of its choices, its text, or `from – to` with `…` for an open bound. |
-| `toggleMenu(field)`      | Opens the menu of the column of `field`, closing any other, or closes it when it is open. |
-| `closeMenu()`            | Closes the menu of a column; `sort`, `search` and `range` close it too, `check` does not. |
-| `menuOpened(field)`      | Whether the menu of the column of `field` is open. |
+| `filterType(field)`      | How the column of `field` filters: `checks` (select and switch), `numbers`, `dates`, or `search` (any other type).                                                                                            |
+| `choices(field)`         | The choices of `field` to filter by, each `{ value, label }`: yes and no (`nano.table.true`, `false`) for a switch, else its options.                                                                         |
+| `check(field, texts)`    | Filters by the choices of `field` whose value reads as one of `texts`; none stops filtering by it. Reads the rows.                                                                                            |
+| `checked(field)`         | The text of each choice `field` filters by.                                                                                                                                                                   |
+| `range(field, bounds)`   | Filters by `field` between `[from, to]`, each parsed as its type, `''` or `null` open; both open stops filtering by it. Reads the rows.                                                                       |
+| `search(field, text)`    | Filters by `text` of `field`; an empty one stops filtering by it. Reads the rows.                                                                                                                             |
+| `chips()`                | Each filter as a view shows it: `{ name, label, text }`, the text the labels of its choices, its text, or `from – to` with `…` for an open bound.                                                             |
+| `toggleMenu(field)`      | Opens the menu of the column of `field`, closing any other, or closes it when it is open.                                                                                                                     |
+| `closeMenu()`            | Closes the menu of a column; `sort`, `search` and `range` close it too, `check` does not.                                                                                                                     |
+| `menuOpened(field)`      | Whether the menu of the column of `field` is open.                                                                                                                                                            |
 | `fields()`               | Its columns: `columns`, or every field of the table, labeled `nano.label.<name>` and typed `number`, `switch` (boolean) or `date` by its type, an enum a `select` of its `options.values`; text for the rest. |
 | `cell(row, field)`       | The text of a cell: the value of the field, as its `format` shows it.                                                                                                                                         |
 | `isLoading()`            | Whether its rows of the current query have not answered yet, nor its fields without `columns` or the options of its columns with `options.path`; a write (`isBusy()`) does not count.                         |
@@ -139,7 +143,7 @@ Its columns come from `ColumnsController` (`display/Columns.controller.ts`), whi
 | `hasMore()`              | Whether its last page came full (`limit` rows), so there may be more.                                                                                                                                         |
 | `more()`                 | Reads the next page, unless the last came short or a request is out.                                                                                                                                          |
 | `scroll(box)`            | Calls `more()` when what is left to scroll of `box` (`scrollTop`, `scrollHeight`, `clientHeight`; an element gives them) is less than what shows.                                                             |
-| `refresh()`              | Reads again every page read, with its filters and its sort, and the options of its columns with `options.path`, even when already read; its rows stay meanwhile. |
+| `refresh()`              | Reads again every page read, with its filters and its sort, and the options of its columns with `options.path`, even when already read; its rows stay meanwhile.                                              |
 
 A filter becomes crud's `where` by the `type` of its field, as `FIELD_TYPES` (`controllers/src/const.ts`) says: `select` takes the values marked as `in`; `switch` equals the one marked, and both marked do not filter; `number` takes `{ from, to }` as `gte` and `lte`; `date` takes `{ from, to }` of `YYYY-MM-DD` as `gte` the start of `from` and `lt` the start of the day after `to`, in the user's time zone and sent in ISO; any other type, `ilike` `%value%`. Its sort and filters are `<root>/sort` and `<root>/filters` of `app`; a subclass reads its rows again with `read()`.
 

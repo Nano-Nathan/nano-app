@@ -135,3 +135,47 @@ test('the sign-up shows its own fields', () => {
   fireEvent.click(screen.getByText('Create account'));
   assert.equal(screen.queryAllByRole('textbox').length, 2);
 });
+
+test('the forgot link asks a reset link for the email and goes back to sign in', async () => {
+  // Opens the forgot mode, without providers nor password
+  renderLogin();
+  fireEvent.click(screen.getByText('Forgot your password?'));
+  assert.equal(screen.queryByText('Continue with Google'), null);
+  assert.equal(screen.queryByLabelText('Password'), null);
+
+  // Sends the email
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ana@nano.app' } });
+  fireEvent.submit(screen.getByRole('button', { name: 'Send link' }));
+
+  // Better Auth got it, and the card is the sign-in again
+  await waitFor(() =>
+    assert.deepEqual(aRequests, [
+      'POST /api/api/auth/request-password-reset {"email":"ana@nano.app","redirectTo":"/login"}',
+    ]),
+  );
+  await waitFor(() => assert.ok(screen.getByLabelText('Password')));
+});
+
+test('a reset link opens the new password, with a link back to sign in', async () => {
+  // Comes back from the link with its token
+  history.replaceState(null, '', '/login?token=abc');
+  render(
+    <TestApp>
+      <LoginPage />
+    </TestApp>,
+  );
+
+  // Sets the new password
+  await waitFor(() => assert.ok(screen.getByLabelText('New password')));
+  assert.ok(screen.getByText('Remembered it?'));
+  fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'secret2' } });
+  fireEvent.submit(screen.getByRole('button', { name: 'Change password' }));
+
+  // Better Auth got the token and the password
+  await waitFor(() =>
+    assert.deepEqual(aRequests, [
+      'POST /api/api/auth/reset-password {"newPassword":"secret2","token":"abc"}',
+    ]),
+  );
+  history.replaceState(null, '', '/');
+});

@@ -75,10 +75,40 @@ export const NOTIFICATION_COLORS = {
   warning: 'yellow',
 };
 
-/** Key of each text of a login mode: its button, and the question and link to the other mode */
+/** Each login mode: whether it signs in or up (`entry`), the keys of its texts, and the mode its link goes to */
 export const LOGIN_MODES = {
-  signIn: { submit: 'submit', question: 'noAccount', link: 'register' },
-  signUp: { submit: 'register', question: 'haveAccount', link: 'submit' },
+  signIn: {
+    entry: true,
+    subtitle: 'subtitle',
+    submit: 'submit',
+    question: 'noAccount',
+    link: 'register',
+    to: 'signUp',
+  },
+  signUp: {
+    entry: true,
+    subtitle: 'subtitle',
+    submit: 'register',
+    question: 'haveAccount',
+    link: 'submit',
+    to: 'signIn',
+  },
+  forgot: {
+    entry: false,
+    subtitle: 'forgotSubtitle',
+    submit: 'sendLink',
+    question: 'remembered',
+    link: 'submit',
+    to: 'signIn',
+  },
+  reset: {
+    entry: false,
+    subtitle: 'resetSubtitle',
+    submit: 'changePassword',
+    question: 'remembered',
+    link: 'submit',
+    to: 'signIn',
+  },
 } as const;
 
 /** Fields of the login: the email and the password, their labels and messages keys of the texts */
@@ -96,3 +126,9 @@ export const LOGIN_FIELDS: FormField[] = [
     validation: z.string('nano.form.required'),
   },
 ];
+
+/** Field of the mode that asks a reset link: the email of the login */
+export const FORGOT_FIELDS: FormField[] = [LOGIN_FIELDS[0]];
+
+/** Field of the mode that sets a new password */
+export const RESET_FIELDS: FormField[] = [{ ...LOGIN_FIELDS[1], label: 'nano.login.newPassword' }];

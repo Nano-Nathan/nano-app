@@ -5,3 +5,6 @@ export type LoginValues = NanoObject & {
   email: string;
   password: string;
 };
+
+/** Mode of a login: sign in, sign up, ask a link to reset the password, or set a new one */
+export type LoginMode = 'signIn' | 'signUp' | 'forgot' | 'reset';

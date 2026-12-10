@@ -1,13 +1,13 @@
 import { AUTH_PATH } from '@nano-app/core/const';
 import ApiController from '../utils/ApiController';
 import type { ApiMessage } from '@nano-app/frontend';
-import type { ApiResponse } from '@nano-app/core/types/api';
+import type { ApiResponse, MessageType } from '@nano-app/core/types/api';
 import type { NanoObject } from '@nano-app/core/types/objects';
-import type { LoginValues } from '../types/login';
+import type { LoginMode, LoginValues } from '../types/login';
 
-/** Better Auth of the api store: sign-in (email or a provider), sign-up and sign-out, and where they lead */
+/** Better Auth of the api store: sign-in (email or a provider), sign-up, password reset and sign-out, and where they lead */
 export default class AuthController extends ApiController {
-  /** Path of its state: its flag is on while it signs up instead of signing in */
+  /** Path of its state: its mode and the token of a reset link */
   protected root = '/auth';
   /** Better Auth method of `signIn` and `signUp` (`email` by default) */
   protected kind = 'email';
@@ -16,23 +16,35 @@ export default class AuthController extends ApiController {
   /** Path it goes to once signed out: the prop `login`, `/login` by default */
   protected login: string = this.props.login ?? '/login';
 
-  /** Shows the error a provider came back with (`?error=signup_disabled`) as a message of `api` */
+  /** Opens the reset of a link's token (`?token=`) and shows the error a provider came back with (`?error=`) */
   public onMount(): void {
-    // Nothing to show without an error in the url
-    const sError = new URLSearchParams(location.search).get('error');
-    if (!sError) return;
+    // Nothing to read without a token or an error in the url
+    const oSearch = new URLSearchParams(location.search);
+    const sToken = oSearch.get('token');
+    const sError = oSearch.get('error');
+    if (!sToken && !sError) return;
 
-    // Drops it from the url at once
+    // Drops them from the url at once
     history.replaceState(null, '', location.pathname);
 
-    // Its key among the messages of the api store
-    const oMessage: ApiMessage = {
-      success: false,
-      message: `nano.auth.${sError}`,
-      type: 'error',
-      timestamp: Date.now(),
-    };
-    this.api.set('/message/list', [...(this.api.get('/message/list') ?? []), oMessage]);
+    // A token opens its reset
+    if (sToken) {
+      this.set('/token', sToken);
+      this.show('reset');
+    }
+
+    // An error shows its key among the messages of the api store
+    if (sError) this.notify(`nano.auth.${sError}`, 'error');
+  }
+
+  /** Its mode: `signIn` by default */
+  public mode(): LoginMode {
+    return this.get('/mode') ?? 'signIn';
+  }
+
+  /** Shows a mode */
+  public show(sMode: LoginMode): void {
+    this.set('/mode', sMode);
   }
 
   /** Better Auth's sign-in of a kind (`social` with a `provider`), then where it leads */
@@ -67,10 +79,47 @@ export default class AuthController extends ApiController {
     return oResponse;
   }
 
-  /** Signs in, or signs up while its flag is on, the email as the name unless the values bring one */
+  /** Asks Better Auth to mail a link to reset the password, back to `login`; then sign-in */
+  public async requestReset(sEmail: string): Promise<ApiResponse> {
+    const oBody = { email: sEmail, redirectTo: this.login };
+    const oResponse = await this.POST(`${AUTH_PATH}/request-password-reset`, oBody);
+    if (oResponse.success) this.back('nano.login.resetSent');
+    return oResponse;
+  }
+
+  /** Sets a new password with the token of the link; then sign-in */
+  public async resetPassword(sPassword: string): Promise<ApiResponse> {
+    const oBody = { newPassword: sPassword, token: this.get('/token') };
+    const oResponse = await this.POST(`${AUTH_PATH}/reset-password`, oBody);
+    if (oResponse.success) this.back('nano.login.passwordChanged');
+    return oResponse;
+  }
+
+  /** Sends the values as its mode asks; a sign-up takes the email as the name unless they bring one */
   public send(oValues: LoginValues): Promise<ApiResponse> {
-    return this.isToggled()
-      ? this.signUp({ name: oValues.email, ...oValues })
-      : this.signIn(oValues);
+    const oSends: NanoObject<() => Promise<ApiResponse>> = {
+      signIn: () => this.signIn(oValues),
+      signUp: () => this.signUp({ name: oValues.email, ...oValues }),
+      forgot: () => this.requestReset(oValues.email),
+      reset: () => this.resetPassword(oValues.password),
+    };
+    return oSends[this.mode()]();
+  }
+
+  /** Shows a success of a key and goes back to sign-in */
+  private back(sMessage: string): void {
+    this.notify(sMessage, 'success');
+    this.show('signIn');
+  }
+
+  /** Adds a message of a key to the messages of the api store */
+  private notify(sMessage: string, sType: MessageType): void {
+    const oMessage: ApiMessage = {
+      success: sType === 'success',
+      message: sMessage,
+      type: sType,
+      timestamp: Date.now(),
+    };
+    this.api.set('/message/list', [...(this.api.get('/message/list') ?? []), oMessage]);
   }
 }
