@@ -22,13 +22,16 @@ export const FIELD_TYPES: NanoObject<FieldKind> = {
       return String(iNumber) === oInput ? iNumber : oInput;
     },
     where: ({ from, to }: Range<number>) => ({ gte: from, lte: to }),
+    filter: 'numbers',
     placeholder: true,
   },
-  select: { where: oValue => oValue, placeholder: true },
-  switch: { where: oValue => oValue },
+  select: { where: aValues => ({ in: aValues }), filter: 'checks', placeholder: true },
+  // Both marked is not filtering
+  switch: { where: aValues => (aValues.length === 1 ? aValues[0] : undefined), filter: 'checks' },
   // The whole day of `to`: up to the start of the next one
   date: {
     where: ({ from, to }: Range<string>) => ({ gte: from && day(from, 0), lt: to && day(to, 1) }),
+    filter: 'dates',
     placeholder: true,
   },
 };

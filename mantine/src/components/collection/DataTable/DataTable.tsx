@@ -5,6 +5,7 @@ import { IconPlus, IconRefresh } from '@tabler/icons-react';
 import { TableController } from '@nano-app/controllers';
 import { createView } from '@nano-app/frontend';
 import { COLUMNS_VAR } from '../../../const';
+import ColumnMenu from './components/ColumnMenu';
 import DeleteModal from './components/DeleteModal';
 import Empty from './components/Empty';
 import EditPanel from './components/EditPanel';
@@ -14,7 +15,7 @@ import type { NanoObject } from '@nano-app/core/types/objects';
 /** Its card: the actions above the table, the table in the height left, its corners cut to the card */
 const CARD: CSSProperties = { flexDirection: 'column', overflow: 'hidden' };
 
-/** A table of a backend path, in a card: buttons to refresh and to create, a column per field with its header as soon as the columns are known, a skeleton under it while the rows load, a row per item that opens its form on a click or Enter, more rows as it scrolls to the end */
+/** A table of a backend path, in a card: buttons to refresh and to create, a column per field with its header as soon as the columns are known, which sorts and filters by it, a skeleton under it while the rows load, a row per item that opens its form on a click or Enter, more rows as it scrolls to the end */
 export default createView(TableController, table => {
   // Its columns, read once for the header, the grid and every row
   const aFields = table.fields();
@@ -50,9 +51,7 @@ export default createView(TableController, table => {
               <Table.Thead role="rowgroup">
                 <Table.Tr role="row">
                   {aFields.map(oField => (
-                    <Table.Th key={oField.name} role="columnheader">
-                      {table.text(oField.label ?? oField.name)}
-                    </Table.Th>
+                    <ColumnMenu key={oField.name} table={table} field={oField} />
                   ))}
                 </Table.Tr>
               </Table.Thead>

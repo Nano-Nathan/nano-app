@@ -89,6 +89,26 @@ test('DataTable without columns shows those of the table, and a row that invites
   assert.ok(screen.getByText('i18n.nano.label.age'));
 });
 
+test('DataTable sorts a column from its header, and searches it on Enter', async () => {
+  await renderTable();
+
+  // Its header opens the sort and the search of the column
+  fireEvent.click(screen.getByText('Email'));
+  await waitFor(() => assert.ok(screen.getByText('Sort Z → A')));
+  fireEvent.click(screen.getByText('Sort Z → A'));
+  await waitFor(() => assert.equal(aRequests.length, 2));
+
+  // Enter in the search reads the rows that have its text
+  const oSearch = screen.getByPlaceholderText('Search');
+  fireEvent.change(oSearch, { target: { value: 'be' } });
+  fireEvent.submit(oSearch);
+  await waitFor(() => assert.equal(aRequests.length, 3));
+  assert.equal(
+    aRequests[2],
+    'QUERY /api/api/users {"where":{"name":{"ilike":"%be%"}},"orderBy":{"name":"desc"},"limit":50,"offset":0}',
+  );
+});
+
 test('DataTable opens the form of a row on a click, and an empty one to create', async () => {
   await renderTable();
 

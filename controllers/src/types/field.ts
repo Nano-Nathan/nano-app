@@ -39,12 +39,20 @@ export type FieldOptions = {
   label?: string;
 };
 
+/** An option of a field: the value it keeps and the text it shows */
+export type Choice = { value: unknown; label: string };
+
+/** How a column filters its rows: by the choices marked, between two numbers or days, or by a text */
+export type FilterType = 'checks' | 'numbers' | 'dates' | 'search';
+
 /** What a type of field does: how it keeps what its view gives, how it filters a list and whether it has a placeholder of its own */
 export type FieldKind = {
   /** What to keep of what its view gives, when it is not kept as is */
   parse?(input: unknown): unknown;
   /** crud's filter of a value of the field */
   where(value: any): Filter;
+  /** How its column filters, when it is not by a text */
+  filter?: FilterType;
   /** Whether its placeholder is its own text (`nano.form.placeholder.<type>`), not the one of text */
   placeholder?: boolean;
 };

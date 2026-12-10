@@ -121,6 +121,12 @@ Its columns come from `ColumnsController` (`display/Columns.controller.ts`), whi
 | `filter(field, value)`   | Filters by `value` of `field`; without one stops filtering by it. Reads the rows.                                                                                                                             |
 | `filtered(field)`        | The value `field` filters by; none without its filter.                                                                                                                                                        |
 | `filters()`              | The fields that filter the rows.                                                                                                                                                                              |
+| `filterType(field)`      | How the column of `field` filters: `checks` (select and switch), `numbers`, `dates`, or `search` (any other type). |
+| `choices(field)`         | The choices of `field` to filter by, each `{ value, label }`: yes and no (`nano.table.true`, `false`) for a switch, else its options. |
+| `check(field, texts)`    | Filters by the choices of `field` whose value reads as one of `texts`; none stops filtering by it. Reads the rows. |
+| `checked(field)`         | The text of each choice `field` filters by. |
+| `range(field, bounds)`   | Filters by `field` between `[from, to]`, each parsed as its type, `''` or `null` open; both open stops filtering by it. Reads the rows. |
+| `search(field, text)`    | Filters by `text` of `field`; an empty one stops filtering by it. Reads the rows. |
 | `fields()`               | Its columns: `columns`, or every field of the table, labeled `nano.label.<name>` and typed `number`, `switch` (boolean) or `date` by its type, an enum a `select` of its `options.values`; text for the rest. |
 | `cell(row, field)`       | The text of a cell: the value of the field, as its `format` shows it.                                                                                                                                         |
 | `isLoading()`            | Whether its rows of the current query have not answered yet, nor its fields without `columns` or the options of its columns with `options.path`; a write (`isBusy()`) does not count.                         |
@@ -131,7 +137,7 @@ Its columns come from `ColumnsController` (`display/Columns.controller.ts`), whi
 | `scroll(box)`            | Calls `more()` when what is left to scroll of `box` (`scrollTop`, `scrollHeight`, `clientHeight`; an element gives them) is less than what shows.                                                             |
 | `refresh()`              | Reads again every page read, with its filters and its sort, and the options of its columns with `options.path`, even when already read; its rows stay meanwhile. |
 
-A filter becomes crud's `where` by the `type` of its field, as `FIELD_TYPES` (`controllers/src/const.ts`) says: `select` and `switch` equal the value; `number` takes `{ from, to }` as `gte` and `lte`; `date` takes `{ from, to }` of `YYYY-MM-DD` as `gte` the start of `from` and `lt` the start of the day after `to`, in the user's time zone and sent in ISO; any other type, `ilike` `%value%`. Its sort and filters are `<root>/sort` and `<root>/filters` of `app`; a subclass reads its rows again with `read()`.
+A filter becomes crud's `where` by the `type` of its field, as `FIELD_TYPES` (`controllers/src/const.ts`) says: `select` takes the values marked as `in`; `switch` equals the one marked, and both marked do not filter; `number` takes `{ from, to }` as `gte` and `lte`; `date` takes `{ from, to }` of `YYYY-MM-DD` as `gte` the start of `from` and `lt` the start of the day after `to`, in the user's time zone and sent in ISO; any other type, `ilike` `%value%`. Its sort and filters are `<root>/sort` and `<root>/filters` of `app`; a subclass reads its rows again with `read()`.
 
 It reads by pages of `limit` rows (`protected limit = 50`), with `offset`; how many it read is `<root>/pages`. A sort or a filter goes back to the first page; `read()`, after a write, reads again every page read.
 

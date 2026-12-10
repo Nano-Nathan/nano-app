@@ -1,12 +1,10 @@
-import ColumnsController from './Columns.controller';
-import { FIELD_TYPES } from '../const';
-import type { ApiResponse, Direction, QueryParams } from '@nano-app/core/types/api';
+import FiltersController from './Filters.controller';
+import type { ApiResponse, QueryParams } from '@nano-app/core/types/api';
 import type { NanoObject } from '@nano-app/core/types/objects';
-import type { FormField } from '../types/field';
 import type { ScrollBox } from '../types/table';
 
 /** The rows of a backend path, read when its view mounts, sorted and filtered as its state says */
-export default class ListController extends ColumnsController {
+export default class ListController extends FiltersController {
   /** Path of its state, from the path it reads (`/list/users`) */
   protected root = `/list${this.props.path}`;
   /** Rows a page asks for; a page with fewer is the last */
@@ -51,42 +49,13 @@ export default class ListController extends ColumnsController {
     return !this.isLoading() && !this.rows().length;
   }
 
-  /** Sorts the rows by a field, or stops when it is already sorted that way; then reads them */
-  public sort(sField: string, sDirection: Direction): Promise<ApiResponse[]> {
-    const isSorted = this.sorted(sField) === sDirection;
-    this.set('/sort', isSorted ? undefined : { field: sField, direction: sDirection });
-    return this.restart();
-  }
-
-  /** The direction of the sort of a field; none when the rows are not sorted by it */
-  public sorted(sField: string): Direction | undefined {
-    const oSort = this.get('/sort');
-    return oSort?.field === sField ? oSort.direction : undefined;
-  }
-
-  /** Filters the rows by a field's value, or stops filtering them by it without one; then reads them */
-  public filter(sField: string, oValue: unknown): Promise<ApiResponse[]> {
-    this.set(`/filters/${sField}`, oValue);
-    return this.restart();
-  }
-
-  /** The value a field filters the rows by; none without its filter */
-  public filtered(sField: string): unknown {
-    return this.get(`/filters/${sField}`);
-  }
-
-  /** The fields that filter the rows */
-  public filters(): FormField[] {
-    return this.fields().filter(({ name }) => this.filtered(name) !== undefined);
-  }
-
   /** Reads again every page read, with its filters and its sort */
   protected read(): Promise<ApiResponse[]> {
     return Promise.all(this.reads());
   }
 
   /** Goes back to its first page and reads it */
-  private restart(): Promise<ApiResponse[]> {
+  protected restart(): Promise<ApiResponse[]> {
     this.set('/pages', 1);
     return this.read();
   }
@@ -113,16 +82,6 @@ export default class ListController extends ColumnsController {
 
   /** crud's query of a page, with its filters and its sort */
   protected query(iPage: number): QueryParams {
-    const oSort = this.get('/sort');
-    const aWhere = this.filters().map(({ name, type = 'text' }) => [
-      name,
-      (FIELD_TYPES[type] ?? FIELD_TYPES.text).where(this.filtered(name)),
-    ]);
-    return {
-      ...(aWhere.length > 0 && { where: Object.fromEntries(aWhere) }),
-      orderBy: oSort && { [oSort.field]: oSort.direction },
-      limit: this.limit,
-      offset: iPage * this.limit,
-    };
+    return { ...this.conditions(), limit: this.limit, offset: iPage * this.limit };
   }
 }

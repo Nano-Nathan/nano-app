@@ -386,6 +386,53 @@ describe('table', () => {
     assert.deepEqual(aRequests, ['QUERY /api/admin/users {"limit":50,"offset":0}']);
   });
 
+  test('the filters of a column keep what its view gives as the type of its field', async () => {
+    // Renders buttons that filter by checks, a range and a search
+    const ROLE = { name: 'role', type: 'select', options: { path: '/roles' } };
+    const BANNED = { name: 'banned', type: 'switch' };
+    const AGE = { name: 'age', type: 'number' };
+    let oUsers: TableController | undefined;
+    const Users = createView(TableController, users => {
+      oUsers = users;
+      return (
+        <>
+          <button onClick={() => users.check(ROLE, ['1'])}>role</button>
+          <button onClick={() => users.check(BANNED, ['true', 'false'])}>banned</button>
+          <button onClick={() => users.range(AGE, ['18', ''])}>age</button>
+          <button onClick={() => users.search('name', '')}>name</button>
+          <output>
+            {users
+              .filters()
+              .map(oField => oField.name)
+              .join(',')}
+          </output>
+        </>
+      );
+    });
+    renderApp(<Users path="/users" columns={[{ name: 'name' }, ROLE, BANNED, AGE]} />);
+    await waitFor(() => assert.equal(oUsers?.isLoading(), false));
+
+    // Each column says how it filters, and a switch chooses yes or no
+    assert.deepEqual(
+      [ROLE, BANNED, AGE, { name: 'name' }].map(oField => oUsers?.filterType(oField)),
+      ['checks', 'checks', 'numbers', 'search'],
+    );
+    assert.deepEqual(
+      oUsers?.choices(BANNED).map(({ value }) => value),
+      [true, false],
+    );
+
+    // The text of a check keeps the value of its choice, a bound its number
+    for (const sButton of ['role', 'banned', 'age', 'name']) screen.getByText(sButton).click();
+    await expectNames('role,banned,age');
+    assert.deepEqual(oUsers?.checked('role'), ['1']);
+    await waitFor(() => assert.equal(aRequests.length, 6));
+    assert.deepEqual(JSON.parse(aRequests[5].split(' ').slice(2).join(' ')).where, {
+      role: { in: [1] },
+      age: { gte: 18 },
+    });
+  });
+
   test('sort and filter read the rows with the where of each type and one sort', async () => {
     // Renders buttons that sort and filter by fields of every kind
     const FIELDS = [
@@ -400,8 +447,8 @@ describe('table', () => {
         <button onClick={() => users.sort('name', 'asc')}>asc</button>
         <button onClick={() => users.sort('name', 'desc')}>desc</button>
         <button onClick={() => users.filter('name', 'an')}>name</button>
-        <button onClick={() => users.filter('role', 'admin')}>role</button>
-        <button onClick={() => users.filter('banned', false)}>banned</button>
+        <button onClick={() => users.filter('role', ['admin'])}>role</button>
+        <button onClick={() => users.filter('banned', [false])}>banned</button>
         <button onClick={() => users.filter('age', { from: 18 })}>age</button>
         <button onClick={() => users.filter('createdAt', { from: '2026-11-01', to: '2026-11-26' })}>
           date
@@ -429,7 +476,7 @@ describe('table', () => {
     await waitFor(() => assert.equal(aRequests.length, 9));
     assert.deepEqual(JSON.parse(aRequests[8].split(' ').slice(2).join(' ')).where, {
       name: { ilike: '%an%' },
-      role: 'admin',
+      role: { in: ['admin'] },
       banned: false,
       age: { gte: 18 },
       createdAt: {
