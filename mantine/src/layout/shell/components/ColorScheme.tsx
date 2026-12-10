@@ -12,7 +12,6 @@ export default function ColorScheme({ label }: { label: string }): ReactNode {
   const sScheme = useComputedColorScheme('light');
   return (
     <Menu.Item
-      closeMenuOnClick={false}
       leftSection={
         <Slot>
           <Box component={IconMoon} darkHidden />

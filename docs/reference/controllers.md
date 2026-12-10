@@ -123,7 +123,7 @@ Its columns come from `ColumnsController` (`display/Columns.controller.ts`), whi
 | `filters()`              | The fields that filter the rows.                                                                                                                                                                              |
 | `fields()`               | Its columns: `columns`, or every field of the table, labeled `nano.label.<name>` and typed `number`, `switch` (boolean) or `date` by its type, an enum a `select` of its `options.values`; text for the rest. |
 | `cell(row, field)`       | The text of a cell: the value of the field, as its `format` shows it.                                                                                                                                         |
-| `isLoading()`            | Whether its rows of the current query, or its fields without `columns`, have not answered yet; a write (`isBusy()`) does not count.                                                                           |
+| `isLoading()`            | Whether its rows of the current query have not answered yet, nor its fields without `columns` or the options of its columns with `options.path`; a write (`isBusy()`) does not count.                         |
 | `isEmpty()`              | Whether it read its rows and there are none.                                                                                                                                                                  |
 | `allowed(action)`        | Whether the user may do `action` (`create`, `update`, `delete`) on its `path`, as `can(path, action)`.                                                                                                        |
 | `hasMore()`              | Whether its last page came full (`limit` rows), so there may be more.                                                                                                                                         |
@@ -147,6 +147,7 @@ A `ListController` whose rows open a form to create, edit and delete them, for `
 | `write()`            | The write its form does: `update` of `row()` when it has an `id` (`0` too), `create` of a new one. `save()` sends it. |
 | `canSave()`          | Whether the user may do `write()`.                                                                                    |
 | `canRemove()`        | Whether `row()` exists and the user may delete it.                                                                    |
+| `isSaving()`         | Whether a write of `save()` or `remove()` is out; its reads do not count, unlike `isBusy()`.                          |
 | `values()`           | The values its form starts with: those of its fields in `row()`, so a write sends nothing else.                       |
 | `save(values)`       | `PUT <path>/<id>` of `row()`, or `POST <path>` for a new one.                                                         |
 | `remove()`           | `DELETE <path>/<id>` of `row()`.                                                                                      |

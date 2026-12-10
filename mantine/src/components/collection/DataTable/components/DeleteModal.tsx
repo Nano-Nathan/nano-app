@@ -18,7 +18,7 @@ export default function DeleteModal({
       title={table.text('nano.table.delete')}
       cancel={table.text('nano.table.cancel')}
       submit={
-        <Button color="red" onClick={table.remove} loading={table.isBusy()}>
+        <Button color="red" onClick={table.remove} loading={table.isSaving()}>
           {table.text('nano.table.delete')}
         </Button>
       }

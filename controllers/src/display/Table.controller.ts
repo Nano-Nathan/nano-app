@@ -51,6 +51,11 @@ export default class TableController extends ListController {
     return Object.fromEntries(this.fields().map(({ name }) => [name, oRow[name]]));
   }
 
+  /** Whether a write of its form or its confirmation is out; its reads do not count */
+  public isSaving(): boolean {
+    return this.get('/isSaving') ?? false;
+  }
+
   /** Closes the form or the confirmation */
   public close(): void {
     this.set('/action', undefined);
@@ -61,20 +66,22 @@ export default class TableController extends ListController {
     const { path } = this.props;
     const { id } = this.row();
     const isUpdate = this.write() === 'update';
-    const oResponse = await (isUpdate
-      ? this.PUT(`${path}/${id}`, oValues)
-      : this.POST(path, oValues));
-    await this.reload(oResponse);
+    await this.reload(() =>
+      isUpdate ? this.PUT(`${path}/${id}`, oValues) : this.POST(path, oValues),
+    );
   }
 
   /** Deletes the row of the confirmation, then reads the rows again */
   public async remove(): Promise<void> {
     const { path } = this.props;
-    await this.reload(await this.DELETE(`${path}/${this.row().id}`));
+    await this.reload(() => this.DELETE(`${path}/${this.row().id}`));
   }
 
-  /** Closes the form and reads the rows again once a write succeeds */
-  private async reload(oResponse: ApiResponse): Promise<void> {
+  /** Sends a write, saving while it is out; once it succeeds, closes the form and reads the rows again */
+  private async reload(fnWrite: () => Promise<ApiResponse>): Promise<void> {
+    this.set('/isSaving', true);
+    const oResponse = await fnWrite();
+    this.set('/isSaving', false);
     if (!oResponse.success) return;
     this.close();
     await this.read();

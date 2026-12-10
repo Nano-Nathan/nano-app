@@ -38,7 +38,7 @@ export default function EditPanel({
       }
       submit={
         table.canSave() && (
-          <Button type="submit" form={sForm} loading={table.isBusy()}>
+          <Button type="submit" form={sForm} loading={table.isSaving()}>
             {table.text(oTexts.submit)}
           </Button>
         )

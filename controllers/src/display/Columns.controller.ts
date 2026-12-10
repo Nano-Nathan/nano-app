@@ -11,10 +11,11 @@ export default class ColumnsController extends ApiController {
     return Promise.all(this.requests());
   }
 
-  /** Whether its columns have not answered yet, when the view gives none */
+  /** Whether its columns have not answered yet when the view gives none, or else the options of a column with a path */
   public isLoading(): boolean {
     const { path, columns } = this.props;
-    return !(columns ?? this.api.get(path, FIELDS_QUERY));
+    if (!columns) return !this.api.get(path, FIELDS_QUERY);
+    return this.paths(columns).some(sPath => !this.api.get(sPath));
   }
 
   /** Whether the user may do an action (`create`) on its path, as the page's access says */
@@ -51,7 +52,12 @@ export default class ColumnsController extends ApiController {
 
   /** The request of the options of each column with a path, unless its list is already read */
   private options(aColumns: FormField[]): Promise<ApiResponse>[] {
-    const aPaths = aColumns.flatMap(oField => oField.options?.path ?? []);
-    return aPaths.filter(sPath => !this.api.get(sPath)).map(sPath => this.QUERY(sPath, {}));
+    const aPaths = this.paths(aColumns).filter(sPath => !this.api.get(sPath));
+    return aPaths.map(sPath => this.QUERY(sPath, {}));
+  }
+
+  /** The path of the options of each column with one */
+  private paths(aColumns: FormField[]): string[] {
+    return aColumns.flatMap(oField => oField.options?.path ?? []);
   }
 }

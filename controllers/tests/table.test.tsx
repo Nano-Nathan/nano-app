@@ -179,6 +179,8 @@ describe('table', () => {
     screen.getByText('save').click();
     assert.deepEqual([oUsers?.isLoading(), oUsers?.isBusy()], [false, true]);
     await expectNames('loading false busy false');
+    // Waits for the read after the write too, so it does not reach the next test
+    await waitFor(() => assert.equal(aRequests.length, 3));
   });
 
   test('more reads the next page while the last came full, and scrolling near the end asks it', async () => {
@@ -239,6 +241,33 @@ describe('table', () => {
     // Closed, the row is still Beto, so a view that fades out keeps its title
     screen.getByText('close').click();
     await expectNames('false Beto {"name":"Beto"}');
+  });
+
+  test('isSaving is on only while a write is out, not while its rows are read', async () => {
+    // Renders a save of Beto, keeping its controller to read it right after each step
+    let oUsers: TableController | undefined;
+    const Users = createView(TableController, users => {
+      oUsers = users;
+      return (
+        <>
+          <button onClick={() => users.open('edit', USERS[1])}>edit</button>
+          <button onClick={() => users.save({ name: 'Bea' })}>save</button>
+          <output>{`busy ${users.isBusy()} saving ${users.isSaving()}`}</output>
+        </>
+      );
+    });
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+
+    // Reading its rows it is busy, not saving
+    await expectNames('busy true saving false');
+    await expectNames('busy false saving false');
+
+    // While the write is out it is saving; then not, and the read after it does not count
+    screen.getByText('edit').click();
+    screen.getByText('save').click();
+    assert.equal(oUsers?.isSaving(), true);
+    await waitFor(() => assert.equal(aRequests.length, 3));
+    await expectNames('busy false saving false');
   });
 
   test('write is update of a row with an id, even 0, and create of a new one, which cannot be removed', async () => {

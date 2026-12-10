@@ -6,6 +6,8 @@ import type { MantineTheme, MantineThemeOverride } from '@mantine/core';
 export const NANO_THEME: MantineThemeOverride = {
   respectReducedMotion: true,
   defaultRadius: 'md',
+  // The hand over buttons, links and checks, as over the rows of a table
+  cursorType: 'pointer',
   components: {
     Paper: { styles: GLASS },
     Card: { styles: GLASS },
