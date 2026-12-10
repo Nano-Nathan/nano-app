@@ -9,9 +9,9 @@ export default class TableController extends ListController {
   /** Path of its state, from the path it reads (`/table/users`) */
   protected root = `/table${this.props.path}`;
 
-  /** Opens over a row its form, empty for a new one, or the confirmation of its deletion */
+  /** Opens over a row its form, empty for a new one, or over the form the confirmation of its deletion or of an action */
   public open(sAction: TableAction, oRow: NanoObject = {}): void {
-    this.set('/action', sAction);
+    this.set(this.layer(sAction), sAction);
     this.set('/row', oRow);
   }
 
@@ -22,7 +22,7 @@ export default class TableController extends ListController {
 
   /** Whether the form or the confirmation of `action` is open */
   public opened(sAction: TableAction): boolean {
-    return this.get('/action') === sAction;
+    return this.get(this.layer(sAction)) === sAction;
   }
 
   /** The row last opened, `{}` for a new one; it stays after it closes, while its view fades out */
@@ -76,9 +76,15 @@ export default class TableController extends ListController {
     return this.get('/pending') ?? '';
   }
 
-  /** Closes the form or the confirmation */
+  /** Closes the confirmation, back to the form under it */
+  public cancel(): void {
+    this.set('/confirm', undefined);
+  }
+
+  /** Closes the form and the confirmation over it */
   public close(): void {
     this.set('/action', undefined);
+    this.cancel();
   }
 
   /** Updates the row of the form or creates one, then reads the rows again */
@@ -101,6 +107,11 @@ export default class TableController extends ListController {
   public async run(): Promise<void> {
     const { path } = this.props;
     await this.reload(() => this.POST(`${path}/${this.pending()}`, { id: this.row().id }));
+  }
+
+  /** Path of the state of what `action` opens: the form, or the confirmation over it */
+  private layer(sAction: TableAction): string {
+    return sAction === 'edit' ? '/action' : '/confirm';
   }
 
   /** Sends a write, saving while it is out; once it succeeds, closes the form and reads the rows again */

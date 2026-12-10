@@ -472,7 +472,9 @@ describe('table', () => {
     let oUsers: TableController | undefined;
     const Users = createView(TableController, users => {
       oUsers = users;
-      return <output>{`${users.actions()} ${users.opened('run')} ${users.pending()}`}</output>;
+      return (
+        <output>{`${users.actions()} ${users.opened('edit')} ${users.opened('run')} ${users.pending()}`}</output>
+      );
     });
     const oAccess = {
       '/users': { read: true },
@@ -486,17 +488,22 @@ describe('table', () => {
         <Users path="/users" columns={COLUMNS} />
       </AccessProvider>,
     );
-    await expectNames('ban false ');
+    await expectNames('ban false false ');
     await waitFor(() => assert.equal(oUsers?.isLoading(), false));
 
-    // Confirming opens it over the row, and running it posts the row's id
+    // Confirming opens it over the form of the row, and cancelling goes back to the form
     oUsers?.open('edit', USERS[1]);
     oUsers?.confirm('ban');
-    await expectNames('ban true ban');
+    await expectNames('ban true true ban');
+    oUsers?.cancel();
+    await expectNames('ban true false ban');
+
+    // Running it posts the row's id, then closes the confirmation and the form
+    oUsers?.confirm('ban');
     aRequests.length = 0;
     await oUsers?.run();
     assert.equal(aRequests[0], 'POST /api/api/users/ban {"id":1}');
-    await expectNames('ban false ban');
+    await expectNames('ban false false ban');
     await waitFor(() => assert.equal(aRequests.length, 2));
   });
 

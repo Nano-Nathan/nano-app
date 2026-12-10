@@ -3,7 +3,7 @@ import Dialog from '../../../overlay/Dialog';
 import type { ReactNode } from 'react';
 import type { TableController } from '@nano-app/controllers';
 
-/** The confirmation of a write on a row in a dialog, open as its table reads it: its title names the write, also on its submit */
+/** The confirmation of a write on a row in a dialog over its form, open as its table reads it: its title names the write, also on its submit; cancel goes back to the form */
 export default function ConfirmModal({
   table,
   opened,
@@ -24,7 +24,7 @@ export default function ConfirmModal({
   return (
     <Dialog
       opened={opened}
-      onClose={table.close}
+      onClose={table.cancel}
       title={title}
       cancel={table.text('nano.table.cancel')}
       submit={

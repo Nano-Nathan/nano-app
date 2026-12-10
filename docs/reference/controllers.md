@@ -154,24 +154,25 @@ It reads by pages of `limit` rows (`protected limit = 50`), with `offset`; how m
 
 A `ListController` whose rows open a form to create, edit and delete them, for `DataTable` of `@nano-app/mantine`. Its `columns` are also the fields of its form, with their `validation`; its state goes to `/table<path>` of `app`. Besides the methods of `ListController`:
 
-| Method               | Description                                                                                                                              |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `open(action, row?)` | Opens over `row` the form (`edit`; empty without it) or the confirmation of its deletion (`delete`).                                     |
-| `opened(action)`     | Whether the form (`edit`) or the confirmation (`delete`) is open.                                                                        |
-| `press(key, row)`    | Opens the form of `row` when `key` is `Enter` (`OPEN_KEY`), as a click does.                                                             |
-| `row()`              | The row last opened, `{}` for a new one. It stays after `close()`, so a view keeps its title while it fades out.                         |
-| `write()`            | The write its form does: `update` of `row()` when it has an `id` (`0` too), `create` of a new one. `save()` sends it.                    |
-| `canSave()`          | Whether the user may do `write()`.                                                                                                       |
-| `canRemove()`        | Whether `row()` exists and the user may delete it.                                                                                       |
-| `isSaving()`         | Whether a write of `save()` or `remove()` is out; its reads do not count, unlike `isBusy()`.                                             |
-| `values()`           | The values its form starts with: those of its fields in `row()`, so a write sends nothing else.                                          |
-| `save(values)`       | `PUT <path>/<id>` of `row()`, or `POST <path>` for a new one.                                                                            |
-| `remove()`           | `DELETE <path>/<id>` of `row()`.                                                                                                         |
-| `close()`            | Closes the form or the confirmation.                                                                                                     |
-| `actions()`          | The actions on a row: each route under `path` the page's access grants `create` (`/users/ban` gives `ban`), one level down.              |
-| `confirm(action)`    | Opens the confirmation of `action` on the row opened (`opened('run')`).                                                                  |
-| `pending()`          | The action of the confirmation.                                                                                                          |
-| `run()`              | Runs the action of the confirmation: `POST <path>/<action>` with `{ id }` of the row; then, as a write, closes and reads the rows again. |
+| Method               | Description                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open(action, row?)` | Opens over `row` the form (`edit`; empty without it), or over the form the confirmation of its deletion (`delete`) or of an action (`run`). |
+| `opened(action)`     | Whether the form (`edit`) or the confirmation (`delete`, `run`) is open; the form stays open under a confirmation.                          |
+| `press(key, row)`    | Opens the form of `row` when `key` is `Enter` (`OPEN_KEY`), as a click does.                                                                |
+| `row()`              | The row last opened, `{}` for a new one. It stays after `close()`, so a view keeps its title while it fades out.                            |
+| `write()`            | The write its form does: `update` of `row()` when it has an `id` (`0` too), `create` of a new one. `save()` sends it.                       |
+| `canSave()`          | Whether the user may do `write()`.                                                                                                          |
+| `canRemove()`        | Whether `row()` exists and the user may delete it.                                                                                          |
+| `isSaving()`         | Whether a write of `save()` or `remove()` is out; its reads do not count, unlike `isBusy()`.                                                |
+| `values()`           | The values its form starts with: those of its fields in `row()`, so a write sends nothing else.                                             |
+| `save(values)`       | `PUT <path>/<id>` of `row()`, or `POST <path>` for a new one.                                                                               |
+| `remove()`           | `DELETE <path>/<id>` of `row()`.                                                                                                            |
+| `cancel()`           | Closes the confirmation, back to the form under it.                                                                                         |
+| `close()`            | Closes the form and the confirmation; a write that succeeds calls it.                                                                       |
+| `actions()`          | The actions on a row: each route under `path` the page's access grants `create` (`/users/ban` gives `ban`), one level down.                 |
+| `confirm(action)`    | Opens the confirmation of `action` on the row opened (`opened('run')`).                                                                     |
+| `pending()`          | The action of the confirmation.                                                                                                             |
+| `run()`              | Runs the action of the confirmation: `POST <path>/<action>` with `{ id }` of the row; then, as a write, closes and reads the rows again.    |
 
 After a write that succeeds it closes the form and reads the rows again. The form's name is `table<path>`.
 
