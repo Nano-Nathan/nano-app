@@ -41,7 +41,6 @@ export default {
   'nano.table.from': 'Desde',
   'nano.table.to': 'Hasta',
   'nano.table.apply': 'Aplicar',
-  'nano.table.clear': 'Quitar filtro',
   'nano.table.true': 'Sí',
   'nano.table.false': 'No',
   'nano.table.edit': 'Editar',

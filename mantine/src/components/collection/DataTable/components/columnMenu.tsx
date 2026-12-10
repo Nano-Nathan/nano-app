@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Button, Divider, Group, Popover, Stack, Table, UnstyledButton } from '@mantine/core';
 import {
   IconArrowDown,
@@ -6,18 +7,12 @@ import {
   IconSortAscendingLetters,
   IconSortDescendingLetters,
 } from '@tabler/icons-react';
-import ColumnFilter from './ColumnFilter';
+import columnFilter from './columnFilter';
 import type { ReactNode } from 'react';
 import type { FormField, TableController } from '@nano-app/controllers';
 
-/** The header of a column: its label, with its sort and its filter when it has them, opens a popover to sort and filter by it */
-export default function ColumnMenu({
-  table,
-  field,
-}: {
-  table: TableController;
-  field: FormField;
-}): ReactNode {
+/** The header of a column: its label, with its sort and its filter when it has them, opens a popover to sort and filter by it; called in the render of the table's view, so its reads are tracked */
+export default function columnMenu(table: TableController, field: FormField): ReactNode {
   const { name } = field;
   const sSorted = table.sorted(name);
   const isFiltered = table.filtered(name) !== undefined;
@@ -27,10 +22,10 @@ export default function ColumnMenu({
     { direction: 'desc', text: 'nano.table.sortDesc', icon: <IconSortDescendingLetters /> },
   ] as const;
   return (
-    <Table.Th role="columnheader">
-      <Popover position="bottom-start">
+    <Table.Th key={name} role="columnheader">
+      <Popover position="bottom-start" opened={table.menuOpened(name)} onDismiss={table.closeMenu}>
         <Popover.Target>
-          <UnstyledButton>
+          <UnstyledButton onClick={() => table.toggleMenu(name)}>
             <Group gap="xs" wrap="nowrap">
               {table.text(field.label ?? name)}
               {sSorted === 'asc' && <IconArrowUp size="1em" />}
@@ -53,12 +48,9 @@ export default function ColumnMenu({
               </Button>
             ))}
             <Divider />
-            <ColumnFilter key={JSON.stringify(table.filtered(name))} table={table} field={field} />
-            {isFiltered && (
-              <Button variant="subtle" color="red" onClick={() => table.filter(name, undefined)}>
-                {table.text('nano.table.clear')}
-              </Button>
-            )}
+            <Fragment key={JSON.stringify(table.filtered(name))}>
+              {columnFilter(table, field)}
+            </Fragment>
           </Stack>
         </Popover.Dropdown>
       </Popover>

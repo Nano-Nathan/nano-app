@@ -426,11 +426,45 @@ describe('table', () => {
     for (const sButton of ['role', 'banned', 'age', 'name']) screen.getByText(sButton).click();
     await expectNames('role,banned,age');
     assert.deepEqual(oUsers?.checked('role'), ['1']);
+    assert.deepEqual(oUsers?.chips(), [
+      { name: 'role', label: 'i18n.role', text: 'Beto' },
+      { name: 'banned', label: 'i18n.banned', text: 'i18n.nano.table.true, i18n.nano.table.false' },
+      { name: 'age', label: 'i18n.age', text: '18 – …' },
+    ]);
     await waitFor(() => assert.equal(aRequests.length, 6));
     assert.deepEqual(JSON.parse(aRequests[5].split(' ').slice(2).join(' ')).where, {
       role: { in: [1] },
       age: { gte: 18 },
     });
+  });
+
+  test('the menu of a column opens one at a time, and a sort or a search closes it, not a check', async () => {
+    // Renders the users and keeps its controller
+    let oUsers: TableController | undefined;
+    const Users = createView(TableController, users => {
+      oUsers = users;
+      return <output>{`${users.menuOpened('name')} ${users.menuOpened('role')}`}</output>;
+    });
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+    await expectNames('false false');
+
+    // Opening another closes the first, and the same again closes it
+    oUsers?.toggleMenu('name');
+    oUsers?.toggleMenu('role');
+    await expectNames('false true');
+    oUsers?.toggleMenu('role');
+    await expectNames('false false');
+
+    // A check leaves it open; a search and a sort close it
+    oUsers?.toggleMenu('name');
+    oUsers?.check({ name: 'role', options: { values: ['admin'] } }, ['admin']);
+    await expectNames('true false');
+    oUsers?.search('name', 'an');
+    await expectNames('false false');
+    oUsers?.toggleMenu('name');
+    oUsers?.sort('name', 'asc');
+    await expectNames('false false');
+    await waitFor(() => assert.equal(aRequests.length, 4));
   });
 
   test('sort and filter read the rows with the where of each type and one sort', async () => {

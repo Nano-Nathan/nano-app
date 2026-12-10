@@ -23,6 +23,21 @@ export default class ColumnsController extends ApiController {
     return this.can(this.props.path, sAction);
   }
 
+  /** Opens the menu of a column, or closes it when it is open */
+  public toggleMenu(sField: string): void {
+    this.set('/menu', this.menuOpened(sField) ? undefined : sField);
+  }
+
+  /** Closes the menu of a column */
+  public closeMenu(): void {
+    this.set('/menu', undefined);
+  }
+
+  /** Whether the menu of a column is open */
+  public menuOpened(sField: string): boolean {
+    return this.get('/menu') === sField;
+  }
+
   /** Its columns, from `columns` or the model's fields with the form type of theirs, an enum a select of its values, also the fields of its form; each label `nano.label.<name>` by default */
   public fields(): FormField[] {
     const aFields: ModelField[] = this.api.get(this.props.path, FIELDS_QUERY)?.result?.fields ?? [];

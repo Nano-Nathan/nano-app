@@ -89,7 +89,7 @@ test('DataTable without columns shows those of the table, and a row that invites
   assert.ok(screen.getByText('i18n.nano.label.age'));
 });
 
-test('DataTable sorts a column from its header, and searches it on Enter', async () => {
+test('DataTable sorts a column from its header and searches it on Enter, closing its menu, and a chip removes the filter', async () => {
   await renderTable();
 
   // Its header opens the sort and the search of the column
@@ -97,8 +97,11 @@ test('DataTable sorts a column from its header, and searches it on Enter', async
   await waitFor(() => assert.ok(screen.getByText('Sort Z → A')));
   fireEvent.click(screen.getByText('Sort Z → A'));
   await waitFor(() => assert.equal(aRequests.length, 2));
+  await waitFor(() => assert.equal(screen.queryByText('Sort Z → A'), null));
 
   // Enter in the search reads the rows that have its text
+  fireEvent.click(screen.getByText('Email'));
+  await waitFor(() => assert.ok(screen.getByPlaceholderText('Search')));
   const oSearch = screen.getByPlaceholderText('Search');
   fireEvent.change(oSearch, { target: { value: 'be' } });
   fireEvent.submit(oSearch);
@@ -107,6 +110,12 @@ test('DataTable sorts a column from its header, and searches it on Enter', async
     aRequests[2],
     'QUERY /api/api/users {"where":{"name":{"ilike":"%be%"}},"orderBy":{"name":"desc"},"limit":50,"offset":0}',
   );
+
+  // Its filter shows as a chip, whose button removes it
+  await waitFor(() => assert.ok(screen.getByText('Email: be')));
+  fireEvent.click(screen.getByText('Email: be').parentElement!.querySelector('button')!);
+  await waitFor(() => assert.equal(screen.queryByText('Email: be'), null));
+  await waitFor(() => assert.equal(aRequests.length, 4));
 });
 
 test('DataTable opens the form of a row on a click, and an empty one to create', async () => {

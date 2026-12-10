@@ -10,14 +10,8 @@ function values(oEvent: FormEvent<HTMLFormElement>): unknown[] {
   return [...new FormData(oEvent.currentTarget).values()];
 }
 
-/** The filter of a column by its type: checks of its choices, a range of numbers or days, or a search on Enter */
-export default function ColumnFilter({
-  table,
-  field,
-}: {
-  table: TableController;
-  field: FormField;
-}): ReactNode {
+/** The filter of a column by its type: checks of its choices, a range of numbers or days, or a search on Enter; called in the render of the table's view, so its reads are tracked */
+export default function columnFilter(table: TableController, field: FormField): ReactNode {
   const { name } = field;
   const oRange = (table.filtered(name) ?? {}) as { from?: string; to?: string };
   const sType = table.filterType(field);
@@ -32,13 +26,13 @@ export default function ColumnFilter({
         </Stack>
       </Checkbox.Group>
     );
-  // A calendar of a range of days, filtering as each day is picked
+  // A calendar of a range of days, filtering once both are picked
   if (sType === 'dates')
     return (
       <DatePicker
         type="range"
-        value={[oRange.from ?? null, oRange.to ?? null]}
-        onChange={aDays => table.range(field, aDays)}
+        defaultValue={[oRange.from ?? null, oRange.to ?? null]}
+        onChange={aDays => aDays[1] && table.range(field, aDays)}
       />
     );
   // Two numbers, filtering on Enter or apply

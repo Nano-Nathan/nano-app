@@ -127,6 +127,10 @@ Its columns come from `ColumnsController` (`display/Columns.controller.ts`), whi
 | `checked(field)`         | The text of each choice `field` filters by. |
 | `range(field, bounds)`   | Filters by `field` between `[from, to]`, each parsed as its type, `''` or `null` open; both open stops filtering by it. Reads the rows. |
 | `search(field, text)`    | Filters by `text` of `field`; an empty one stops filtering by it. Reads the rows. |
+| `chips()`                | Each filter as a view shows it: `{ name, label, text }`, the text the labels of its choices, its text, or `from – to` with `…` for an open bound. |
+| `toggleMenu(field)`      | Opens the menu of the column of `field`, closing any other, or closes it when it is open. |
+| `closeMenu()`            | Closes the menu of a column; `sort`, `search` and `range` close it too, `check` does not. |
+| `menuOpened(field)`      | Whether the menu of the column of `field` is open. |
 | `fields()`               | Its columns: `columns`, or every field of the table, labeled `nano.label.<name>` and typed `number`, `switch` (boolean) or `date` by its type, an enum a `select` of its `options.values`; text for the rest. |
 | `cell(row, field)`       | The text of a cell: the value of the field, as its `format` shows it.                                                                                                                                         |
 | `isLoading()`            | Whether its rows of the current query have not answered yet, nor its fields without `columns` or the options of its columns with `options.path`; a write (`isBusy()`) does not count.                         |
