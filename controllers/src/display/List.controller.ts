@@ -40,6 +40,12 @@ export default class ListController extends ColumnsController {
     if (scrollHeight - scrollTop - clientHeight < clientHeight) this.more();
   }
 
+  /** Reads again every page read, with its filters and its sort, and the options of its columns */
+  public refresh(): Promise<ApiResponse[]> {
+    const aOptions = this.options(this.paths(this.props.columns ?? []));
+    return Promise.all([...this.reads(), ...aOptions]);
+  }
+
   /** Whether it has read its rows and there are none */
   public isEmpty(): boolean {
     return !this.isLoading() && !this.rows().length;

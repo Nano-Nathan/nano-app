@@ -34,6 +34,7 @@ export default {
   'nano.label.updatedAt': 'Actualizado',
   'nano.table.empty': 'Todavía no hay nada. Creá el primero.',
   'nano.table.create': 'Crear',
+  'nano.table.refresh': 'Actualizar',
   'nano.table.edit': 'Editar',
   'nano.table.delete': 'Borrar',
   'nano.table.save': 'Guardar',

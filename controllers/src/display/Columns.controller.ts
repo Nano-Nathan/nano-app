@@ -47,17 +47,17 @@ export default class ColumnsController extends ApiController {
   /** The requests its view sends when it mounts: its columns when the view gives none, or else the options of its columns not read yet */
   protected requests(): Promise<ApiResponse>[] {
     const { path, columns } = this.props;
-    return columns ? this.options(columns) : [this.QUERY(path, FIELDS_QUERY)];
+    if (!columns) return [this.QUERY(path, FIELDS_QUERY)];
+    return this.options(this.paths(columns).filter(sPath => !this.api.get(sPath)));
   }
 
-  /** The request of the options of each column with a path, unless its list is already read */
-  private options(aColumns: FormField[]): Promise<ApiResponse>[] {
-    const aPaths = this.paths(aColumns).filter(sPath => !this.api.get(sPath));
+  /** The request of the options of each path */
+  protected options(aPaths: string[]): Promise<ApiResponse>[] {
     return aPaths.map(sPath => this.QUERY(sPath, {}));
   }
 
   /** The path of the options of each column with one */
-  private paths(aColumns: FormField[]): string[] {
+  protected paths(aColumns: FormField[]): string[] {
     return aColumns.flatMap(oField => oField.options?.path ?? []);
   }
 }

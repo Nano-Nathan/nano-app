@@ -1,7 +1,7 @@
 'use client';
 
-import { Button, Group, Paper, Skeleton, Stack, Table } from '@mantine/core';
-import { IconPlus } from '@tabler/icons-react';
+import { ActionIcon, Button, Group, Paper, Skeleton, Stack, Table, Tooltip } from '@mantine/core';
+import { IconPlus, IconRefresh } from '@tabler/icons-react';
 import { TableController } from '@nano-app/controllers';
 import { createView } from '@nano-app/frontend';
 import { COLUMNS_VAR } from '../../../const';
@@ -14,14 +14,26 @@ import type { NanoObject } from '@nano-app/core/types/objects';
 /** Its card: the actions above the table, the table in the height left, its corners cut to the card */
 const CARD: CSSProperties = { flexDirection: 'column', overflow: 'hidden' };
 
-/** A table of a backend path, in a card: a button to create, a column per field with its header as soon as the columns are known, a skeleton under it while the rows load, a row per item that opens its form on a click or Enter, more rows as it scrolls to the end */
+/** A table of a backend path, in a card: buttons to refresh and to create, a column per field with its header as soon as the columns are known, a skeleton under it while the rows load, a row per item that opens its form on a click or Enter, more rows as it scrolls to the end */
 export default createView(TableController, table => {
   // Its columns, read once for the header, the grid and every row
   const aFields = table.fields();
   return (
     <Paper withBorder flex={1} mih={0} display="flex" style={CARD}>
-      {table.allowed('create') && (
-        <Group justify="flex-end" px="md" py="sm">
+      <Group justify="flex-end" gap="xs" px="md" py="sm">
+        <Tooltip label={table.text('nano.table.refresh')}>
+          <ActionIcon
+            variant="default"
+            size="input-sm"
+            aria-label={table.text('nano.table.refresh')}
+            loading={table.isBusy()}
+            disabled={table.isLoading()}
+            onClick={() => table.refresh()}
+          >
+            <IconRefresh />
+          </ActionIcon>
+        </Tooltip>
+        {table.allowed('create') && (
           <Button
             leftSection={<IconPlus />}
             disabled={table.isLoading()}
@@ -29,8 +41,8 @@ export default createView(TableController, table => {
           >
             {table.text('nano.table.create')}
           </Button>
-        </Group>
-      )}
+        )}
+      </Group>
       <Stack flex={1} mih={0} gap={0}>
         <Table.ScrollContainer minWidth="max-content">
           <Table role="table" style={{ [COLUMNS_VAR]: aFields.length } as CSSProperties}>

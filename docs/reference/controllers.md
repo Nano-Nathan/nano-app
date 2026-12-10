@@ -129,6 +129,7 @@ Its columns come from `ColumnsController` (`display/Columns.controller.ts`), whi
 | `hasMore()`              | Whether its last page came full (`limit` rows), so there may be more.                                                                                                                                         |
 | `more()`                 | Reads the next page, unless the last came short or a request is out.                                                                                                                                          |
 | `scroll(box)`            | Calls `more()` when what is left to scroll of `box` (`scrollTop`, `scrollHeight`, `clientHeight`; an element gives them) is less than what shows.                                                             |
+| `refresh()`              | Reads again every page read, with its filters and its sort, and the options of its columns with `options.path`, even when already read; its rows stay meanwhile. |
 
 A filter becomes crud's `where` by the `type` of its field, as `FIELD_TYPES` (`controllers/src/const.ts`) says: `select` and `switch` equal the value; `number` takes `{ from, to }` as `gte` and `lte`; `date` takes `{ from, to }` of `YYYY-MM-DD` as `gte` the start of `from` and `lt` the start of the day after `to`, in the user's time zone and sent in ISO; any other type, `ilike` `%value%`. Its sort and filters are `<root>/sort` and `<root>/filters` of `app`; a subclass reads its rows again with `read()`.
 

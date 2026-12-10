@@ -124,6 +124,30 @@ describe('table', () => {
     ]);
   });
 
+  test('refresh reads again the rows and the options of each column with a path, keeping the rows on screen', async () => {
+    // Renders the users with a column of roles and a button to refresh
+    const Users = createView(TableController, users => (
+      <>
+        <button onClick={() => users.refresh()}>refresh</button>
+        <output>{`${users.rows().length} loading ${users.isLoading()}`}</output>
+      </>
+    ));
+    const aColumns = [{ name: 'name' }, { name: 'role', options: { path: '/roles' } }];
+    renderApp(<Users path="/users" columns={aColumns} />);
+    await expectNames('3 loading false');
+    await waitFor(() => assert.equal(aRequests.length, 2));
+
+    // The rows and the roles again, though both were read; the rows never leave
+    aRequests.length = 0;
+    screen.getByText('refresh').click();
+    await expectNames('3 loading false');
+    await waitFor(() => assert.equal(aRequests.length, 2));
+    assert.deepEqual([...aRequests].sort(), [
+      'QUERY /api/api/roles {}',
+      'QUERY /api/api/users {"limit":50,"offset":0}',
+    ]);
+  });
+
   test('isBusy is on only while a request of its own controller is out', async () => {
     // Renders the users and a table of another path that requests nothing
     class IdleController extends TableController {
