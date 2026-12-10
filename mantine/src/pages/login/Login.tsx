@@ -48,7 +48,7 @@ export default createView(
               <Divider label={auth.text('nano.login.divider')} labelPosition="center" />
             </>
           )}
-          <Form key={oMode.submit} name="login" fields={oMode.fields} onSubmit={auth.send}>
+          <Form key={oMode.submit} name="login" clear fields={oMode.fields} onSubmit={auth.send}>
             {sMode === 'signIn' && (
               <Group justify="flex-end">
                 <Anchor component="button" type="button" onClick={() => auth.show('forgot')}>

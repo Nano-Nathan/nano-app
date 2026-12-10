@@ -7,10 +7,13 @@ import type { ComponentProps } from '@nano-app/frontend';
 import type { NanoObject } from '@nano-app/core/types/objects';
 import type { FormField } from '../types/field';
 
-/** A form from a config of fields: their views, and their submit at `/form/<name>` of `app`, emptied when it unmounts */
+/** A form from a config of fields: their views, and their submit at `/form/<name>` of `app` */
 export default class FormController extends AppController {
   /** Path of its state, from the props when it mounts */
   protected root = `/form/${this.props.name}`;
+
+  /** Whether it empties its values when its view unmounts: the prop `clear`, `false` by default */
+  protected clear: boolean = this.props.clear ?? false;
 
   /** View of each field type (`{ text: Input, select: Select }`), the prop `components`; `text` shows the types without one */
   protected components: NanoObject<(props: ComponentProps) => ReactNode> = this.props.components;
@@ -21,9 +24,9 @@ export default class FormController extends AppController {
     if (values) this.set('', { values });
   }
 
-  /** Empties its values and errors once its view leaves */
+  /** Empties its values and errors once its view leaves, when it clears */
   public onUnmount(): void {
-    this.reset();
+    if (this.clear) this.reset();
   }
 
   /** The view of each field, with its form and its config */

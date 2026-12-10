@@ -187,24 +187,28 @@ describe('form', () => {
     assert.equal(errorOf('email'), 'email: ok');
   });
 
-  test('a form that leaves forgets its values, and starts empty when it comes back', () => {
-    // Types an email in a login
+  test('a form keeps its values when it leaves, and forgets them with clear', () => {
+    // Types an email in a login, mounted again: once kept, once cleared
     const fnSubmit = (): string => 'sent';
-    const { rerender } = render(
-      <TestApp>
-        <Login key="first" name="login" fields={LOGIN} onSubmit={fnSubmit} />
-      </TestApp>,
-    );
-    type('email', 'ana@nano.app');
+    for (const [isClear, sValue] of [
+      [false, 'ana@nano.app'],
+      [true, ''],
+    ] as const) {
+      const { rerender } = render(
+        <TestApp>
+          <Login key="first" name="login" clear={isClear} fields={LOGIN} onSubmit={fnSubmit} />
+        </TestApp>,
+      );
+      type('email', 'ana@nano.app');
+      rerender(
+        <TestApp>
+          <Login key="again" name="login" clear={isClear} fields={LOGIN} onSubmit={fnSubmit} />
+        </TestApp>,
+      );
 
-    // The same form mounts again, as when a page shows it once more
-    rerender(
-      <TestApp>
-        <Login key="again" name="login" fields={LOGIN} onSubmit={fnSubmit} />
-      </TestApp>,
-    );
-
-    // Its input is empty
-    assert.equal(screen.getByLabelText<HTMLInputElement>('email').value, '');
+      // Its input as the option says
+      assert.equal(screen.getByLabelText<HTMLInputElement>('email').value, sValue);
+      cleanup();
+    }
   });
 });
