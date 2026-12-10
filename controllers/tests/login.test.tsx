@@ -53,12 +53,12 @@ const Login = createView(HomeAuthController, login => (
   </div>
 ));
 
-/** Renders the login inside the provider and the router of the app */
-function renderLogin(): void {
+/** Renders the login inside the provider and the router of the app, with a link's token */
+function renderLogin(sToken?: string): void {
   render(
     <AppRouterContext.Provider value={oRouter}>
       <NanoAppProvider>
-        <Login />
+        <Login token={sToken} />
       </NanoAppProvider>
     </AppRouterContext.Provider>,
   );
@@ -112,10 +112,10 @@ describe('auth login', () => {
   });
 
   test('the token of a reset link opens the reset, which sends it with the new password', async () => {
-    // Comes back from the link with its token
+    // Comes back from the link with its token: reset from the first render
     history.replaceState(null, '', '/login?token=abc');
-    renderLogin();
-    await waitFor(() => assert.equal(screen.getByRole('status').textContent, 'reset'));
+    renderLogin('abc');
+    assert.equal(screen.getByRole('status').textContent, 'reset');
     assert.equal(location.search, '');
     fireEvent.click(screen.getByText('send'));
 

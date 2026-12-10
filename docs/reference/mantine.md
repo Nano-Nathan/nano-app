@@ -115,7 +115,7 @@ export default createLoginPage({ providers: ['google'] });
 
 - A page with its own `fields` starts with `'use client'`: a zod schema cannot go from a server component.
 - Its form clears when its mode changes: nothing typed stays after a submit or a link.
-- "Forgot your password?" under the sign-in asks a reset link for an email; the link comes back to the login, which asks the new password. The backend mails it with `sendResetPassword`.
+- "Forgot your password?" under the sign-in asks a reset link for an email; the link comes back to the login, which reads its `?token=` on the server and asks the new password from the first render. The backend mails it with `sendResetPassword`.
 - State: `/form/login` and `/auth/mode` of `app`.
 - Texts: `nano.login.*`: `title`, `subtitle`, `divider`, `noAccount`, `haveAccount`, `email`, `password`, `submit`, `register`, `google`, `forgot`, `forgotSubtitle`, `resetSubtitle`, `remembered`, `sendLink`, `changePassword`, `newPassword`, `resetSent`, `passwordChanged`; and `nano.form.invalidEmail` and `nano.form.required`, the messages of its fields, for any form.
 

@@ -25,9 +25,9 @@ const oBackend = createServer((oReq, oRes) => {
   });
 });
 
-/** Login card of the api store that goes to /home, as createLoginPage renders it */
-function LoginPage(): ReactNode {
-  return <Login home="/home" providers={['google']} signUp />;
+/** Login card of the api store that goes to /home, as createLoginPage renders it, with a link's token */
+function LoginPage({ token }: { token?: string }): ReactNode {
+  return <Login home="/home" providers={['google']} signUp token={token} />;
 }
 
 before(() => new Promise<void>(fnResolve => oBackend.listen(PORT, fnResolve)));
@@ -160,16 +160,16 @@ test('the forgot link asks a reset link for the email and goes back to sign in',
 });
 
 test('a reset link opens the new password, with a link back to sign in', async () => {
-  // Comes back from the link with its token
+  // Comes back from the link with its token: the new password from the first render
   history.replaceState(null, '', '/login?token=abc');
   render(
     <TestApp>
-      <LoginPage />
+      <LoginPage token="abc" />
     </TestApp>,
   );
 
   // Sets the new password
-  await waitFor(() => assert.ok(screen.getByLabelText('New password')));
+  assert.ok(screen.getByLabelText('New password'));
   assert.ok(screen.getByText('Remembered it?'));
   fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'secret2' } });
   fireEvent.submit(screen.getByRole('button', { name: 'Change password' }));

@@ -7,7 +7,7 @@ import type { LoginMode, LoginValues } from '../types/login';
 
 /** Better Auth of the api store: sign-in (email or a provider), sign-up, password reset and sign-out, and where they lead */
 export default class AuthController extends ApiController {
-  /** Path of its state: its mode and the token of a reset link */
+  /** Path of its state: its mode */
   protected root = '/auth';
   /** Better Auth method of `signIn` and `signUp` (`email` by default) */
   protected kind = 'email';
@@ -15,31 +15,27 @@ export default class AuthController extends ApiController {
   protected home: string = this.props.home ?? '/';
   /** Path it goes to once signed out: the prop `login`, `/login` by default */
   protected login: string = this.props.login ?? '/login';
+  /** Token of a reset link: the prop `token`, the page's `?token=` */
+  protected token: string | undefined = this.props.token;
 
-  /** Opens the reset of a link's token (`?token=`) and shows the error a provider came back with (`?error=`) */
+  /** Drops a link's token (`?token=`) from the url and shows the error a provider came back with (`?error=`) */
   public onMount(): void {
     // Nothing to read without a token or an error in the url
     const oSearch = new URLSearchParams(location.search);
-    const sToken = oSearch.get('token');
     const sError = oSearch.get('error');
-    if (!sToken && !sError) return;
+    if (!oSearch.has('token') && !sError) return;
 
     // Drops them from the url at once
     history.replaceState(null, '', location.pathname);
-
-    // A token opens its reset
-    if (sToken) {
-      this.set('/token', sToken);
-      this.show('reset');
-    }
 
     // An error shows its key among the messages of the api store
     if (sError) this.notify(`nano.auth.${sError}`, 'error');
   }
 
-  /** Its mode: `signIn` by default */
+  /** Its mode: `reset` with a link's token, `signIn` without one */
   public mode(): LoginMode {
-    return this.get('/mode') ?? 'signIn';
+    const sStart = this.token ? 'reset' : 'signIn';
+    return this.get('/mode') ?? sStart;
   }
 
   /** Shows a mode */
@@ -89,7 +85,7 @@ export default class AuthController extends ApiController {
 
   /** Sets a new password with the token of the link; then sign-in */
   public async resetPassword(sPassword: string): Promise<ApiResponse> {
-    const oBody = { newPassword: sPassword, token: this.get('/token') };
+    const oBody = { newPassword: sPassword, token: this.token };
     const oResponse = await this.POST(`${AUTH_PATH}/reset-password`, oBody);
     if (oResponse.success) this.back('nano.login.passwordChanged');
     return oResponse;
