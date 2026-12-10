@@ -84,7 +84,7 @@ test('DataTable without columns shows those of the table, and a row that invites
   );
 
   // The columns of the table with their default labels, and the empty row
-  await waitFor(() => assert.ok(screen.getByText('Nothing here yet. Create the first one.')));
+  await waitFor(() => assert.ok(screen.getByText('No data to show.')));
   assert.ok(screen.getByText('Name'));
   assert.ok(screen.getByText('i18n.nano.label.age'));
 });

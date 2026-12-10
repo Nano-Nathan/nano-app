@@ -32,7 +32,7 @@ export default {
   'nano.label.description': 'Description',
   'nano.label.createdAt': 'Created',
   'nano.label.updatedAt': 'Updated',
-  'nano.table.empty': 'Nothing here yet. Create the first one.',
+  'nano.table.empty': 'No data to show.',
   'nano.table.create': 'Create',
   'nano.table.refresh': 'Refresh',
   'nano.table.sortAsc': 'Sort A → Z',
