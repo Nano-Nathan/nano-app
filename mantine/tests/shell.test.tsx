@@ -55,15 +55,14 @@ function renderShell(): void {
   );
 }
 
-test('the shell shows the title, a link per option with the current one active, the page and the user', () => {
+test('the shell shows the title, a link per option with the current one active, the page and the user', async () => {
   renderShell();
 
-  // The title in the navbar, the page and the user
+  // The title in the header, the page, and the user in the menu of its avatar
   assert.ok(screen.getByText('finance'));
   assert.ok(screen.getByText('page'));
-  assert.ok(screen.getByText('AD'));
-  assert.ok(screen.getByText('Ana Diaz'));
-  assert.ok(screen.getByText('ana@nano.app'));
+  fireEvent.click(screen.getByRole('button', { name: 'Ana Diaz' }));
+  await waitFor(() => assert.ok(screen.getByText('ana@nano.app')));
 
   // Each link leads to its path, only the current one active
   const oHome = screen.getByRole('link', { name: 'i18n.home.title' });
@@ -77,8 +76,9 @@ test('the shell shows the title, a link per option with the current one active, 
 test('sign out signs out at Better Auth and goes to login', async () => {
   renderShell();
 
-  // Clicks the sign-out of the navbar
-  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+  // Opens the user's menu and clicks its sign-out
+  fireEvent.click(screen.getByRole('button', { name: 'Ana Diaz' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
 
   // Better Auth signed out, and the router went to the login
   await waitFor(() => assert.deepEqual(aVisited, ['/login']));
@@ -88,7 +88,8 @@ test('sign out signs out at Better Auth and goes to login', async () => {
 test('change theme switches the color scheme between light and dark', async () => {
   renderShell();
   const oHtml = document.documentElement;
-  const oButton = screen.getByRole('button', { name: 'Change theme' });
+  fireEvent.click(screen.getByRole('button', { name: 'Ana Diaz' }));
+  const oButton = await screen.findByRole('menuitem', { name: 'Change theme' });
 
   // Light first, dark after a click, light again after another
   fireEvent.click(oButton);

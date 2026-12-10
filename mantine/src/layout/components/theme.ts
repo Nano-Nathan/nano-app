@@ -1,5 +1,5 @@
 import { HEADING, heading, NANO_CLASSES } from '../../const';
-import { BORDER, GLASS, GROUND, LINE, MODAL_OVERLAY, MODAL_TRANSITION, VEIL } from './const';
+import { BORDER, GLASS, GROUND, LINE, MODAL_OVERLAY, MODAL_TRANSITION, VEIL, shade } from './const';
 import type { MantineTheme, MantineThemeOverride } from '@mantine/core';
 
 /** Theme of nano-app under the app's: its look as `CLAUDE.md` sets it ("UX standards"); the values an app can change are the `TOKENS` of the package */
@@ -27,15 +27,28 @@ export const NANO_THEME: MantineThemeOverride = {
         title: heading('modal'),
       },
     },
-    Drawer: { styles: { title: heading('drawer') } },
+    Drawer: {
+      defaultProps: { position: 'right', size: 'md', overlayProps: MODAL_OVERLAY },
+      styles: {
+        // A solid side card whose body fills its height, so a panel scrolls its content and keeps its actions at the bottom
+        content: { display: 'flex', flexDirection: 'column', overflow: 'hidden', borderLeft: LINE },
+        header: { borderBottom: LINE },
+        body: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', paddingBottom: 0 },
+        title: heading('drawer'),
+      },
+    },
     Notification: { styles: { title: heading('notification') } },
     Title: { styles: { root: HEADING } },
     Text: { defaultProps: { size: 'sm' } },
     Anchor: { defaultProps: { size: 'sm' } },
     Table: {
       classNames: { table: NANO_CLASSES.table },
-      defaultProps: { withRowBorders: false, verticalSpacing: 'xs', horizontalSpacing: 'md' },
-      styles: { th: heading('column'), td: { fontVariantNumeric: 'tabular-nums' } },
+      defaultProps: { highlightOnHover: true, verticalSpacing: 'xs', horizontalSpacing: 'md' },
+      styles: {
+        // Its header: small neutral labels on a neutral band, as a header of data and not a title
+        th: { fontWeight: 500, color: 'var(--mantine-color-dimmed)', background: shade('4%') },
+        td: { fontVariantNumeric: 'tabular-nums' },
+      },
     },
     TableScrollContainer: {
       defaultProps: { type: 'native' },
@@ -52,8 +65,12 @@ export const NANO_THEME: MantineThemeOverride = {
         scrollContainerInner: { display: 'flex', flexDirection: 'column', minHeight: 0 },
       },
     },
+    // Start-aligned dropdowns: centered ones flash past the screen on a phone and make it jump (mantine#9534)
+    Combobox: { defaultProps: { position: 'bottom-start' } },
+    // Fixed menus: an absolute one reopened at the screen's edge widens a phone's page and repositions in a loop (same cause as mantine#9534)
+    Menu: { defaultProps: { floatingStrategy: 'fixed' } },
     Divider: { styles: { root: { '--divider-color': BORDER } } },
     Avatar: { defaultProps: (oTheme: MantineTheme) => ({ color: oTheme.primaryColor }) },
-    NavLink: { defaultProps: { variant: 'filled' } },
+    NavLink: { defaultProps: { variant: 'light' } },
   },
 };

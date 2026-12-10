@@ -1,38 +1,25 @@
-import ApiController from '../utils/ApiController';
+import ColumnsController from './Columns.controller';
 import { FIELD_TYPES } from '../const';
-import { FIELDS_QUERY, MODEL_TYPES } from './const';
-import type { ApiResponse, Direction, ModelField, QueryParams } from '@nano-app/core/types/api';
+import type { ApiResponse, Direction, QueryParams } from '@nano-app/core/types/api';
 import type { NanoObject } from '@nano-app/core/types/objects';
-import type { Field, FormField } from '../types/field';
+import type { FormField } from '../types/field';
 import type { ScrollBox } from '../types/table';
 
 /** The rows of a backend path, read when its view mounts, sorted and filtered as its state says */
-export default class ListController extends ApiController {
+export default class ListController extends ColumnsController {
   /** Path of its state, from the path it reads (`/list/users`) */
   protected root = `/list${this.props.path}`;
   /** Rows a page asks for; a page with fewer is the last */
   protected limit = 50;
-
-  /** Reads its first page of the prop `path`, and its columns once when the view gives none */
-  public onMount(): Promise<ApiResponse[]> {
-    const { path, columns } = this.props;
-    return Promise.all([...this.reads(), ...(columns ? [] : [this.QUERY(path, FIELDS_QUERY)])]);
-  }
 
   /** The rows of every page read, with its filters and its sort */
   public rows(): NanoObject[] {
     return this.pages().flatMap(iPage => this.page(iPage) ?? []);
   }
 
-  /** Whether its first page of the current query, or its columns when the view gives none, has not answered yet; a write does not count */
+  /** Whether its first page of the current query, or its columns, has not answered yet; a write does not count */
   public isLoading(): boolean {
-    const { path, columns } = this.props;
-    return !(this.page(0) && (columns ?? this.api.get(path, FIELDS_QUERY)));
-  }
-
-  /** Whether the user may do an action (`create`) on its path, as the page's access says */
-  public allowed(sAction: string): boolean {
-    return this.can(this.props.path, sAction);
+    return !this.page(0) || super.isLoading();
   }
 
   /** Whether its last page came full, so there may be more rows */
@@ -56,27 +43,6 @@ export default class ListController extends ApiController {
   /** Whether it has read its rows and there are none */
   public isEmpty(): boolean {
     return !this.isLoading() && !this.rows().length;
-  }
-
-  /** Its columns, from `columns` or the model's fields with the form type of theirs, an enum a select of its values, also the fields of its form; each label `nano.label.<name>` by default */
-  public fields(): FormField[] {
-    const aFields: ModelField[] = this.api.get(this.props.path, FIELDS_QUERY)?.result?.fields ?? [];
-    return (
-      this.props.columns ??
-      aFields.map(({ name, type, options }) => ({
-        name,
-        label: `nano.label.${name}`,
-        ...(options
-          ? { type: 'select', options: { values: options } }
-          : { type: MODEL_TYPES[type] }),
-      }))
-    );
-  }
-
-  /** The text of a row's cell: its field's value as `format` shows it */
-  public cell(oRow: NanoObject, oField: Field): string {
-    const { name, format = (oValue: unknown) => oValue ?? '' } = oField;
-    return String(format(oRow[name]));
   }
 
   /** Sorts the rows by a field, or stops when it is already sorted that way; then reads them */
@@ -117,6 +83,11 @@ export default class ListController extends ApiController {
   private restart(): Promise<ApiResponse[]> {
     this.set('/pages', 1);
     return this.read();
+  }
+
+  /** Its first page beside the requests of its columns, when its view mounts */
+  protected requests(): Promise<ApiResponse>[] {
+    return [...this.reads(), ...super.requests()];
   }
 
   /** The request of each page read */

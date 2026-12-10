@@ -66,10 +66,10 @@ The controller of a field view. Props: `form` (the form's name) and `field` (its
 
 A `FieldController` of a field that chooses among options (`Select`): fixed values or the list of a path. Besides the methods of `FieldController`:
 
-| Member      | Description                                                                                                                                                                |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api`       | The api store of the options, `api` by default: `protected api = this.stores.admin;`.                                                                                      |
-| `options()` | The items of `options.path`, read with `QUERY {}` when the view mounts (`result.values`), or `options.values` each as its value and its text, as `{ value, label }` texts. |
+| Member      | Description                                                                                                                                                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api`       | The api store of the options, `api` by default: `protected api = this.stores.admin;`.                                                                                                                                     |
+| `options()` | The items of `options.path`, read with `QUERY {}` the first time a view mounts it, while the store does not have them (`result.values`), or `options.values` each as its value and its text, as `{ value, label }` texts. |
 
 - `change` keeps the value of the item it chose, of its own type (a numeric `id` as a number); its own `parse` goes first.
 
@@ -109,7 +109,9 @@ A rule between fields (a password and its repeat) goes in `onSubmit`. `name` and
 
 ## ListController
 
-The rows of a backend path, read with `QUERY` when its view mounts, filtered and sorted as its state says. Props: `path`, the backend path it reads, and `columns` (`FormField[]`: the columns with their `type`), optional; its state goes to `/list<path>` of `app`. It reads lists as crud answers them: `result: { values }`. Without `columns` it also reads, once, the table's fields with crud's `fields`.
+The rows of a backend path, read with `QUERY` when its view mounts, filtered and sorted as its state says. Props: `path`, the backend path it reads, and `columns` (`FormField[]`: the columns with their `type`), optional; its state goes to `/list<path>` of `app`. It reads lists as crud answers them: `result: { values }`. Without `columns` it also reads, once, the table's fields with crud's `fields`; with them, at the same time as the rows, the list of each column with `options.path` that the store does not have yet, so a select of ids shows and edits its items without another request.
+
+Its columns come from `ColumnsController` (`display/Columns.controller.ts`), which it extends: `fields()`, `cell()`, `allowed()`, and the reading of the fields or the options. `ListController` adds the rows, their pages, sort and filters. Every request it sends when its view mounts comes from `protected requests()`, sent at once by `onMount()`: a subclass adds its own there.
 
 | Method                   | Description                                                                                                                                                                                                   |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -136,16 +138,19 @@ It reads by pages of `limit` rows (`protected limit = 50`), with `offset`; how m
 
 A `ListController` whose rows open a form to create, edit and delete them, for `DataTable` of `@nano-app/mantine`. Its `columns` are also the fields of its form, with their `validation`; its state goes to `/table<path>` of `app`. Besides the methods of `ListController`:
 
-| Method               | Description                                                                                                      |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `open(action, row?)` | Opens over `row` the form (`edit`; empty without it) or the confirmation of its deletion (`delete`).             |
-| `opened(action)`     | Whether the form (`edit`) or the confirmation (`delete`) is open.                                                |
-| `press(key, row)`    | Opens the form of `row` when `key` is `Enter` (`OPEN_KEY`), as a click does.                                     |
-| `row()`              | The row last opened, `{}` for a new one. It stays after `close()`, so a view keeps its title while it fades out. |
-| `values()`           | The values its form starts with: those of its fields in `row()`, so a write sends nothing else.                  |
-| `save(values)`       | `PUT <path>/<id>` of `row()`, or `POST <path>` for a new one.                                                    |
-| `remove()`           | `DELETE <path>/<id>` of `row()`.                                                                                 |
-| `close()`            | Closes the form or the confirmation.                                                                             |
+| Method               | Description                                                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `open(action, row?)` | Opens over `row` the form (`edit`; empty without it) or the confirmation of its deletion (`delete`).                  |
+| `opened(action)`     | Whether the form (`edit`) or the confirmation (`delete`) is open.                                                     |
+| `press(key, row)`    | Opens the form of `row` when `key` is `Enter` (`OPEN_KEY`), as a click does.                                          |
+| `row()`              | The row last opened, `{}` for a new one. It stays after `close()`, so a view keeps its title while it fades out.      |
+| `write()`            | The write its form does: `update` of `row()` when it has an `id` (`0` too), `create` of a new one. `save()` sends it. |
+| `canSave()`          | Whether the user may do `write()`.                                                                                    |
+| `canRemove()`        | Whether `row()` exists and the user may delete it.                                                                    |
+| `values()`           | The values its form starts with: those of its fields in `row()`, so a write sends nothing else.                       |
+| `save(values)`       | `PUT <path>/<id>` of `row()`, or `POST <path>` for a new one.                                                         |
+| `remove()`           | `DELETE <path>/<id>` of `row()`.                                                                                      |
+| `close()`            | Closes the form or the confirmation.                                                                                  |
 
 After a write that succeeds it closes the form and reads the rows again. The form's name is `table<path>`.
 
@@ -162,15 +167,16 @@ Whether the app waits, for `Progress` of `@nano-app/mantine`: a request of any a
 
 ## NavController
 
-| Method               | Description                                                            |
-| -------------------- | ---------------------------------------------------------------------- |
-| `isActive(href)`     | Whether `href` is the current page.                                    |
-| `title()`            | Text of the current page: the key `nano.page<path with dots>`.         |
-| `isGroupOpen(label)` | Whether the group of `label` shows its links, only with the menu open. |
-| `toggleGroup(label)` | Opens the menu with the group of `label` shown, or hides it.           |
-| `close()`            | Closes the menu.                                                       |
+| Method           | Description                                                                 |
+| ---------------- | --------------------------------------------------------------------------- |
+| `isActive(href)` | Whether `href` is the current page.                                         |
+| `title()`        | Text of the current page: the key `nano.page<path with dots>`.              |
+| `isCollapsed()`  | Whether the navbar of a desktop is collapsed to its rail.                   |
+| `collapse()`     | Collapses the navbar of a desktop to its rail, or opens it again.           |
+| `isRail()`       | Whether the navbar shows only its icons: collapsed, and not open as a menu. |
+| `close()`        | Closes the menu of a phone.                                                 |
 
-Its flag is the menu open, at `/nav/isToggled` of `app`; the group shown, at `/nav/group`.
+Its flag is the menu of a phone open, at `/nav/isToggled` of `app`; the navbar of a desktop collapsed, at `/nav/isCollapsed`.
 
 ## MessageController
 

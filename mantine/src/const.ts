@@ -3,22 +3,14 @@ import type { FormField } from '@nano-app/controllers';
 
 /** Values of the look an app can change: each one reads the CSS variable `--nano-<name>` (set by the app, as in its `cssVariablesResolver`), else this default */
 export const TOKENS = {
-  /** Strength of the primary color in the glows of the ground */
+  /** Strength of the primary color behind the texts of the 404 */
   tint: '20%',
-  /** How far the glows of the ground reach from their corners */
-  glow: '50%',
-  /** Strength of the body over the ground in a glass card and a dialog */
-  veil: '70%',
-  /** Strength of the primary color on borders and lines */
-  border: '40%',
-  /** Strength of the text's color on a row of a table */
-  row: '5%',
-  /** Strength of the primary color on a row under hover or focus */
-  'row-hover': '14%',
-  /** Space between the rows of a table */
-  'row-gap': 'calc(var(--mantine-spacing-xs) / 2)',
-  /** Time a row takes to change its color */
-  'row-motion': '120ms',
+  /** Strength of the body over the ground in a card and a dialog: solid by default, glass under 100% (`70%`) */
+  veil: '100%',
+  /** Shadow of a card under its border: soft, to lift it off the ground */
+  shadow: '0 1px 2px rgb(0 0 0 / 4%), 0 4px 14px rgb(0 0 0 / 4%)',
+  /** Strength of the text's color on borders and lines */
+  border: '15%',
   /** Strength of the text's color on a placeholder, on light */
   placeholder: '55%',
   /** Space between the letters of a title */
@@ -40,7 +32,6 @@ export const HEADINGS = {
   modal: 3,
   drawer: 3,
   brand: 3,
-  column: 5,
   notification: 5,
 } as const;
 
@@ -62,7 +53,7 @@ export const NANO_CLASSES = { table: 'nano-table' };
 /** CSS variable of the count of columns of a table: `DataTable` sets it, the grid of the table reads it */
 export const COLUMNS_VAR = '--nano-columns';
 
-/** The theme's primary color, faint: the ground of the app and the 404 behind its texts */
+/** The theme's primary color, faint: the 404 behind its texts */
 export const PRIMARY_TINT = `color-mix(in srgb, var(--mantine-primary-color-filled) ${token('tint')}, transparent)`;
 
 /** The theme's primary color for texts and icons: its light color on light, its shade 4 on dark, where Mantine's is almost white */

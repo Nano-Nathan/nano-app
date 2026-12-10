@@ -9,10 +9,11 @@ export default class OptionsController extends FieldController {
   /** Api store of its options: `api` by default, another one from a subclass (`protected api = this.stores.admin;`) */
   protected api: ApiStore = this.stores.api;
 
-  /** Reads the list of its options from the backend when the view mounts, unless they are fixed */
+  /** Reads the list of its options from the backend the first time a view mounts it, unless they are fixed */
   public onMount(): Promise<ApiResponse> | undefined {
     const { path } = this.source();
-    return path ? this.api.QUERY(path, {}) : undefined;
+    if (!path || this.api.get(path)) return undefined;
+    return this.api.QUERY(path, {});
   }
 
   /** The items of its options as a view shows them: the text of their value and their label */

@@ -1,30 +1,33 @@
 'use client';
 
-import { Button, Group, Skeleton, Stack, Table } from '@mantine/core';
+import { Button, Group, Paper, Skeleton, Stack, Table } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
 import { TableController } from '@nano-app/controllers';
 import { createView } from '@nano-app/frontend';
 import { COLUMNS_VAR } from '../../../const';
 import DeleteModal from './components/DeleteModal';
 import Empty from './components/Empty';
-import EditModal from './components/EditModal';
+import EditPanel from './components/EditPanel';
 import type { CSSProperties } from 'react';
 import type { NanoObject } from '@nano-app/core/types/objects';
 
-/** A table of a backend path: a button to create, a column per field, a row per item that opens its form on a click or Enter, more rows as it scrolls to the end */
+/** Its card: the actions above the table, the table in the height left, its corners cut to the card */
+const CARD: CSSProperties = { flexDirection: 'column', overflow: 'hidden' };
+
+/** A table of a backend path, in a card: a button to create, a column per field, a row per item that opens its form on a click or Enter, more rows as it scrolls to the end */
 export default createView(TableController, table => {
   // Its columns, read once for the header, the grid and every row
   const aFields = table.fields();
   return (
-    <Stack gap="md" h="100%">
-      <Group justify="flex-end">
-        {table.allowed('create') && (
+    <Paper withBorder flex={1} mih={0} display="flex" style={CARD}>
+      {table.allowed('create') && (
+        <Group justify="flex-end" px="md" py="sm">
           <Button leftSection={<IconPlus />} onClick={() => table.open('edit')}>
             {table.text('nano.table.create')}
           </Button>
-        )}
-      </Group>
-      <Skeleton visible={table.isLoading()} flex={1} mih={0}>
+        </Group>
+      )}
+      <Skeleton visible={table.isLoading()} flex={1} mih={0} radius={0}>
         <Stack h="100%" gap={0}>
           <Table.ScrollContainer minWidth="max-content">
             <Table role="table" style={{ [COLUMNS_VAR]: aFields.length } as CSSProperties}>
@@ -59,8 +62,8 @@ export default createView(TableController, table => {
           {table.isEmpty() && <Empty text={table.text('nano.table.empty')} />}
         </Stack>
       </Skeleton>
-      <EditModal table={table} opened={table.opened('edit')} row={table.row()} />
+      <EditPanel table={table} opened={table.opened('edit')} row={table.row()} />
       <DeleteModal table={table} opened={table.opened('delete')} />
-    </Stack>
+    </Paper>
   );
 });

@@ -5,10 +5,12 @@ import { test, describe, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { z } from 'zod';
 import { createView } from '@nano-app/frontend';
 import { FieldController, OptionsController } from '../src';
 import TestApp from './provider';
+import type { ReactNode } from 'react';
 import type { FormField } from '../src/types/field';
 
 const PORT = 4201;
@@ -242,6 +244,33 @@ describe('field', () => {
     // Shows the roles of the backend, read with the query of any list of its path
     await waitFor(() => assert.equal(screen.getByRole('status').textContent, '1:Admin,2:User'));
     assert.deepEqual(aRequests.slice(-1), ['QUERY /api/api/roles {}']);
+  });
+
+  test('options of a path are read only the first time a view mounts them', async () => {
+    // A select of roles that a button hides and shows again, in the same app
+    const oRole: FormField = { name: 'role', options: { path: '/roles' } };
+    const Toggle = (): ReactNode => {
+      const [isShown, setShown] = useState(true);
+      return (
+        <>
+          <button onClick={() => setShown(!isShown)}>switch</button>
+          {isShown && <Select form="user" field={oRole} />}
+        </>
+      );
+    };
+    render(
+      <TestApp>
+        <Toggle />
+      </TestApp>,
+    );
+    await waitFor(() => assert.equal(screen.getByRole('status').textContent, '1:Admin,2:User'));
+    const iRequests = aRequests.length;
+
+    // Mounts it again: it shows the roles read before, with no new request
+    fireEvent.click(screen.getByText('switch'));
+    fireEvent.click(screen.getByText('switch'));
+    assert.equal(screen.getByRole('status').textContent, '1:Admin,2:User');
+    assert.equal(aRequests.length, iRequests);
   });
 
   test('fixed options are their values, each its value and its text, with no request', async () => {

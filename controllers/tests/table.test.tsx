@@ -109,6 +109,21 @@ describe('table', () => {
     ]);
   });
 
+  test('with columns it reads beside the rows the options of each column with a path, once', async () => {
+    // Renders the users with a column of roles from their path
+    const Users = createView(TableController, view);
+    const aColumns = [{ name: 'name' }, { name: 'role', options: { path: '/roles' } }];
+    renderApp(<Users path="/users" columns={aColumns} />);
+
+    // The rows and the roles at the same time, one request each
+    await expectNames('@Ana,@Beto,@Ciro');
+    await waitFor(() => assert.equal(aRequests.length, 2));
+    assert.deepEqual([...aRequests].sort(), [
+      'QUERY /api/api/roles {}',
+      'QUERY /api/api/users {"limit":50,"offset":0}',
+    ]);
+  });
+
   test('isBusy is on only while a request of its own controller is out', async () => {
     // Renders the users and a table of another path that requests nothing
     class IdleController extends TableController {
@@ -224,6 +239,26 @@ describe('table', () => {
     // Closed, the row is still Beto, so a view that fades out keeps its title
     screen.getByText('close').click();
     await expectNames('false Beto {"name":"Beto"}');
+  });
+
+  test('write is update of a row with an id, even 0, and create of a new one, which cannot be removed', async () => {
+    // Renders buttons that open Ana (id 0) and a new row, and the write of the form with what the user may do
+    const Users = createView(TableController, users => (
+      <>
+        <button onClick={() => users.open('edit', USERS[0])}>ana</button>
+        <button onClick={() => users.open('edit')}>new</button>
+        <output>{`${users.write()} ${users.canSave()} ${users.canRemove()}`}</output>
+      </>
+    ));
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+    // Waits for its rows, so their request does not reach the next test
+    await waitFor(() => assert.equal(aRequests.length, 1));
+
+    // Without a page's access the user may do anything: Ana is updated or removed, a new row only created
+    screen.getByText('ana').click();
+    await expectNames('update true true');
+    screen.getByText('new').click();
+    await expectNames('create true false');
   });
 
   test('press opens the form of a row only with the key that opens it', async () => {

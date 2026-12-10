@@ -1,134 +1,51 @@
 'use client';
 
-import {
-  ActionIcon,
-  AppShell,
-  Avatar,
-  CloseButton,
-  Group,
-  NavLink,
-  Paper,
-  Stack,
-  Title,
-} from '@mantine/core';
-import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from '@tabler/icons-react';
+import { AppShell, Stack, Title } from '@mantine/core';
 import { NavController } from '@nano-app/controllers';
 import { createView } from '@nano-app/frontend';
-import { HEADINGS, PRIMARY_TEXT } from '../../const';
-import {
-  SHELL_BRAND,
-  SHELL_CONTENT,
-  SHELL_GAP,
-  SHELL_SEAM,
-  SHELL_LABEL,
-  SHELL_LINK,
-  SHELL_SIZES,
-  SHELL_STATIC,
-  SHELL_STYLES,
-  SHELL_TEXT,
-} from './const';
-import Account from './components/Account';
+import { HEADINGS } from '../../const';
+import { SHELL_GAP, SHELL_LABEL, SHELL_LINK, SHELL_SIZES, SHELL_STYLES, SHELL_TEXT } from './const';
+import Header from './components/Header';
 import NavItem from './components/NavItem';
-import Slot from './components/Slot';
 import type { ShellLink } from '../../types/shell';
 
-/** The navbar with the brand, the links and the user, and the page with the button that opens and closes it */
+/** The header, the navbar with the links under it, and the page with its title */
 export default createView(
   NavController,
   (nav, { title, logo, links, items, login, user, children }) => {
-    // Open, the navbar shows its texts; closed, only its icons on a desktop
-    const isOpen = nav.isToggled();
-    const oShell = isOpen
-      ? {
-          width: SHELL_SIZES.navbar,
-          text: SHELL_TEXT.open,
-          icon: <IconLayoutSidebarLeftCollapse />,
-        }
-      : { width: SHELL_SIZES.rail, text: SHELL_TEXT.closed, icon: <IconLayoutSidebarLeftExpand /> };
+    // On a desktop the navbar is open, or a rail of icons once collapsed; on a phone it opens as the menu
+    const isRail = nav.isRail();
+    const oShell = isRail
+      ? { width: SHELL_SIZES.rail, text: SHELL_TEXT.closed }
+      : { width: SHELL_SIZES.navbar, text: SHELL_TEXT.open };
     const oLinkStyles = { root: SHELL_LINK, body: oShell.text, label: SHELL_LABEL };
-    const oStaticStyles = { ...oLinkStyles, root: { ...SHELL_LINK, ...SHELL_STATIC } };
-    const oBrandStyles = { ...oStaticStyles, label: SHELL_BRAND };
-    const sMenu = nav.text('nano.shell.menu');
-    const oLogo = <Avatar src={logo} name={title} size="md" radius="sm" />;
     return (
       <AppShell
-        layout="alt"
+        header={{ height: SHELL_SIZES.header }}
         navbar={{
           width: oShell.width,
           breakpoint: 'sm',
-          collapsed: { mobile: !isOpen },
+          collapsed: { mobile: !nav.isToggled() },
         }}
-        withBorder={false}
+        padding="md"
         styles={SHELL_STYLES}
       >
-        <AppShell.Navbar>
-          <Paper withBorder shadow="xs" h="100%" p="xs">
-            <Stack h="100%" gap={0}>
-              <AppShell.Section mt="xs" mb="xl">
-                <NavLink
-                  component="div"
-                  label={title}
-                  noWrap
-                  leftSection={<Slot>{oLogo}</Slot>}
-                  rightSection={
-                    <CloseButton
-                      onClick={nav.toggle}
-                      aria-label={sMenu}
-                      c={PRIMARY_TEXT}
-                      hiddenFrom="sm"
-                    />
-                  }
-                  styles={oBrandStyles}
-                />
-              </AppShell.Section>
-              <AppShell.Section grow>
-                <Stack gap={SHELL_GAP}>
-                  {links.map((oLink: ShellLink) => (
-                    <NavItem key={oLink.label} link={oLink} styles={oLinkStyles} />
-                  ))}
-                </Stack>
-              </AppShell.Section>
-              <AppShell.Section>
-                <Account
-                  user={user}
-                  items={items}
-                  login={login}
-                  theme={nav.text('nano.shell.theme')}
-                  isOpen={isOpen}
-                  styles={oStaticStyles}
-                  linkStyles={oLinkStyles}
-                />
-              </AppShell.Section>
+        <AppShell.Header>
+          <Header nav={nav} title={title} logo={logo} user={user} items={items} login={login} />
+        </AppShell.Header>
+        <AppShell.Navbar p="xs">
+          <AppShell.Section grow>
+            <Stack gap={SHELL_GAP}>
+              {links.map((oLink: ShellLink) => (
+                <NavItem key={oLink.label} link={oLink} styles={oLinkStyles} />
+              ))}
             </Stack>
-          </Paper>
+          </AppShell.Section>
         </AppShell.Navbar>
         <AppShell.Main display="flex" h="100dvh">
-          <Stack gap={0} flex={1} miw={0} mih={0} ms={SHELL_SEAM}>
-            <Paper withBorder shadow="xs" px="md" py="sm">
-              <Group gap="sm" wrap="nowrap">
-                <ActionIcon
-                  variant="subtle"
-                  c={PRIMARY_TEXT}
-                  size="lg"
-                  aria-label={sMenu}
-                  onClick={nav.toggle}
-                >
-                  {oShell.icon}
-                </ActionIcon>
-                <Title order={HEADINGS.page}>{nav.title()}</Title>
-              </Group>
-            </Paper>
-            <Paper
-              withBorder
-              shadow="xs"
-              p="md"
-              flex={1}
-              mih={0}
-              mt={SHELL_SEAM}
-              style={SHELL_CONTENT}
-            >
-              {children}
-            </Paper>
+          <Stack gap="md" flex={1} miw={0} mih={0}>
+            <Title order={HEADINGS.page}>{nav.title()}</Title>
+            {children}
           </Stack>
         </AppShell.Main>
       </AppShell>

@@ -1,6 +1,6 @@
 import AppController from '../utils/AppController';
 
-/** Navigation of the app: the link of the current page, the menu opened with its flag and its group shown */
+/** Navigation of the app: the link of the current page, the menu of a phone opened with its flag, and the navbar of a desktop open or collapsed */
 export default class NavController extends AppController {
   /** Path of its state: its flag is on while the menu is open */
   protected root = '/nav';
@@ -15,17 +15,19 @@ export default class NavController extends AppController {
     return this.text(`nano.page${this.pathname.replaceAll('/', '.')}`);
   }
 
-  /** Whether a group of links shows them: its label is the open one, and the menu is open */
-  public isGroupOpen(sLabel: string): boolean {
-    return this.isToggled() && this.get('/group') === sLabel;
+  /** Whether the navbar is a rail of icons on a desktop: the user collapsed it, at `<root>/isCollapsed` */
+  public isCollapsed(): boolean {
+    return this.get('/isCollapsed') ?? false;
   }
 
-  /** Opens the menu with the group of a label shown, or hides the group when it was shown */
-  public toggleGroup(sLabel: string): void {
-    // The group shown, none when it was this one
-    const sGroup = this.isGroupOpen(sLabel) ? undefined : sLabel;
-    this.set('/group', sGroup);
-    this.set('/isToggled', true);
+  /** Collapses the navbar of a desktop to its rail, or opens it again */
+  public collapse(): void {
+    this.set('/isCollapsed', !this.isCollapsed());
+  }
+
+  /** Whether the navbar shows only its icons: collapsed on a desktop and not opened as the menu of a phone */
+  public isRail(): boolean {
+    return this.isCollapsed() && !this.isToggled();
   }
 
   /** Closes the menu, once a link is followed */

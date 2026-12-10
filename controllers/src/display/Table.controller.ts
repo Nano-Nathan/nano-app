@@ -30,6 +30,21 @@ export default class TableController extends ListController {
     return this.get('/row') ?? {};
   }
 
+  /** The write its form does: `update` of the row opened, `create` of a new one */
+  public write(): 'create' | 'update' {
+    return this.row().id === undefined ? 'create' : 'update';
+  }
+
+  /** Whether the user may do the write of its form */
+  public canSave(): boolean {
+    return this.allowed(this.write());
+  }
+
+  /** Whether the row opened exists and the user may delete it */
+  public canRemove(): boolean {
+    return this.write() === 'update' && this.allowed('delete');
+  }
+
   /** The values its form starts with: only those of its fields in the row opened, so a write sends nothing else */
   public values(): NanoObject {
     const oRow = this.row();
@@ -45,7 +60,10 @@ export default class TableController extends ListController {
   public async save(oValues: NanoObject): Promise<void> {
     const { path } = this.props;
     const { id } = this.row();
-    const oResponse = await (id ? this.PUT(`${path}/${id}`, oValues) : this.POST(path, oValues));
+    const isUpdate = this.write() === 'update';
+    const oResponse = await (isUpdate
+      ? this.PUT(`${path}/${id}`, oValues)
+      : this.POST(path, oValues));
     await this.reload(oResponse);
   }
 

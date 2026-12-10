@@ -21,7 +21,7 @@ export type ShellLink = {
     }
 );
 
-/** The user of the session the navbar shows */
+/** The user of the session the header's menu shows */
 export type ShellUser = {
   /** Name, and its initials without an image */
   name: string;
@@ -31,7 +31,7 @@ export type ShellUser = {
   image?: string | null;
 };
 
-/** Items of the framework in the navbar, each on or off */
+/** Items of the framework in the user's menu, each on or off */
 export type ShellItems = {
   /** The user of the session, its photo, name and email; on by default */
   user?: boolean;
