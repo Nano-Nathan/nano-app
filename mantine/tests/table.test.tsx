@@ -125,7 +125,8 @@ test('DataTable opens the form of a row on a click, and an empty one to create',
   fireEvent.click(screen.getByText('Beto'));
   await waitFor(() => assert.ok(screen.getByText('Edit')));
   assert.ok(screen.getByDisplayValue('Beto'));
-  assert.ok(screen.getByText('Delete'));
+  fireEvent.click(screen.getByText('Actions'));
+  assert.ok(await screen.findByText('Delete'));
 
   // Cancel closes it, and Create opens an empty form, titled and sent with Create, without the button to delete
   fireEvent.click(screen.getByText('Cancel'));
@@ -166,7 +167,7 @@ test('DataTable runs an action of the access from the menu of a row, after its c
 
   // The menu of the row offers the action, and its confirmation runs it
   fireEvent.click(screen.getByText('Beto'));
-  fireEvent.click(await screen.findByLabelText('More actions'));
+  fireEvent.click(await screen.findByText('Actions'));
   fireEvent.click(await screen.findByText('Ban'));
   await waitFor(() =>
     assert.ok(

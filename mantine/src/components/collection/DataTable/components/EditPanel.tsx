@@ -1,5 +1,5 @@
-import { ActionIcon, Button, Group, Menu } from '@mantine/core';
-import { IconDots } from '@tabler/icons-react';
+import { Button, Menu } from '@mantine/core';
+import { IconChevronUp, IconTrash } from '@tabler/icons-react';
 import Form from '../../../input/Form';
 import Panel from '../../../overlay/Panel';
 import type { ReactNode } from 'react';
@@ -12,7 +12,7 @@ const TEXTS = {
   update: { title: 'nano.table.edit', submit: 'nano.table.save' },
 };
 
-/** The form of a row in a side panel, from the state its table reads: a new one without its id; an existing one can be deleted, and has a menu of the actions on it */
+/** The form of a row in a side panel, from the state its table reads: a new one without its id; an existing one has a menu of the actions on it, its deletion last */
 export default function EditPanel({
   table,
   opened,
@@ -24,9 +24,10 @@ export default function EditPanel({
 }): ReactNode {
   const sWrite = table.write();
   const oTexts = TEXTS[sWrite];
-  // Its actions, only on a row that exists
-  const isUpdate = sWrite === 'update';
-  const aActions = table.actions();
+  // Its actions, only on a row that exists, and its deletion last
+  const aActions = sWrite === 'update' ? table.actions() : [];
+  const isRemove = table.canRemove();
+  const isMenu = aActions.length > 0 || isRemove;
   const sForm = `table${table.props.path}`;
   return (
     <Panel
@@ -35,33 +36,32 @@ export default function EditPanel({
       title={table.text(oTexts.title)}
       cancel={table.text('nano.table.cancel')}
       start={
-        <Group gap="xs">
-          {table.canRemove() && (
-            <Button color="red" onClick={() => table.open('delete', row)}>
-              {table.text('nano.table.delete')}
-            </Button>
-          )}
-          {isUpdate && aActions.length > 0 && (
-            <Menu position="top-start">
-              <Menu.Target>
-                <ActionIcon
-                  variant="default"
-                  size="input-sm"
-                  aria-label={table.text('nano.table.actions')}
+        isMenu && (
+          <Menu position="top-start">
+            <Menu.Target>
+              <Button variant="light" rightSection={<IconChevronUp />}>
+                {table.text('nano.table.actions')}
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              {aActions.map(sAction => (
+                <Menu.Item key={sAction} onClick={() => table.confirm(sAction)}>
+                  {table.text(`nano.action.${sAction}`)}
+                </Menu.Item>
+              ))}
+              {isRemove && aActions.length > 0 && <Menu.Divider />}
+              {isRemove && (
+                <Menu.Item
+                  color="red"
+                  leftSection={<IconTrash />}
+                  onClick={() => table.open('delete', row)}
                 >
-                  <IconDots />
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                {aActions.map(sAction => (
-                  <Menu.Item key={sAction} onClick={() => table.confirm(sAction)}>
-                    {table.text(`nano.action.${sAction}`)}
-                  </Menu.Item>
-                ))}
-              </Menu.Dropdown>
-            </Menu>
-          )}
-        </Group>
+                  {table.text('nano.table.delete')}
+                </Menu.Item>
+              )}
+            </Menu.Dropdown>
+          </Menu>
+        )
       }
       submit={
         table.canSave() && (

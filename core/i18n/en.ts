@@ -44,7 +44,7 @@ export default {
   'nano.table.empty': 'No data to show.',
   'nano.table.create': 'Create',
   'nano.table.refresh': 'Refresh',
-  'nano.table.actions': 'More actions',
+  'nano.table.actions': 'Actions',
   'nano.action.ban': 'Ban',
   'nano.action.ban.confirm':
     'The user will not be able to sign in, and their open sessions are closed.',
