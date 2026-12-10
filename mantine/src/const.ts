@@ -19,6 +19,13 @@ export const TOKENS = {
   'dialog-room': 'var(--mantine-spacing-xl)',
   /** Room below the content of a dialog, more as its last field has no label under it */
   'dialog-room-below': 'calc(var(--mantine-spacing-xl) * 1.5)',
+  /** Least width of a table's column of each type of field: its rows never move it; a text that does not fit ends in an ellipsis */
+  'column-text': '12rem',
+  'column-email': '16rem',
+  'column-number': '7rem',
+  'column-date': '9rem',
+  'column-select': '8rem',
+  'column-switch': '8rem',
 };
 
 /** The value of a token: its CSS variable, else its default */
@@ -50,7 +57,7 @@ export function heading(sKind: keyof typeof HEADINGS): typeof HEADING & { fontSi
 /** Class names the theme gives to Mantine's components and its rules (`NANO_CSS`) read */
 export const NANO_CLASSES = { table: 'nano-table' };
 
-/** CSS variable of the count of columns of a table: `DataTable` sets it, the grid of the table reads it */
+/** CSS variable of the columns of a table's grid: `DataTable` sets it, the grid of the table reads it */
 export const COLUMNS_VAR = '--nano-columns';
 
 /** The theme's primary color, faint: the 404 behind its texts */

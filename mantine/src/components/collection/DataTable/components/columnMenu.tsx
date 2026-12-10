@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import { Button, Divider, Group, Popover, Stack, Table, UnstyledButton } from '@mantine/core';
 import {
   IconArrowDown,
@@ -23,7 +22,12 @@ export default function columnMenu(table: TableController, field: FormField): Re
   ] as const;
   return (
     <Table.Th key={name} role="columnheader">
-      <Popover position="bottom-start" opened={table.menuOpened(name)} onDismiss={table.closeMenu}>
+      <Popover
+        position="bottom-start"
+        trapFocus
+        opened={table.menuOpened(name)}
+        onDismiss={table.closeMenu}
+      >
         <Popover.Target>
           <UnstyledButton onClick={() => table.toggleMenu(name)}>
             <Group gap="xs" wrap="nowrap">
@@ -48,9 +52,7 @@ export default function columnMenu(table: TableController, field: FormField): Re
               </Button>
             ))}
             <Divider />
-            <Fragment key={JSON.stringify(table.filtered(name))}>
-              {columnFilter(table, field)}
-            </Fragment>
+            {columnFilter(table, field)}
           </Stack>
         </Popover.Dropdown>
       </Popover>

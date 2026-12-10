@@ -15,6 +15,7 @@ import { IconPlus, IconRefresh } from '@tabler/icons-react';
 import { TableController } from '@nano-app/controllers';
 import { createView } from '@nano-app/frontend';
 import { COLUMNS_VAR } from '../../../const';
+import { columns } from './const';
 import columnMenu from './components/columnMenu';
 import DeleteModal from './components/DeleteModal';
 import Empty from './components/Empty';
@@ -31,15 +32,15 @@ export default createView(TableController, table => {
   const aFields = table.fields();
   return (
     <Paper withBorder flex={1} mih={0} display="flex" style={CARD}>
-      <Group justify="space-between" gap="xs" px="md" py="sm">
-        <Pill.Group>
+      <Group justify="space-between" align="flex-start" gap="xs" wrap="nowrap" px="md" py="sm">
+        <Pill.Group flex={1} miw={0}>
           {table.chips().map(({ name, label, text }) => (
             <Pill key={name} withRemoveButton onRemove={() => table.filter(name, undefined)}>
               {`${label}: ${text}`}
             </Pill>
           ))}
         </Pill.Group>
-        <Group gap="xs" ml="auto">
+        <Group gap="xs" wrap="nowrap" ml="auto">
           <Tooltip label={table.text('nano.table.refresh')}>
             <ActionIcon
               variant="default"
@@ -64,8 +65,8 @@ export default createView(TableController, table => {
         </Group>
       </Group>
       <Stack flex={1} mih={0} gap={0}>
-        <Table.ScrollContainer minWidth="max-content">
-          <Table role="table" style={{ [COLUMNS_VAR]: aFields.length } as CSSProperties}>
+        <Table.ScrollContainer minWidth="min-content">
+          <Table role="table" style={{ [COLUMNS_VAR]: columns(aFields) } as CSSProperties}>
             {aFields.length > 0 && (
               <Table.Thead role="rowgroup">
                 <Table.Tr role="row">{aFields.map(oField => columnMenu(table, oField))}</Table.Tr>
