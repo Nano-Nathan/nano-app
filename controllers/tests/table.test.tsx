@@ -257,7 +257,7 @@ describe('table', () => {
     assert.ok(screen.getByText('empty false'));
   });
 
-  test('open shows the form of a row with the values of its fields, and the row stays while it closes', async () => {
+  test('open shows the form of a row with the values of its inputs, and the row stays while it closes', async () => {
     // Renders whether the form is open, the row's name and the values its form starts with
     const Users = createView(TableController, users => (
       <>
@@ -268,11 +268,11 @@ describe('table', () => {
         </output>
       </>
     ));
-    renderApp(<Users path="/users" columns={COLUMNS} />);
+    renderApp(<Users path="/users" columns={[...COLUMNS, { name: 'id', form: false }]} />);
     // Waits for its rows, so their request does not reach the next test
     await waitFor(() => assert.equal(aRequests.length, 1));
 
-    // Opens the form of Beto with the value of its one field
+    // Opens the form of Beto with the value of its one field: id is only a column
     screen.getByText('edit').click();
     await expectNames('true Beto {"name":"Beto"}');
 

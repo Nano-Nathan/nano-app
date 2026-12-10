@@ -90,6 +90,7 @@ A `FieldController` of a field that chooses among options (`Select`): fixed valu
 | `format`      | What the view shows of the value kept.                                                                                                                                                                                          |
 | `parse`       | What to keep of what the view gives.                                                                                                                                                                                            |
 | `options`     | `{ path, value, label }`: the items of a field of `OptionsController`, from the `api` store; `value` and `label` are the keys of an item, `id` and `name` by default. `{ values }` instead gives fixed values, with no request. |
+| `form`        | `false` keeps it only as a column of `TableController`, out of its form.                                                                                                                                                        |
 | any other     | Passed as is to its view (`disabled`).                                                                                                                                                                                          |
 
 - An empty text or `null` is kept as `undefined`.
@@ -152,7 +153,7 @@ It reads by pages of `limit` rows (`protected limit = 50`), with `offset`; how m
 
 ## TableController
 
-A `ListController` whose rows open a form to create, edit and delete them, for `DataTable` of `@nano-app/mantine`. Its `columns` are also the fields of its form, with their `validation`; its state goes to `/table<path>` of `app`. Besides the methods of `ListController`:
+A `ListController` whose rows open a form to create, edit and delete them, for `DataTable` of `@nano-app/mantine`. Its `columns` are also the fields of its form, with their `validation`, but those with `form: false`; its state goes to `/table<path>` of `app`. Besides the methods of `ListController`:
 
 | Method               | Description                                                                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -164,7 +165,8 @@ A `ListController` whose rows open a form to create, edit and delete them, for `
 | `canSave()`          | Whether the user may do `write()`.                                                                                                          |
 | `canRemove()`        | Whether `row()` exists and the user may delete it.                                                                                          |
 | `isSaving()`         | Whether a write of `save()` or `remove()` is out; its reads do not count, unlike `isBusy()`.                                                |
-| `values()`           | The values its form starts with: those of its fields in `row()`, so a write sends nothing else.                                             |
+| `inputs()`           | The fields of its form: its columns but those with `form: false`.                                                                           |
+| `values()`           | The values its form starts with: those of its inputs in `row()`, so a write sends nothing else.                                             |
 | `save(values)`       | `PUT <path>/<id>` of `row()`, or `POST <path>` for a new one.                                                                               |
 | `remove()`           | `DELETE <path>/<id>` of `row()`.                                                                                                            |
 | `cancel()`           | Closes the confirmation, back to the form under it.                                                                                         |

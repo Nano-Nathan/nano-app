@@ -74,7 +74,7 @@ export default function EditPanel({
       <Form
         key={row.id ?? ''}
         name={sForm}
-        fields={table.fields()}
+        fields={table.inputs()}
         values={table.values()}
         onSubmit={table.save}
       />

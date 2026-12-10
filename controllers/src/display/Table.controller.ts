@@ -2,6 +2,7 @@ import ListController from './List.controller';
 import { OPEN_KEY } from './const';
 import type { ApiResponse } from '@nano-app/core/types/api';
 import type { NanoObject } from '@nano-app/core/types/objects';
+import type { FormField } from '../types/field';
 import type { TableAction } from '../types/table';
 
 /** A list whose rows open a form to create, edit and delete them */
@@ -45,10 +46,15 @@ export default class TableController extends ListController {
     return this.write() === 'update' && this.allowed('delete');
   }
 
-  /** The values its form starts with: only those of its fields in the row opened, so a write sends nothing else */
+  /** The fields of its form: its columns but those with `form: false` */
+  public inputs(): FormField[] {
+    return this.fields().filter(({ form }) => form !== false);
+  }
+
+  /** The values its form starts with: only those of its inputs in the row opened, so a write sends nothing else */
   public values(): NanoObject {
     const oRow = this.row();
-    return Object.fromEntries(this.fields().map(({ name }) => [name, oRow[name]]));
+    return Object.fromEntries(this.inputs().map(({ name }) => [name, oRow[name]]));
   }
 
   /** Whether a write of its form or its confirmation is out; its reads do not count */

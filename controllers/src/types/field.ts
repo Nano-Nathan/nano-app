@@ -25,6 +25,8 @@ export type FormField = NanoObject &
     placeholder?: string;
     /** Items of a select, read from its api store */
     options?: FieldOptions;
+    /** `false` keeps it only as a column of a table, out of its form */
+    form?: boolean;
   };
 
 /** Items of a select: a path of the api store of its controller or fixed values, and the keys of each item it shows */
