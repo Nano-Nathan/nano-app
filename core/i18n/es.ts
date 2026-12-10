@@ -37,6 +37,7 @@ export default {
   'nano.label.name': 'Nombre',
   'nano.label.email': 'Correo',
   'nano.label.role': 'Rol',
+  'nano.label.banned': 'Bloqueado',
   'nano.label.title': 'Título',
   'nano.label.description': 'Descripción',
   'nano.label.createdAt': 'Creado',

@@ -53,10 +53,15 @@ export default class ColumnsController extends ApiController {
     );
   }
 
-  /** The text of a row's cell: its field's value as `format` shows it */
+  /** The text of a row's cell: its field's value as `format` shows it, a boolean as `nano.table.true` or `false` */
   public cell(oRow: NanoObject, oField: Field): string {
+    // The value as its format shows it
     const { name, format = (oValue: unknown) => oValue ?? '' } = oField;
-    return String(format(oRow[name]));
+    const oValue = format(oRow[name]);
+
+    // A boolean says its text
+    if (typeof oValue === 'boolean') return this.text(`nano.table.${oValue}`);
+    return String(oValue);
   }
 
   /** The requests its view sends when it mounts: its columns when the view gives none, or else the options of its columns not read yet */

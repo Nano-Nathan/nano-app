@@ -89,6 +89,20 @@ describe('table', () => {
     assert.deepEqual(aRequests, ['QUERY /api/api/users {"limit":50,"offset":0}']);
   });
 
+  test('a boolean cell says its text, as its filter does', async () => {
+    // Renders the cells of banned of two rows, once its rows came
+    const aRows = [{ banned: true }, { banned: false }];
+    const Banned = createView(TableController, users => (
+      <output>
+        {!users.isLoading() && aRows.map(oRow => users.cell(oRow, { name: 'banned' })).join(',')}
+      </output>
+    ));
+    renderApp(<Banned path="/users" columns={COLUMNS} />);
+
+    // Each says the text of its value, once its rows came
+    await expectNames('i18n.nano.table.true,i18n.nano.table.false');
+  });
+
   test('without columns it reads the fields of the table once, beside the rows, with their form type and an enum as a select', async () => {
     // Renders the names of its fields
     const Users = createView(TableController, users => (
