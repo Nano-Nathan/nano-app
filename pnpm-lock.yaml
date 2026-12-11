@@ -344,8 +344,8 @@ importers:
         specifier: ^7.1.8
         version: 7.1.8
       mobx-react-lite:
-        specifier: ^5.1.3
-        version: 5.1.3(mobx@7.1.8)(react@19.3.1)
+        specifier: ^5.1.4
+        version: 5.1.4(mobx@7.1.8)(react@19.3.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -418,8 +418,8 @@ importers:
   mantine:
     dependencies:
       '@tabler/icons-react':
-        specifier: ^3.52.0
-        version: 3.52.0(react@19.3.1)
+        specifier: ^3.56.0
+        version: 3.56.0(react@19.3.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -1675,13 +1675,13 @@ packages:
   '@swc/helpers@0.5.23':
     resolution: {integrity: sha512-5lSsMOTXURePglDfvuAQUqkGek9Hg2kksOYay2m0+XR++b2NWYL/4sWyuvVBIs8oKnJaxkdi9whaL/sqN13afw==}
 
-  '@tabler/icons-react@3.52.0':
-    resolution: {integrity: sha512-tN22mz4KLVpR+psqu9bAsT4b1IdhKcPGA1fDhyQerIv+8azyowdWzf8e0hWxQSsIxDTfkipGfiL0/uHNmpbvgw==}
+  '@tabler/icons-react@3.56.0':
+    resolution: {integrity: sha512-YIzr33dLNf1o7z1nOa+m53BbW7bHmI4V2BnKiTBmBadHk5YlSmMfcDsnbrtGlL0ZkwhAjwltN4rLtG6o6COZxg==}
     peerDependencies:
       react: '>= 16'
 
-  '@tabler/icons@3.52.0':
-    resolution: {integrity: sha512-dldKlJNfO/gZnGLcIY0X2EFFKIMGwL/rEvTqglvBgAPFiwj9pZOCN5V3Sf0Gyjq6foX4VQmLdOmsS4w5FdWKAw==}
+  '@tabler/icons@3.56.0':
+    resolution: {integrity: sha512-kQ5lou/qy7PxE6DekLxGWC/DV9F2OXEwDBQ/RhSc7NbB/XvZijZBLFGLHvPJRcKabqjKgCkR3VhbasZe1eaM9w==}
 
   '@testing-library/dom@10.4.2':
     resolution: {integrity: sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==}
@@ -3641,8 +3641,8 @@ packages:
   minisearch@7.2.0:
     resolution: {integrity: sha512-dqT2XBYUOZOiC5t2HRnwADjhNS2cecp9u+TJRiJ1Qp/f5qjkeT5APcGPjHw+bz89Ms8Jp+cG4AlE+QZ/QnDglg==}
 
-  mobx-react-lite@5.1.3:
-    resolution: {integrity: sha512-/Qh+wwtyNp9zXXns+B2MxVHC/npHsYvnVJNe0ddvHW4rgAxTOgVr0z/6hWSm2mqdT0jv1QWYZuJ6+3dediv+wQ==}
+  mobx-react-lite@5.1.4:
+    resolution: {integrity: sha512-05czVT1a+xN/ngy1zxhKH5dhXh3F/9ER6Ioh2ysZYzIm/mPDXWVj8AkiPsjnXtDYLNdn/etxCB0cX2bRZGOKsw==}
     peerDependencies:
       mobx: ^7.0.0
       react: ^18 || ^19
@@ -5893,12 +5893,12 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  '@tabler/icons-react@3.52.0(react@19.3.1)':
+  '@tabler/icons-react@3.56.0(react@19.3.1)':
     dependencies:
-      '@tabler/icons': 3.52.0
+      '@tabler/icons': 3.56.0
       react: 19.3.1
 
-  '@tabler/icons@3.52.0': {}
+  '@tabler/icons@3.56.0': {}
 
   '@testing-library/dom@10.4.2':
     dependencies:
@@ -7789,7 +7789,7 @@ snapshots:
 
   minisearch@7.2.0: {}
 
-  mobx-react-lite@5.1.3(mobx@7.1.8)(react@19.3.1):
+  mobx-react-lite@5.1.4(mobx@7.1.8)(react@19.3.1):
     dependencies:
       mobx: 7.1.8
       react: 19.3.1
