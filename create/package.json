@@ -34,8 +34,8 @@
     "node": "^22.23.4 || ^24.22.1 || >=26.12.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "tsdown": "^0.23.7",
+    "@types/node": "^26.6.11",
+    "tsdown": "^0.23.9",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }
