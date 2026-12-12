@@ -16,13 +16,6 @@ Not tied to a milestone: taken only when the maintainer asks. Free tiers seen on
 - **Groq or Gemini API**: free model inference, only if an app needs an AI feature.
 - **Plausible**: cookieless web analytics; self-hosted in the cluster has no limits.
 
-## Where to look
-
-Sources an agent checks before adding a dependency or drawing an asset by hand:
-
-- **Brand logos**: https://svgl.app (SVG logos of companies, often in light and dark). Copy the single SVG an app needs; do not add it as a dependency. UI icons stay with `@tabler/icons-react`, which already has many brands (`IconBrandGoogle`, `IconBrandGithub`): use svgl only for a logo in color or one Tabler lacks.
-- **Free services**: https://itsfree.dev/es, a curated list of free tiers, when a feature needs an external service.
-
 ## Left out
 
 Vercel, Netlify, Supabase, Neon, Turso and Clerk: they replace what nano-app already does (cluster, Drizzle, Better Auth) and tie the apps to a provider.
@@ -31,3 +24,4 @@ Vercel, Netlify, Supabase, Neon, Turso and Clerk: they replace what nano-app alr
 
 - 2026-12-12 · K.L.E.O · Listed from itsfree.dev at the maintainer's request; nothing decided.
 - 2026-12-12 · K.L.E.O · Added svgl and itsfree.dev as sources to check.
+- 2026-12-12 · K.L.E.O · Moved those sources to .claude/CLAUDE.md, since this file is deleted on main.
