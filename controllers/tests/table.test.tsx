@@ -84,9 +84,12 @@ describe('table', () => {
     const Users = createView(TableController, view);
     renderApp(<Users path="/users" columns={COLUMNS} />);
 
-    // Reads only the rows: the view gave its columns
+    // Reads the rows and the fields its columns go over
     await expectNames('@Ana,@Beto,@Ciro');
-    assert.deepEqual(aRequests, ['QUERY /api/api/users {"limit":50,"offset":0}']);
+    assert.deepEqual([...aRequests].sort(), [
+      'QUERY /api/api/users {"fields":true,"limit":0}',
+      'QUERY /api/api/users {"limit":50,"offset":0}',
+    ]);
   });
 
   test('a boolean cell says its text, as its filter does', async () => {
@@ -164,11 +167,12 @@ describe('table', () => {
     const aColumns = [{ name: 'name' }, { name: 'role', options: { path: '/roles' } }];
     renderApp(<Users path="/users" columns={aColumns} />);
 
-    // The rows and the roles at the same time, one request each
+    // The rows, the fields and the roles at the same time, one request each
     await expectNames('@Ana,@Beto,@Ciro');
-    await waitFor(() => assert.equal(aRequests.length, 2));
+    await waitFor(() => assert.equal(aRequests.length, 3));
     assert.deepEqual([...aRequests].sort(), [
       'QUERY /api/api/roles {}',
+      'QUERY /api/api/users {"fields":true,"limit":0}',
       'QUERY /api/api/users {"limit":50,"offset":0}',
     ]);
   });
@@ -184,7 +188,7 @@ describe('table', () => {
     const aColumns = [{ name: 'name' }, { name: 'role', options: { path: '/roles' } }];
     renderApp(<Users path="/users" columns={aColumns} />);
     await expectNames('3 loading false');
-    await waitFor(() => assert.equal(aRequests.length, 2));
+    await waitFor(() => assert.equal(aRequests.length, 3));
 
     // The rows and the roles again, though both were read; the rows never leave
     aRequests.length = 0;
@@ -268,17 +272,20 @@ describe('table', () => {
         >
           end
         </button>
-        <output>{`${users.rows().map(oRow => oRow.name)} ${users.hasMore()}`}</output>
+        <output>{`${users.rows().map(oRow => oRow.name)} ${users.hasMore()} ${users.isBusy()}`}</output>
       </>
     ));
     renderApp(<Users path="/users" columns={COLUMNS} />);
-    await expectNames('Ana,Beto true');
+    await expectNames('Ana,Beto true false');
 
     // The end reads the second page, short, so there is no more
     screen.getByText('end').click();
-    await expectNames('Ana,Beto,Ciro false');
+    await expectNames('Ana,Beto,Ciro false false');
     screen.getByText('end').click();
-    assert.deepEqual(aRequests.slice(1), ['QUERY /api/api/users {"limit":2,"offset":2}']);
+    assert.deepEqual(
+      aRequests.filter(sRequest => sRequest.includes('"offset":2')),
+      ['QUERY /api/api/users {"limit":2,"offset":2}'],
+    );
   });
 
   test('isEmpty is off while its rows load and once they came', async () => {
@@ -288,7 +295,7 @@ describe('table', () => {
 
     // Not empty while loading, nor once its users came
     assert.ok(screen.getByText('empty false'));
-    await waitFor(() => assert.equal(aRequests.length, 1));
+    await waitFor(() => assert.equal(aRequests.length, 2));
     assert.ok(screen.getByText('empty false'));
   });
 
@@ -305,7 +312,7 @@ describe('table', () => {
     ));
     renderApp(<Users path="/users" columns={[...COLUMNS, { name: 'id', form: false }]} />);
     // Waits for its rows, so their request does not reach the next test
-    await waitFor(() => assert.equal(aRequests.length, 1));
+    await waitFor(() => assert.equal(aRequests.length, 2));
 
     // Opens the form of Beto with the value of its one field: id is only a column
     screen.getByText('edit').click();
@@ -354,7 +361,7 @@ describe('table', () => {
     ));
     renderApp(<Users path="/users" columns={COLUMNS} />);
     // Waits for its rows, so their request does not reach the next test
-    await waitFor(() => assert.equal(aRequests.length, 1));
+    await waitFor(() => assert.equal(aRequests.length, 2));
 
     // Without a page's access the user may do anything: Ana is updated or removed, a new row only created
     screen.getByText('ana').click();
@@ -374,7 +381,7 @@ describe('table', () => {
     ));
     renderApp(<Users path="/users" columns={COLUMNS} />);
     // Waits for its rows, so their request does not reach the next test
-    await waitFor(() => assert.equal(aRequests.length, 1));
+    await waitFor(() => assert.equal(aRequests.length, 2));
 
     // Another key leaves it closed; Enter opens Beto's
     screen.getByText('escape').click();
@@ -396,25 +403,25 @@ describe('table', () => {
       </>
     ));
     renderApp(<Users path="/users" columns={COLUMNS} />);
-    await waitFor(() => assert.equal(aRequests.length, 1));
+    await waitFor(() => assert.equal(aRequests.length, 2));
 
     // Updates the open row, closes the form and reads the rows again
     screen.getByText('edit').click();
     screen.getByText('save').click();
     await expectNames('false false');
-    await waitFor(() => assert.equal(aRequests.length, 3));
+    await waitFor(() => assert.equal(aRequests.length, 4));
 
     // Creates a new one
     screen.getByText('new').click();
     screen.getByText('save').click();
-    await waitFor(() => assert.equal(aRequests.length, 5));
+    await waitFor(() => assert.equal(aRequests.length, 6));
 
     // Deletes the row of the confirmation
     screen.getByText('delete').click();
     screen.getByText('remove').click();
-    await waitFor(() => assert.equal(aRequests.length, 7));
+    await waitFor(() => assert.equal(aRequests.length, 8));
     assert.deepEqual(
-      aRequests.slice(1).filter(sRequest => !sRequest.startsWith('QUERY')),
+      aRequests.slice(2).filter(sRequest => !sRequest.startsWith('QUERY')),
       [
         'PUT /api/api/users/1 {"name":"Bea"}',
         'POST /api/api/users {"name":"Bea"}',
@@ -432,7 +439,10 @@ describe('table', () => {
     renderApp(<Users path="/users" columns={COLUMNS} />);
     await expectNames('@Ana,@Beto,@Ciro');
 
-    assert.deepEqual(aRequests, ['QUERY /api/admin/users {"limit":50,"offset":0}']);
+    assert.deepEqual([...aRequests].sort(), [
+      'QUERY /api/admin/users {"fields":true,"limit":0}',
+      'QUERY /api/admin/users {"limit":50,"offset":0}',
+    ]);
   });
 
   test('the filters of a column keep what its view gives as the type of its field', async () => {
@@ -476,12 +486,16 @@ describe('table', () => {
     await expectNames('role,banned,age');
     assert.deepEqual(oUsers?.checked('role'), ['1']);
     assert.deepEqual(oUsers?.chips(), [
-      { name: 'role', label: 'i18n.role', text: 'Beto' },
-      { name: 'banned', label: 'i18n.banned', text: 'i18n.nano.table.true, i18n.nano.table.false' },
+      { name: 'role', label: 'i18n.nano.label.role', text: 'Beto' },
+      {
+        name: 'banned',
+        label: 'i18n.nano.label.banned',
+        text: 'i18n.nano.table.true, i18n.nano.table.false',
+      },
       { name: 'age', label: 'i18n.age', text: '18 – …' },
     ]);
-    await waitFor(() => assert.equal(aRequests.length, 6));
-    assert.deepEqual(JSON.parse(aRequests[5].split(' ').slice(2).join(' ')).where, {
+    await waitFor(() => assert.equal(aRequests.length, 7));
+    assert.deepEqual(JSON.parse(aRequests[6].split(' ').slice(2).join(' ')).where, {
       role: { in: [1] },
       age: { gte: 18 },
     });
@@ -513,7 +527,7 @@ describe('table', () => {
     oUsers?.toggleMenu('name');
     oUsers?.sort('name', 'asc');
     await expectNames('false false');
-    await waitFor(() => assert.equal(aRequests.length, 4));
+    await waitFor(() => assert.equal(aRequests.length, 5));
   });
 
   test('actions are the routes under its path the access grants a POST, and run posts the id of the row', async () => {
@@ -582,12 +596,12 @@ describe('table', () => {
       </>
     ));
     renderApp(<Users path="/users" columns={FIELDS} />);
-    await waitFor(() => assert.equal(aRequests.length, 1));
+    await waitFor(() => assert.equal(aRequests.length, 2));
 
     // A sort, the other direction instead, and the same again stops it
     for (const sButton of ['asc', 'desc', 'desc']) screen.getByText(sButton).click();
-    await waitFor(() => assert.equal(aRequests.length, 4));
-    assert.deepEqual(aRequests.slice(1), [
+    await waitFor(() => assert.equal(aRequests.length, 5));
+    assert.deepEqual(aRequests.slice(2), [
       'QUERY /api/api/users {"orderBy":{"name":"asc"},"limit":50,"offset":0}',
       'QUERY /api/api/users {"orderBy":{"name":"desc"},"limit":50,"offset":0}',
       'QUERY /api/api/users {"limit":50,"offset":0}',
@@ -597,8 +611,8 @@ describe('table', () => {
     for (const sButton of ['name', 'role', 'banned', 'age', 'date'])
       screen.getByText(sButton).click();
     await expectNames('undefined name,role,banned,age,createdAt');
-    await waitFor(() => assert.equal(aRequests.length, 9));
-    assert.deepEqual(JSON.parse(aRequests[8].split(' ').slice(2).join(' ')).where, {
+    await waitFor(() => assert.equal(aRequests.length, 10));
+    assert.deepEqual(JSON.parse(aRequests[9].split(' ').slice(2).join(' ')).where, {
       name: { ilike: '%an%' },
       role: { in: ['admin'] },
       banned: false,
@@ -616,7 +630,7 @@ describe('table', () => {
     // All the filters stop at once
     screen.getByText('clear all').click();
     await expectNames('undefined ');
-    await waitFor(() => assert.equal(aRequests.length, 11));
-    assert.equal(aRequests[10], 'QUERY /api/api/users {"limit":50,"offset":0}');
+    await waitFor(() => assert.equal(aRequests.length, 12));
+    assert.equal(aRequests[11], 'QUERY /api/api/users {"limit":50,"offset":0}');
   });
 });

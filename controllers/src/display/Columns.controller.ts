@@ -13,10 +13,10 @@ export default class ColumnsController extends ApiController {
     return Promise.all(this.requests());
   }
 
-  /** Whether its columns have not answered yet when the view gives none, or else the options of a column with a path */
+  /** Whether its model's fields, or the options of a column with a path, have not answered yet */
   public isLoading(): boolean {
-    const { path, columns } = this.props;
-    if (!columns) return !this.api.get(path, FIELDS_QUERY);
+    const { path, columns = [] } = this.props;
+    if (!this.api.get(path, FIELDS_QUERY)) return true;
     return this.paths(columns).some(sPath => !this.api.get(sPath));
   }
 
@@ -40,19 +40,21 @@ export default class ColumnsController extends ApiController {
     return this.get('/menu') === sField;
   }
 
-  /** Its columns, from `columns` or the model's fields with the form type of theirs, an enum a select of its values, also the fields of its form; each label `nano.label.<name>` by default */
+  /** Its columns, also the fields of its form: the model's fields with the form type of theirs, an enum a select of its values, each label `nano.label.<name>`; with `columns`, each of them over the model's field of its name */
   public fields(): FormField[] {
-    const aFields: ModelField[] = this.api.get(this.props.path, FIELDS_QUERY)?.result?.fields ?? [];
-    return (
-      this.props.columns ??
-      aFields.map(({ name, type, options }) => ({
-        name,
-        label: `nano.label.${name}`,
-        ...(options
-          ? { type: 'select', options: { values: options } }
-          : { type: MODEL_TYPES[type] }),
-      }))
-    );
+    const { path, columns } = this.props;
+    const aFields: ModelField[] = this.api.get(path, FIELDS_QUERY)?.result?.fields ?? [];
+    const aModel: FormField[] = aFields.map(({ name, type, options }) => ({
+      name,
+      label: `nano.label.${name}`,
+      ...(options ? { type: 'select', options: { values: options } } : { type: MODEL_TYPES[type] }),
+    }));
+    if (!columns) return aModel;
+    // Each column over the model's field of its name
+    return columns.map((oColumn: FormField) => ({
+      ...aModel.find(({ name }) => name === oColumn.name),
+      ...oColumn,
+    }));
   }
 
   /** The names of the columns it shows: those the user picked, else those not `hidden` */
@@ -97,11 +99,11 @@ export default class ColumnsController extends ApiController {
     return aWith.length > 0 ? { with: Object.fromEntries(aWith) } : {};
   }
 
-  /** The requests its view sends when it mounts: its columns when the view gives none, or else the options of its columns not read yet */
+  /** The requests its view sends when it mounts: its model's fields and the options of its columns not read yet */
   protected requests(): Promise<ApiResponse>[] {
-    const { path, columns } = this.props;
-    if (!columns) return [this.QUERY(path, FIELDS_QUERY)];
-    return this.options(this.paths(columns).filter(sPath => !this.api.get(sPath)));
+    const { path, columns = [] } = this.props;
+    const aPaths = this.paths(columns).filter(sPath => !this.api.get(sPath));
+    return [this.QUERY(path, FIELDS_QUERY), ...this.options(aPaths)];
   }
 
   /** The request of the options of each path */

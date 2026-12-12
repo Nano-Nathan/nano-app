@@ -98,19 +98,19 @@ export default class NotesController extends Controller {
 }
 ```
 
-| Member              | Description                                                                                                           |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `this.props`        | The props of the last render on screen.                                                                               |
-| `this.stores`       | Every store of the app, typed by `nano-app-env.d.ts`.                                                                 |
-| `this.router`       | Next's router.                                                                                                        |
-| `this.pathname`     | Next's `usePathname()` of this render, without the query.                                                             |
-| `this.access`       | What the user of the page's session may do (`Access`); `null` outside a page of `createPage`.                         |
-| `this.formatter`    | The `Formatter` of the tree: `this.formatter.format(value, type, row)`.                                               |
-| `can(path, action)` | Whether the user may do `action` (`create`) on the route of `path` (`/notes`); `true` outside a page of `createPage`. |
-| `text(key)`         | The text of `key` in the current locale, else in its language; `i18n.<key>` without one.                              |
-| `setLocale(locale)` | Switches the locale, `<html lang>` and the cookie `nano-locale` (one year).                                           |
-| `onMount()`         | Runs once when the view mounts, never on the server.                                                                  |
-| `onUnmount()`       | Runs once when the view unmounts.                                                                                     |
+| Member                 | Description                                                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `this.props`           | The props of the last render on screen.                                                                               |
+| `this.stores`          | Every store of the app, typed by `nano-app-env.d.ts`.                                                                 |
+| `this.router`          | Next's router.                                                                                                        |
+| `this.pathname`        | Next's `usePathname()` of this render, without the query.                                                             |
+| `this.access`          | What the user of the page's session may do (`Access`); `null` outside a page of `createPage`.                         |
+| `this.formatter`       | The `Formatter` of the tree: `this.formatter.format(value, type, row)`.                                               |
+| `can(path, action)`    | Whether the user may do `action` (`create`) on the route of `path` (`/notes`); `true` outside a page of `createPage`. |
+| `text(key, fallback?)` | The text of `key` in the current locale, else in its language; without one `fallback`, `i18n.<key>` by default.       |
+| `setLocale(locale)`    | Switches the locale, `<html lang>` and the cookie `nano-locale` (one year).                                           |
+| `onMount()`            | Runs once when the view mounts, never on the server.                                                                  |
+| `onUnmount()`          | Runs once when the view unmounts.                                                                                     |
 
 - Every method is bound once per mount and stays the same function while the view is mounted.
 - Fields are set after the base constructor, so a field can read the context: `oApi = this.stores.backend;`.
