@@ -80,7 +80,7 @@ export default class ColumnsController extends ApiController {
     if (relation) return this.formatter.format(oRow[relation]?.[sLabel], 'text', oRow);
 
     // The label of the item its value points to
-    const oItem = items(options, this.api).find(({ value }) => value === oRow[name]);
+    const oItem = items(oField, this.api, this).find(({ value }) => value === oRow[name]);
     if (oItem) return oItem.label;
 
     // Its value as the formatter writes it

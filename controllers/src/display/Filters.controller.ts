@@ -49,7 +49,7 @@ export default abstract class FiltersController extends ColumnsController {
 
   /** The choices of a field to filter by: yes and no for a switch, else its options */
   public choices(oField: FormField): Choice[] {
-    if (oField.type !== 'switch') return items(oField.options, this.api);
+    if (oField.type !== 'switch') return items(oField, this.api, this);
     return [true, false].map(isValue => ({
       value: isValue,
       label: this.text(`nano.table.${isValue}`),
