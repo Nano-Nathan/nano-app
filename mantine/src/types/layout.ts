@@ -1,4 +1,5 @@
 import type { MantineColorScheme, MantineProviderProps } from '@mantine/core';
+import type { Formatter } from '@nano-app/frontend';
 import type { NotificationsOptions } from './notifications';
 
 /** Options of `createLayout`, grouped by the component they reach */
@@ -13,4 +14,6 @@ export type LayoutOptions = {
   provider?: Omit<MantineProviderProps, 'children' | 'defaultColorScheme' | 'forceColorScheme'>;
   /** Props of Mantine's `Notifications` (`position`, `autoClose`, `limit`…) */
   notifications?: NotificationsOptions;
+  /** The app's subclass of `Formatter`, from a `'use client'` file; the framework's by default */
+  formatter?: typeof Formatter;
 };

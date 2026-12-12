@@ -1,4 +1,5 @@
-import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_MAX_AGE } from '../const';
+import { LOCALE_COOKIE, LOCALE_MAX_AGE } from '../const';
+import { text } from '../utils/texts';
 import type { NanoObject } from '@nano-app/core/types/objects';
 import type { ComponentContext } from '../types/component';
 
@@ -14,6 +15,8 @@ export default class Controller {
   public pathname: ComponentContext['pathname'];
   /** What the user of the page's session may do, as of this render */
   public access: ComponentContext['access'];
+  /** The text of a value by its type, the app's `Formatter` */
+  public readonly formatter: ComponentContext['formatter'];
 
   /** Takes the view's context and binds every method, so a view can pass one alone */
   constructor(oContext: ComponentContext) {
@@ -23,6 +26,7 @@ export default class Controller {
     this.router = oContext.router;
     this.pathname = oContext.pathname;
     this.access = oContext.access;
+    this.formatter = oContext.formatter;
 
     // Binds each method once, the last override of each name first
     const oSelf: NanoObject = this;
@@ -42,10 +46,7 @@ export default class Controller {
 
   /** The text of a key (`nano.login.title`) in the locale at `/locale` of the app store, `en` by default; `i18n.<key>` without one */
   public text(sKey: string): string {
-    // The texts live in the app store, by locale
-    const { app } = this.stores;
-    const sLocale = app.get('/locale') ?? DEFAULT_LOCALE;
-    return app.get(`/i18n/${sLocale}/${sKey}`) ?? `i18n.${sKey}`;
+    return text(this.stores.app, sKey);
   }
 
   /** Switches the locale of the texts, kept in a cookie for the next visits */

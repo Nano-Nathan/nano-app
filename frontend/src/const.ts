@@ -31,3 +31,6 @@ export const TYPES_FILE = 'nano-app-env.d.ts';
 
 /** Base path of the proxy: `/api/<store>/<path>` goes to the backend of the store */
 export const PROXY_PATH = '/api';
+
+/** A day without time (`2026-12-11`), as a `date` column answers it */
+export const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;

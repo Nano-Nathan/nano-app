@@ -10,6 +10,8 @@ export type Field = {
   label?: string;
   /** What the view shows of the value kept (`1234` → `$1.234`) */
   format?(value: any): unknown;
+  /** Method of the app's `Formatter` that writes it in a cell (`money`); its `type` by default */
+  display?: string;
 };
 
 /** A field of a form's config; the keys the field does not use pass as is to its view */

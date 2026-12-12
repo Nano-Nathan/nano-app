@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
+import { Controller, createView } from '@nano-app/frontend';
 import Document from '../src/layout/components/Document';
-import { oRouter } from './provider';
+import { oRouter, TestFormatter } from './provider';
 import type { ReactNode } from 'react';
 
 /** The html of a document inside the router of the app, like the root layout of Next */
@@ -50,4 +51,18 @@ test('the locale the user chose is the language of the html', () => {
   );
 
   assert.match(sHtml, /^<html lang="en" /);
+});
+
+test("the app's formatter writes the values of the views", () => {
+  // A view that writes an age with the formatter of its tree
+  const Age = createView(Controller, oController => (
+    <p>{oController.formatter.format(41, 'years', {})}</p>
+  ));
+  const sHtml = renderDocument(
+    <Document options={{ lang: 'es', formatter: TestFormatter }}>
+      <Age />
+    </Document>,
+  );
+
+  assert.match(sHtml, /<p>41 years<\/p>/);
 });

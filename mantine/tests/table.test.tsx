@@ -42,10 +42,10 @@ const oBackend = createServer((oReq, oRes) => {
   });
 });
 
-// Columns of the table: the name, and the age with its format
+// Columns of the table: the name, and the age in the formatter's years
 const COLUMNS = [
   { name: 'name', label: 'nano.login.email' },
-  { name: 'age', format: (iAge: number) => `${iAge} years` },
+  { name: 'age', display: 'years' },
 ];
 
 before(() => new Promise<void>(fnResolve => oBackend.listen(PORT, fnResolve)));
@@ -66,7 +66,7 @@ async function renderTable(): Promise<void> {
   await waitFor(() => assert.ok(screen.getByText('Beto')));
 }
 
-test('DataTable shows a column per field and a row per item, each cell as its format shows it', async () => {
+test('DataTable shows a column per field and a row per item, each cell as its display writes it', async () => {
   await renderTable();
 
   // The label of the first column, the text of its key without one, and the formatted age

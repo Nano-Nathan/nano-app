@@ -49,7 +49,7 @@ const COLUMNS = [{ name: 'name' }];
 
 /** View of a table: the names of its rows, the name of a field shown by `cell` */
 function view(users: TableController): ReactNode {
-  const oField = { name: 'name', format: (oValue: unknown) => `@${oValue}` };
+  const oField = { name: 'name', display: 'at' };
   return (
     <output>
       {users
@@ -79,7 +79,7 @@ describe('table', () => {
     aRequests.length = 0;
   });
 
-  test('reads the rows of its path when the view mounts, each cell as its format shows it', async () => {
+  test('reads the rows of its path when the view mounts, each cell as its display writes it', async () => {
     // Renders the users with the columns of the view
     const Users = createView(TableController, view);
     renderApp(<Users path="/users" columns={COLUMNS} />);
@@ -94,7 +94,8 @@ describe('table', () => {
     const aRows = [{ banned: true }, { banned: false }];
     const Banned = createView(TableController, users => (
       <output>
-        {!users.isLoading() && aRows.map(oRow => users.cell(oRow, { name: 'banned' })).join(',')}
+        {!users.isLoading() &&
+          aRows.map(oRow => users.cell(oRow, { name: 'banned', type: 'switch' })).join(',')}
       </output>
     ));
     renderApp(<Banned path="/users" columns={COLUMNS} />);

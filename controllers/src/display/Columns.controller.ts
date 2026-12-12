@@ -2,7 +2,7 @@ import ApiController from '../utils/ApiController';
 import { FIELDS_QUERY, MODEL_TYPES } from './const';
 import type { ApiResponse, ModelField } from '@nano-app/core/types/api';
 import type { NanoObject } from '@nano-app/core/types/objects';
-import type { Field, FormField } from '../types/field';
+import type { FormField } from '../types/field';
 
 /** The columns of a backend path: the prop `columns`, or else its model's fields, read when its view mounts */
 export default class ColumnsController extends ApiController {
@@ -53,15 +53,10 @@ export default class ColumnsController extends ApiController {
     );
   }
 
-  /** The text of a row's cell: its field's value as `format` shows it, a boolean as `nano.table.true` or `false` */
-  public cell(oRow: NanoObject, oField: Field): string {
-    // The value as its format shows it
-    const { name, format = (oValue: unknown) => oValue ?? '' } = oField;
-    const oValue = format(oRow[name]);
-
-    // A boolean says its text
-    if (typeof oValue === 'boolean') return this.text(`nano.table.${oValue}`);
-    return String(oValue);
+  /** The text of a row's cell: its field's value through the formatter's method of its `display`, else of its type */
+  public cell(oRow: NanoObject, oField: FormField): string {
+    const { name, display, type = 'text' } = oField;
+    return this.formatter.format(oRow[name], display ?? type, oRow);
   }
 
   /** The requests its view sends when it mounts: its columns when the view gives none, or else the options of its columns not read yet */

@@ -5,6 +5,7 @@ import { enableStaticRendering } from 'mobx-react-lite';
 import { API_STORE_TYPE } from '@nano-app/core/const';
 import NanoError from '@nano-app/core/utils/NanoError';
 import { IS_SERVER, MISSING_PROVIDER } from '../const';
+import Formatter from '../controllers/Formatter';
 import { STORES } from '../defines/client';
 import ApiStore from '../stores/ApiStore';
 import Store from '../stores/Store';
@@ -17,13 +18,18 @@ enableStaticRendering(IS_SERVER);
 /** Stores of the tree, read by the components */
 const StoreContext = createContext<Stores | null>(null);
 
-/** Root of the app's React tree: wraps the root layout and gives the tree its own stores, in the locale the user chose */
+/** Formatter of the tree, read by the components */
+const FormatterContext = createContext<Formatter | null>(null);
+
+/** Root of the app's React tree: wraps the root layout and gives the tree its own stores, in the locale the user chose, and its formatter, the app's subclass of `Formatter` or the framework's */
 export function NanoAppProvider({
   children,
   locale,
+  formatter = Formatter,
 }: {
   children: ReactNode;
   locale?: string;
+  formatter?: typeof Formatter;
 }): ReactNode {
   const [oStores] = useState(() => {
     // Creates each store once per tree, an api store for its backend
@@ -39,7 +45,13 @@ export function NanoAppProvider({
     return oCreated;
   });
 
-  return <StoreContext value={oStores}>{children}</StoreContext>;
+  // One formatter per tree, on its app store
+  const [oFormatter] = useState(() => new formatter(oStores.app));
+  return (
+    <StoreContext value={oStores}>
+      <FormatterContext value={oFormatter}>{children}</FormatterContext>
+    </StoreContext>
+  );
 }
 
 /** Stores of the tree; fails outside the provider */
@@ -49,4 +61,13 @@ export function useStores(): Stores {
   if (!oStores) throw new NanoError(MISSING_PROVIDER);
 
   return oStores;
+}
+
+/** Formatter of the tree; fails outside the provider */
+export function useFormatter(): Formatter {
+  // Reads the provider's formatter
+  const oFormatter = use(FormatterContext);
+  if (!oFormatter) throw new NanoError(MISSING_PROVIDER);
+
+  return oFormatter;
 }

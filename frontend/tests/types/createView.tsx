@@ -44,6 +44,7 @@ class OwnController extends Controller {
       router: {} as never,
       pathname: '/',
       access: null,
+      formatter: {} as never,
     });
   }
 }
