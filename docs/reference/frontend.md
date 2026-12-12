@@ -107,7 +107,7 @@ export default class NotesController extends Controller {
 | `this.access`       | What the user of the page's session may do (`Access`); `null` outside a page of `createPage`.                         |
 | `this.formatter`    | The `Formatter` of the tree: `this.formatter.format(value, type, row)`.                                               |
 | `can(path, action)` | Whether the user may do `action` (`create`) on the route of `path` (`/notes`); `true` outside a page of `createPage`. |
-| `text(key)`         | The text of `key` in the current locale; `i18n.<key>` without one.                                                    |
+| `text(key)`         | The text of `key` in the current locale, else in its language; `i18n.<key>` without one.                              |
 | `setLocale(locale)` | Switches the locale, `<html lang>` and the cookie `nano-locale` (one year).                                           |
 | `onMount()`         | Runs once when the view mounts, never on the server.                                                                  |
 | `onUnmount()`       | Runs once when the view unmounts.                                                                                     |
@@ -168,7 +168,8 @@ export default { 'home.title': 'Inicio', 'nano.login.title': 'Bienvenido' };
 ```
 
 - Loaded into the `app` store at `/i18n/<locale>`, over the framework's `nano.*` texts (`en` and `es`). An app's key replaces the framework's.
-- The locale is `/locale` of the `app` store, `en` by default. `app.store.ts` sets the starting one.
+- The locale is `/locale` of the `app` store: the `locale` of `NanoAppProvider`, `en` without one. `createLayout` of `@nano-app/mantine` gives it the user's cookie, else its `lang`: the one place an app sets its language.
+- A locale with a region (`es-AR`) reads the texts of its own file when it has one, else those of its language (`es`); `Formatter` writes numbers and dates in the whole locale.
 - `/i18n` and `/locale` are the framework's: read them, and switch with `setLocale`.
 
 ### getLocale

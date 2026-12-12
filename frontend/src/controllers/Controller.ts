@@ -44,7 +44,7 @@ export default class Controller {
     }
   }
 
-  /** The text of a key (`nano.login.title`) in the locale at `/locale` of the app store, `en` by default; `i18n.<key>` without one */
+  /** The text of a key (`nano.login.title`) in the locale at `/locale` of the app store (`en` by default), else in its language; `i18n.<key>` without one */
   public text(sKey: string): string {
     return text(this.stores.app, sKey);
   }

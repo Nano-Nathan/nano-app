@@ -28,7 +28,7 @@ export default function Document({
       </head>
       <body style={{ ...GROUND, ...CONTRAST }}>
         <Provider provider={provider} colorScheme={colorScheme} locale={sLocale}>
-          <NanoAppProvider locale={locale} formatter={formatter}>
+          <NanoAppProvider locale={sLocale} formatter={formatter}>
             <Progress />
             <Toasts {...notifications} />
             {children}

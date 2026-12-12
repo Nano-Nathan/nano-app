@@ -378,6 +378,18 @@ describe('createView', () => {
     assert.equal(screen.getByRole('status').textContent, 'Inicio');
   });
 
+  test('a locale with a region reads the texts of its language when it has none of its own', () => {
+    // A tree in the Spanish of Argentina, with texts only in Spanish
+    const Title = createView(Controller, view => <output>{view.text('home.title')}</output>);
+    render(
+      <TestApp locale="es-AR">
+        <Title />
+      </TestApp>,
+    );
+
+    assert.equal(screen.getByRole('status').textContent, 'Inicio');
+  });
+
   test('a view without NanoAppProvider fails with the fix', () => {
     // Renders outside the provider
     assert.throws(() => render(<Counter />), { message: MISSING_PROVIDER });
