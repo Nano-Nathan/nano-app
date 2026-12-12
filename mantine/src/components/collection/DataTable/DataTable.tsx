@@ -39,6 +39,11 @@ export default createView(TableController, table => {
               {`${label}: ${text}`}
             </Pill>
           ))}
+          {table.filters().length > 1 && (
+            <Button variant="subtle" size="compact-sm" onClick={() => table.clearFilters()}>
+              {table.text('nano.table.clearFilters')}
+            </Button>
+          )}
         </Pill.Group>
         <Group gap="xs" wrap="nowrap" ml="auto">
           <Tooltip label={table.text('nano.table.refresh')}>

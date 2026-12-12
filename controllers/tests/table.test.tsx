@@ -543,6 +543,7 @@ describe('table', () => {
           date
         </button>
         <button onClick={() => users.filter('name', undefined)}>clear</button>
+        <button onClick={() => users.clearFilters()}>clear all</button>
         <output>{`${users.sorted('name')} ${users.filters().map(oField => oField.name)}`}</output>
       </>
     ));
@@ -577,5 +578,11 @@ describe('table', () => {
     // Without a value it stops filtering by the field
     screen.getByText('clear').click();
     await expectNames('undefined role,banned,age,createdAt');
+
+    // All the filters stop at once
+    screen.getByText('clear all').click();
+    await expectNames('undefined ');
+    await waitFor(() => assert.equal(aRequests.length, 11));
+    assert.equal(aRequests[10], 'QUERY /api/api/users {"limit":50,"offset":0}');
   });
 });

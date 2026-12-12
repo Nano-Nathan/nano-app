@@ -118,6 +118,32 @@ test('DataTable sorts a column from its header and searches it on Enter, closing
   await waitFor(() => assert.equal(aRequests.length, 4));
 });
 
+test('DataTable clears every filter at once from the bar when two or more filter its rows', async () => {
+  await renderTable();
+
+  // Searches a column, then another one
+  for (const [sHeader, sText] of [
+    ['Email', 'be'],
+    ['i18n.age', '4'],
+  ]) {
+    fireEvent.click(screen.getByText(sHeader));
+    await waitFor(() => assert.ok(screen.getByPlaceholderText('Search')));
+    const oSearch = screen.getByPlaceholderText('Search');
+    fireEvent.change(oSearch, { target: { value: sText } });
+    fireEvent.submit(oSearch);
+    await waitFor(() => assert.equal(screen.queryByPlaceholderText('Search'), null));
+  }
+
+  // Its button stops both and reads the rows without them
+  await waitFor(() => assert.ok(screen.getByText('Clear filters')));
+  fireEvent.click(screen.getByText('Clear filters'));
+  await waitFor(() => assert.equal(screen.queryByText('Email: be'), null));
+  assert.equal(screen.queryByText('Clear filters'), null);
+  await waitFor(() =>
+    assert.equal(aRequests.at(-1), 'QUERY /api/api/users {"limit":50,"offset":0}'),
+  );
+});
+
 test('DataTable opens the form of a row on a click, and an empty one to create', async () => {
   await renderTable();
 

@@ -26,6 +26,12 @@ export default abstract class FiltersController extends ColumnsController {
     return this.restart();
   }
 
+  /** Stops every filter of the rows, then reads them */
+  public clearFilters(): Promise<ApiResponse[]> {
+    this.set('/filters', undefined);
+    return this.restart();
+  }
+
   /** The value a field filters the rows by; none without its filter */
   public filtered(sField: string): unknown {
     return this.get(`/filters/${sField}`);
