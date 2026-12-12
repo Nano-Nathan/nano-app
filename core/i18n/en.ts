@@ -36,6 +36,7 @@ export default {
   'nano.label.id': 'ID',
   'nano.label.name': 'Name',
   'nano.label.email': 'Email',
+  'nano.label.userId': 'User',
   'nano.label.role': 'Role',
   'nano.label.banned': 'Banned',
   'nano.label.title': 'Title',

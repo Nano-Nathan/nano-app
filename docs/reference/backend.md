@@ -22,6 +22,22 @@ pnpm add @nano-app/backend
 
 Types: `Request` (Express), `ApiResponse`, `ApiPromise`, `RouteEntry`, `HandlerParams`, `NanoObject`, `PluginConfig`, `PluginOptions`, `PluginCallbacks`, `ModelField`, `FieldType`, `ModelAction`, `ModelContext`, `ModelValidations`.
 
+### @nano-app/backend/drizzle
+
+`authUser`: the users of Better Auth (`id`, `name`) as the view `auth_user` of the app, read only, to relate a table to its user. Export it from the schema, so `drizzle-kit` creates it, and relate to it:
+
+```ts
+import { authUser } from '@nano-app/backend/drizzle';
+
+export { authUser };
+
+export const relations = defineRelations({ payment, authUser }, r => ({
+  payment: { user: r.one.authUser({ from: r.payment.userId, to: r.authUser.id }) },
+}));
+```
+
+- A table of the app cannot live in a `nano_*` schema; a view can read it.
+
 ## createNanoApp
 
 ```ts

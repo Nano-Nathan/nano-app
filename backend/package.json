@@ -9,6 +9,10 @@
     ".": {
       "types": "./build/index.d.ts",
       "import": "./build/index.js"
+    },
+    "./drizzle": {
+      "types": "./build/drizzle.d.ts",
+      "import": "./build/drizzle.js"
     }
   },
   "files": [
@@ -57,8 +61,8 @@
   },
   "peerDependencies": {
     "better-auth": "^1.7.30",
-    "drizzle-kit": "^1.0.0-rc.5",
-    "drizzle-orm": "^1.0.0-rc.5",
+    "drizzle-kit": "^1.0.0-rc.6",
+    "drizzle-orm": "^1.0.0-rc.6",
     "kysely": "^0.29.9",
     "pg": "^8.23.1"
   },
@@ -87,8 +91,8 @@
     "@types/node": "^26.6.11",
     "@types/pg": "^8.20.0",
     "better-auth": "^1.7.30",
-    "drizzle-kit": "^1.0.0-rc.5",
-    "drizzle-orm": "^1.0.0-rc.5",
+    "drizzle-kit": "1.0.0-rc.6",
+    "drizzle-orm": "1.0.0-rc.6",
     "kysely": "^0.29.9",
     "pg": "^8.23.1",
     "tsdown": "^0.23.9",
