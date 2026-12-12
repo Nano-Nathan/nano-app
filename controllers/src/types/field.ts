@@ -29,6 +29,8 @@ export type FormField = NanoObject &
     options?: FieldOptions;
     /** `false` keeps it only as a column of a table, out of its form */
     form?: boolean;
+    /** `true` leaves it out of its table until the user shows it */
+    hidden?: boolean;
   };
 
 /** Items of a select: a path of the api store of its controller or fixed values, and the keys of each item it shows */

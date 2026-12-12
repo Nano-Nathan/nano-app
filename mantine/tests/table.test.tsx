@@ -89,7 +89,7 @@ test('DataTable without columns shows those of the table, and a row that invites
   assert.ok(screen.getByText('i18n.nano.label.age'));
 });
 
-test('DataTable sorts a column from its header and searches it on Enter, closing its menu, and a chip removes the filter', async () => {
+test('DataTable sorts a column from its header, telling it to assistive tech, and searches it on Enter, closing its menu, and a chip removes the filter', async () => {
   await renderTable();
 
   // Its header opens the sort and the search of the column
@@ -98,6 +98,7 @@ test('DataTable sorts a column from its header and searches it on Enter, closing
   fireEvent.click(screen.getByText('Sort Z → A'));
   await waitFor(() => assert.equal(aRequests.length, 2));
   await waitFor(() => assert.equal(screen.queryByText('Sort Z → A'), null));
+  assert.equal(screen.getAllByRole('columnheader')[0].getAttribute('aria-sort'), 'descending');
 
   // Enter in the search reads the rows that have its text
   fireEvent.click(screen.getByText('Email'));
@@ -116,6 +117,28 @@ test('DataTable sorts a column from its header and searches it on Enter, closing
   fireEvent.click(screen.getByText('Email: be').parentElement!.querySelector('button')!);
   await waitFor(() => assert.equal(screen.queryByText('Email: be'), null));
   await waitFor(() => assert.equal(aRequests.length, 4));
+});
+
+test('DataTable leaves out a hidden column until its check in the bar shows it, a number at the right', async () => {
+  render(
+    <TestApp>
+      <DataTable
+        path="/users"
+        columns={[COLUMNS[0], { ...COLUMNS[1], type: 'number', hidden: true }]}
+      />
+    </TestApp>,
+  );
+  await waitFor(() => assert.ok(screen.getByText('Beto')));
+
+  // The age is out of the table, but has its check in the bar
+  assert.equal(screen.queryByText('i18n.age'), null);
+  fireEvent.click(screen.getByLabelText('Columns'));
+  await waitFor(() => assert.ok(screen.getByLabelText('i18n.age')));
+
+  // Its check shows the column, its cells at the right
+  fireEvent.click(screen.getByLabelText('i18n.age'));
+  await waitFor(() => assert.ok(screen.getByText('41 years')));
+  assert.equal(screen.getByText('41 years').style.textAlign, 'right');
 });
 
 test('DataTable clears every filter at once from the bar when two or more filter its rows', async () => {

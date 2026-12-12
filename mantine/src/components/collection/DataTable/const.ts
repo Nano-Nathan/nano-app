@@ -13,3 +13,11 @@ export function columnWidth(sType: string = 'text'): string {
   const sName = (sToken in TOKENS ? sToken : 'column-text') as keyof typeof TOKENS;
   return token(sName);
 }
+
+/** The value of `aria-sort` of each direction of a column's sort */
+export const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
+
+/** The side a column aligns its texts to: a number's at the right, so its digits line up */
+export function align(oField: FormField): 'right' | undefined {
+  return oField.type === 'number' ? 'right' : undefined;
+}

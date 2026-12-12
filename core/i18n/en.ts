@@ -45,6 +45,7 @@ export default {
   'nano.table.empty': 'No data to show.',
   'nano.table.create': 'Create',
   'nano.table.refresh': 'Refresh',
+  'nano.table.columns': 'Columns',
   'nano.table.actions': 'Actions',
   'nano.action.ban': 'Ban',
   'nano.action.ban.confirm':

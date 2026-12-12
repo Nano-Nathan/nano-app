@@ -53,6 +53,23 @@ export default class ColumnsController extends ApiController {
     );
   }
 
+  /** The names of the columns it shows: those the user picked, else those not `hidden` */
+  public shown(): string[] {
+    const aDefault = this.fields().filter(({ hidden }) => !hidden);
+    return this.get('/shown') ?? aDefault.map(({ name }) => name);
+  }
+
+  /** Shows only the columns of some names */
+  public show(aNames: string[]): void {
+    this.set('/shown', aNames);
+  }
+
+  /** The columns it shows, in their order */
+  public visible(): FormField[] {
+    const aNames = this.shown();
+    return this.fields().filter(({ name }) => aNames.includes(name));
+  }
+
   /** The text of a row's cell: its field's value through the formatter's method of its `display`, else of its type */
   public cell(oRow: NanoObject, oField: FormField): string {
     const { name, display, type = 'text' } = oField;

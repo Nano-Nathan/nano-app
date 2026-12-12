@@ -1,4 +1,4 @@
-import { DAY_PATTERN } from '../const';
+import { DAY_PATTERN, EMPTY_TEXT } from '../const';
 import { locale, text } from '../utils/texts';
 import type { NanoObject } from '@nano-app/core/types/objects';
 import type Store from '../stores/Store';
@@ -12,10 +12,10 @@ export default class Formatter {
     this.oApp = oApp;
   }
 
-  /** The text of a value: the method named `type`, else the value as text; none without a value */
+  /** The text of a value: the method named `type`, else the value as text; `-` without a value */
   public format(oValue: unknown, sType: string, oRow: NanoObject): string {
-    // No value, no text
-    if (oValue === null || oValue === undefined) return '';
+    // No value, its mark
+    if ((oValue ?? '') === '') return EMPTY_TEXT;
 
     // The method of its type, or the value as text
     const oSelf: NanoObject = this;

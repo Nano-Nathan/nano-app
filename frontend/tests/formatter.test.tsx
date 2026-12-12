@@ -59,15 +59,16 @@ describe('Formatter', () => {
     assert.equal(sText, '11 dic 2026|10 dic 2026|1.234.567,5|Sí|No');
   });
 
-  test('writes a value as text when its type has no method, and nothing without a value', () => {
-    // A type without method, the format method itself, no value
+  test('writes a value as text when its type has no method, and a dash without a value', () => {
+    // A type without method, the format method itself, no value, an empty text
     const sText = formatted([
       ['Ana', 'text'],
       [42, 'format'],
       [null, 'number'],
       [undefined, 'date'],
+      ['', 'text'],
     ]);
-    assert.equal(sText, 'Ana|42||');
+    assert.equal(sText, 'Ana|42|-|-|-');
   });
 
   test("writes an amount in the currency of its row, else in the app's, its cents only when it has some", () => {

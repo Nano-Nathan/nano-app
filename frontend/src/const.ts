@@ -20,6 +20,9 @@ export const IS_SERVER = typeof window === 'undefined';
 export const MISSING_PROVIDER =
   'A component has no stores. Wrap the root layout with NanoAppProvider.';
 
+/** Text of a value that is missing or empty, in a cell or wherever the `Formatter` writes it */
+export const EMPTY_TEXT = '-';
+
 /** Global that `compiler.defineServer` replaces with each api store and its URL's env var. Read as `NANO_APP_BACKENDS`, literal */
 export const BACKENDS_DEFINE = 'NANO_APP_BACKENDS';
 

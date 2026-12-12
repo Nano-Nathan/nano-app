@@ -117,7 +117,7 @@ export default class NotesController extends Controller {
 
 ## Formatter
 
-Writes a value as text by its type, in the current locale. Its only public method is `format(value, type, row)`: it calls the protected method named `type` with the value and its row, or gives `String(value)` when there is none; `null` and `undefined` give `''`.
+Writes a value as text by its type, in the current locale. Its only public method is `format(value, type, row)`: it calls the protected method named `type` with the value and its row, or gives `String(value)` when there is none; `null`, `undefined` and `''` give `-`, the standard mark of a missing value.
 
 | Method              | Writes                                                                                                                                                             |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
