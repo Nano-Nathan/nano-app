@@ -83,3 +83,17 @@ test("without the user's choice the layout's lang is the locale of the texts and
   assert.match(sHtml, /^<html lang="es-AR" /);
   assert.match(sHtml, new RegExp(`<p>${ES['nano.table.true']} 1\\.234,5</p>`));
 });
+
+test("the layout's currency is the one of an amount whose row has none", () => {
+  // An amount without currency, in an app in pesos
+  const Amount = createView(Controller, oController => (
+    <p>{oController.formatter.format(1234.5, 'money', {})}</p>
+  ));
+  const sHtml = renderDocument(
+    <Document options={{ lang: 'es-AR', currency: 'ARS' }}>
+      <Amount />
+    </Document>,
+  );
+
+  assert.match(sHtml, /<p>\$ 1\.234,50<\/p>/);
+});

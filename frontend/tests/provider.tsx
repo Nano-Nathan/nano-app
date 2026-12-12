@@ -23,15 +23,17 @@ const oRouter: AppRouterInstance = {
 export default function TestApp({
   children,
   locale,
+  currency,
   formatter,
 }: {
   children: ReactNode;
   locale?: string;
+  currency?: string;
   formatter?: typeof Formatter;
 }): ReactNode {
   return (
     <AppRouterContext.Provider value={oRouter}>
-      <NanoAppProvider locale={locale} formatter={formatter}>
+      <NanoAppProvider locale={locale} currency={currency} formatter={formatter}>
         {children}
       </NanoAppProvider>
     </AppRouterContext.Provider>

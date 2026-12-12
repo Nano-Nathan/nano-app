@@ -21,6 +21,7 @@ export default createLayout({ lang: 'es', provider: { theme } });
 | Option          | Description                                                                                                                                            |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `lang`          | The locale of the app (`es`, `es-AR`) until the user picks one with `setLocale`: the html's language, the texts, the dates and the `Formatter`.        |
+| `currency`      | ISO 4217 code of the app's money (`ARS`): `money` of the `Formatter` writes in it an amount whose row has no `currency`.                               |
 | `className`     | Classes of the html: the `variable` of each `next/font`, so the fonts load with the page; the theme reads them (`fontFamily: 'var(--font-text)'`).     |
 | `colorScheme`   | `light`, `dark` or `auto` (default), until the user picks one.                                                                                         |
 | `provider`      | Props of `MantineProvider` (`theme`…).                                                                                                                 |

@@ -6,6 +6,8 @@ import type { NotificationsOptions } from './notifications';
 export type LayoutOptions = {
   /** Language of the html (`es`) */
   lang: string;
+  /** ISO 4217 code of the app's money (`ARS`): the currency of an amount whose row has none */
+  currency?: string;
   /** Classes of the html: those of `next/font` with `variable`, so the fonts load with the page and the theme reads them (`var(--font-text)`) */
   className?: string;
   /** Color scheme until the user picks one: `light`, `dark` or `auto` (the system's, by default) */

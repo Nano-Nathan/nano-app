@@ -70,6 +70,25 @@ describe('Formatter', () => {
     assert.equal(sText, 'Ana|42||');
   });
 
+  test("writes an amount in the currency of its row, else in the app's", () => {
+    // Amounts of a row in dollars and of one without currency, in an app in pesos
+    const Amounts = createView(Controller, oController => (
+      <output>
+        {[{ currency: 'USD' }, {}]
+          .map(oRow => oController.formatter.format(1234.5, 'money', oRow))
+          .join('|')}
+      </output>
+    ));
+    render(
+      <TestApp locale="es-AR" currency="ARS">
+        <Amounts />
+      </TestApp>,
+    );
+
+    // The non-breaking space of the locale between the symbol and the amount
+    assert.equal(screen.getByRole('status').textContent, 'US$\u00a01.234,50|$\u00a01.234,50');
+  });
+
   test("the app's subclass adds a type and overrides one, reaching the framework's with super", () => {
     // Its own money, its date over the framework's, the number of the framework
     const sText = formatted(
