@@ -29,6 +29,8 @@ export type FormField = NanoObject &
     options?: FieldOptions;
     /** `false` keeps it only as a column of a table, out of its form */
     form?: boolean;
+    /** Relation of its table that brings the item of its value (`user` for `userId`): its table reads the item's `options.label` with each row */
+    relation?: string;
     /** `true` leaves it out of its table until the user shows it */
     hidden?: boolean;
   };

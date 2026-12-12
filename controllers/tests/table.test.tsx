@@ -104,6 +104,40 @@ describe('table', () => {
     await expectNames('i18n.nano.table.true,i18n.nano.table.false');
   });
 
+  test('a cell of a field with options says the label of the item its id points to', async () => {
+    // Renders the owner of three rows by the users of a path, once its options came
+    const oField = { name: 'ownerId', type: 'select', options: { path: '/people' } };
+    const aRows = [{ ownerId: 1 }, { ownerId: 9 }, { ownerId: null }];
+    const Owners = createView(TableController, users => (
+      <output>{!users.isLoading() && aRows.map(oRow => users.cell(oRow, oField)).join(',')}</output>
+    ));
+    renderApp(<Owners path="/users" columns={[oField]} />);
+
+    // The name of its item, the id without one, and the mark of no value
+    await expectNames('Beto,9,-');
+  });
+
+  test('a column with a relation reads its item with each row and says its label', async () => {
+    // Renders the owner of a row that brings it, and of one without it
+    const oField = { name: 'ownerId', relation: 'owner', options: { path: '/people' } };
+    const aRows = [
+      { ownerId: 1, owner: { name: 'Beto' } },
+      { ownerId: 2, owner: null },
+    ];
+    const Owners = createView(TableController, users => (
+      <output>{!users.isLoading() && aRows.map(oRow => users.cell(oRow, oField)).join(',')}</output>
+    ));
+    renderApp(<Owners path="/users" columns={[oField]} />);
+
+    // The label it brought, the mark of none, and the rows read with the name of each owner
+    await expectNames('Beto,-');
+    assert.ok(
+      aRequests.includes(
+        'QUERY /api/api/users {"with":{"owner":{"columns":{"name":true}}},"limit":50,"offset":0}',
+      ),
+    );
+  });
+
   test('without columns it reads the fields of the table once, beside the rows, with their form type and an enum as a select', async () => {
     // Renders the names of its fields
     const Users = createView(TableController, users => (

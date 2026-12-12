@@ -45,6 +45,8 @@ export type QueryParams = {
   where?: NanoObject;
   /** Columns to answer: `{ id: true, title: true }` */
   columns?: NanoObject<boolean>;
+  /** Drizzle's related rows to answer with each one: `{ user: { columns: { name: true } } }` */
+  with?: NanoObject;
   orderBy?: NanoObject<Direction>;
   limit?: number;
   offset?: number;

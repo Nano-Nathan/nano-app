@@ -1,6 +1,8 @@
 import ApiController from '../utils/ApiController';
+import items from '../utils/items';
+import { OPTION_LABEL } from '../const';
 import { FIELDS_QUERY, MODEL_TYPES } from './const';
-import type { ApiResponse, ModelField } from '@nano-app/core/types/api';
+import type { ApiResponse, ModelField, QueryParams } from '@nano-app/core/types/api';
 import type { NanoObject } from '@nano-app/core/types/objects';
 import type { FormField } from '../types/field';
 
@@ -70,10 +72,29 @@ export default class ColumnsController extends ApiController {
     return this.fields().filter(({ name }) => aNames.includes(name));
   }
 
-  /** The text of a row's cell: its field's value through the formatter's method of its `display`, else of its type */
+  /** The text of a row's cell: the label of its related item read with the row, or of its item among the options (a user by its id), else its value through the formatter's method of its `display` or its type */
   public cell(oRow: NanoObject, oField: FormField): string {
-    const { name, display, type = 'text' } = oField;
+    const { name, display, type = 'text', options, relation } = oField;
+    // The label of the related item its row brings
+    const sLabel = options?.label ?? OPTION_LABEL;
+    if (relation) return this.formatter.format(oRow[relation]?.[sLabel], 'text', oRow);
+
+    // The label of the item its value points to
+    const oItem = items(options, this.api).find(({ value }) => value === oRow[name]);
+    if (oItem) return oItem.label;
+
+    // Its value as the formatter writes it
     return this.formatter.format(oRow[name], display ?? type, oRow);
+  }
+
+  /** Drizzle's `with` of the related items its columns show, the label of each; none without a relation */
+  protected relations(): Pick<QueryParams, 'with'> {
+    const aWith = this.fields().flatMap(({ relation, options }) => {
+      if (!relation) return [];
+      const oColumns = { [options?.label ?? OPTION_LABEL]: true };
+      return [[relation, { columns: oColumns }]];
+    });
+    return aWith.length > 0 ? { with: Object.fromEntries(aWith) } : {};
   }
 
   /** The requests its view sends when it mounts: its columns when the view gives none, or else the options of its columns not read yet */
