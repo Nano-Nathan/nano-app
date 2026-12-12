@@ -19,7 +19,7 @@ export const TOKENS = {
   'dialog-room': 'var(--mantine-spacing-xl)',
   /** Room below the content of a dialog, more as its last field has no label under it */
   'dialog-room-below': 'calc(var(--mantine-spacing-xl) * 1.5)',
-  /** Least width of a table's column of each type of field: its rows never move it; a text that does not fit ends in an ellipsis */
+  /** Least width of a table's column of each type of field; a longer content widens it */
   'column-text': '12rem',
   'column-email': '16rem',
   'column-number': '7rem',

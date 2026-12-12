@@ -43,10 +43,15 @@ export default class Formatter {
     return new Intl.NumberFormat(this.locale).format(iValue);
   }
 
-  /** An amount in the currency of its row (`currency`), else in the app's */
+  /** An amount in the currency of its row (`currency`), else in the app's; its cents only when it has some */
   protected money(iValue: number, oRow: NanoObject): string {
     const currency = oRow.currency ?? this.oApp.get('/currency');
-    return new Intl.NumberFormat(this.locale, { style: 'currency', currency }).format(iValue);
+    const oOptions = {
+      style: 'currency',
+      currency,
+      trailingZeroDisplay: 'stripIfInteger',
+    } as const;
+    return new Intl.NumberFormat(this.locale, oOptions).format(iValue);
   }
 
   /** A boolean as its text, `nano.table.true` or `nano.table.false` */

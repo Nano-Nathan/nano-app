@@ -70,12 +70,18 @@ describe('Formatter', () => {
     assert.equal(sText, 'Ana|42||');
   });
 
-  test("writes an amount in the currency of its row, else in the app's", () => {
-    // Amounts of a row in dollars and of one without currency, in an app in pesos
+  test("writes an amount in the currency of its row, else in the app's, its cents only when it has some", () => {
+    // Amounts of a row in dollars and of rows without currency, in an app in pesos
     const Amounts = createView(Controller, oController => (
       <output>
-        {[{ currency: 'USD' }, {}]
-          .map(oRow => oController.formatter.format(1234.5, 'money', oRow))
+        {(
+          [
+            [1234.5, { currency: 'USD' }],
+            [1234.5, {}],
+            [1234, {}],
+          ] satisfies [number, NanoObject][]
+        )
+          .map(([iValue, oRow]) => oController.formatter.format(iValue, 'money', oRow))
           .join('|')}
       </output>
     ));
@@ -86,7 +92,10 @@ describe('Formatter', () => {
     );
 
     // The non-breaking space of the locale between the symbol and the amount
-    assert.equal(screen.getByRole('status').textContent, 'US$\u00a01.234,50|$\u00a01.234,50');
+    assert.equal(
+      screen.getByRole('status').textContent,
+      'US$\u00a01.234,50|$\u00a01.234,50|$\u00a01.234',
+    );
   });
 
   test("the app's subclass adds a type and overrides one, reaching the framework's with super", () => {
