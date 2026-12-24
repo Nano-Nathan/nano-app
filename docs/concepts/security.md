@@ -16,7 +16,7 @@ What nano-app protects by default, and what is left to the app.
 - **What a body may bring.** `crud` writes any column a body sends until the app sets `validations`.
 - **How much a list answers.** A `QUERY` of `crud` takes any `limit` (100 without one) unless a `read` validation caps it.
 - **Who may sign up.** With `emailAndPassword`, anyone can sign up. Close it with `disableSignUp: true`.
-- **Who may do what.** Roles and permissions come from Better Auth's admin plugin. Without Better Auth, `permissions` are not checked.
+- **Who may do what.** Roles and permissions come from Better Auth's admin plugin. Without that plugin, `permissions` are not checked: with Better Auth on, any session passes and the startup warns.
 - **Rate limits.** `rateLimit` is off by default. Better Auth limits sign-in attempts in production on its own.
 
 ## Client IP

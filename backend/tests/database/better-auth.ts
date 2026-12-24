@@ -53,6 +53,48 @@ describe('without Better Auth', () => {
   });
 });
 
+describe(
+  'without the admin plugin',
+  { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' },
+  () => {
+    test('a route with permissions needs only a session, and the startup warns', async () => {
+      // Boots the same plugins with Better Auth and no admin plugin
+      const oApp = await boot({ ...CONFIG, authModule: resolve(`${FIXTURES}/no-admin.ts`) }, ENV);
+
+      try {
+        // Checks the warning, only for the routes that ask for permissions
+        assert.match(oApp.output(), /Permissions of "\/permissions\/notes" are not checked/);
+        assert.doesNotMatch(oApp.output(), /Permissions of "\/permissions\/open"/);
+
+        // Without a session it answers 401
+        const oDenied = await request(oApp.url, '/permissions/notes');
+        assert.equal(oDenied.status, 401);
+
+        // Signs up a user and keeps the session cookie
+        const oSignUp = await request(oApp.url, '/auth/sign-up/email', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', origin: oApp.url },
+          body: JSON.stringify({
+            name: 'User',
+            email: `no-admin-${Date.now()}@nano-app.test`,
+            password: 'a-long-password',
+          }),
+        });
+        const oInit = { headers: { cookie: oSignUp.headers.get('set-cookie')!.split(';')[0] } };
+
+        // With it the route answers, and the session has its access
+        const oAllowed = await request(oApp.url, '/permissions/notes', oInit);
+        assert.equal(oAllowed.status, 200, oApp.output());
+        const { status, body } = await request(oApp.url, '/auth/get-session', oInit);
+        assert.equal(status, 200, oApp.output());
+        assert.equal(body.result.access['/permissions/notes'].read, true);
+      } finally {
+        oApp.child.kill('SIGKILL');
+      }
+    });
+  },
+);
+
 describe('Better Auth', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' }, () => {
   let oApp: Booted;
   let sCookie: string;
