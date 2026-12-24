@@ -7,7 +7,7 @@ In this step you add a `note` table and a REST API for it.
 Install Drizzle and the PostgreSQL driver in the backend:
 
 ```bash
-pnpm --filter backend add drizzle-orm pg drizzle-kit
+pnpm --filter backend add drizzle-orm@rc pg drizzle-kit@rc
 ```
 
 Add the URL of your database to `.env`:

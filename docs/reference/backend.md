@@ -134,7 +134,7 @@ The framework's message keys are `nano.error.*` (`notFound`, `internal`, `notAut
 
 ## database
 
-Turns on Drizzle on `DATABASE_URL`. Install `drizzle-orm` and `pg`, and `drizzle-kit` for `push`.
+Turns on Drizzle on `DATABASE_URL`. Install `drizzle-orm@rc` and `pg`, and `drizzle-kit@rc` for `push`: nano-app needs Drizzle 1.0, still a release candidate.
 
 ```ts
 createNanoApp({ database: { relations: defineRelations(schema), push: true } });
