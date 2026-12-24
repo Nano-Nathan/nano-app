@@ -58,7 +58,7 @@
   "peerDependencies": {
     "better-auth": "^1.7.31",
     "drizzle-kit": "^1.0.0-rc.5",
-    "drizzle-orm": "^1.0.0-rc.5",
+    "drizzle-orm": "^1.0.0-rc.6",
     "kysely": "^0.29.10",
     "pg": "^8.23.1"
   },
@@ -88,7 +88,7 @@
     "@types/pg": "^8.20.0",
     "better-auth": "^1.7.31",
     "drizzle-kit": "^1.0.0-rc.5",
-    "drizzle-orm": "^1.0.0-rc.5",
+    "drizzle-orm": "^1.0.0-rc.6",
     "kysely": "^0.29.10",
     "pg": "^8.23.1",
     "tsdown": "^0.23.11",
