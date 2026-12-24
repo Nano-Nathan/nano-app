@@ -9,6 +9,8 @@ An app on [nano-app](https://github.com/Nano-Nathan/nano-app): a backend and a f
 
 ## Commands
 
+The backend runs on [Bun](https://bun.sh) 1.5.0 and newer; pnpm and the frontend, on Node.js.
+
 ```bash
 pnpm install           # also writes pnpm-lock.yaml, which the images need
 cp .env.example .env   # API_API_URL: the URL of the backend

@@ -8,6 +8,7 @@ pnpm create @nano-app my-app
 
 - The name is the folder of the app and the `name` of its root `package.json`: lowercase, digits, `.`, `_` and `-`.
 - A folder that already exists stops the command.
+- The backend of the app runs on [Bun](https://bun.sh) 1.5.0 and newer; pnpm and the frontend, on Node.js.
 - Dependencies take the latest versions of their ranges at `pnpm install`.
 
 ## The app
