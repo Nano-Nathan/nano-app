@@ -1,4 +1,4 @@
-import { NanoError } from '@nano-app/core';
+import { Logger, NanoError } from '@nano-app/core';
 import type { Request } from 'express';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { Auth as BetterAuthInstance } from 'better-auth';
@@ -45,6 +45,11 @@ export default abstract class Access {
     oPermissions: NanoObject<NanoObject<string[]> | undefined>,
   ): void {
     this.oRules[sPath] = { ...this.oRules[sPath], ...oPermissions };
+
+    // Warns when Better Auth is on without the plugin that checks them
+    const hasPermissions = Object.values(oPermissions).some(Boolean);
+    if (hasPermissions && this.oAuth && !this.checker())
+      Logger.warn(`Permissions of "${sPath}" are not checked: add Better Auth's admin plugin`);
   }
 
   /** What a role may do on every route: `true` on each action it is granted; worked out once per role */
@@ -82,17 +87,23 @@ export default abstract class Access {
     return oAccess;
   }
 
-  /** Whether the user of a session has the permissions; always without Better Auth or permissions */
+  /** What checks the permissions: only Better Auth's admin plugin has it, unknown to the type of the instance */
+  private static checker(): NanoObject['userHasPermission'] {
+    const oApi: NanoObject | undefined = this.oAuth?.api;
+    return oApi?.userHasPermission;
+  }
+
+  /** Whether the user of a session has the permissions; always without the admin plugin or permissions */
   private static async isGranted(
     oSession?: NanoObject,
     oPermissions?: NanoObject<string[]>,
   ): Promise<boolean> {
-    // Nothing to check without Better Auth or permissions
-    if (!this.oAuth || !oPermissions) return true;
+    // Nothing to check without the admin plugin or permissions
+    const fnCheck = this.checker();
+    if (!fnCheck || !oPermissions) return true;
 
-    // Asks its admin plugin, unknown to the type of the instance, about the role of the user
-    const oApi: NanoObject = this.oAuth.api;
-    const { success } = await oApi.userHasPermission({
+    // Asks it about the role of the user
+    const { success } = await fnCheck({
       body: { userId: oSession?.user.id, role: oSession?.user.role, permissions: oPermissions },
     });
     return success;

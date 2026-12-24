@@ -176,6 +176,7 @@ A route asks for permissions of Better Auth's [admin plugin](https://www.better-
 - `permissions` of the route apply to every method that is a plain function. `{ handler, permissions }` replaces them for one method.
 - Without any, a session is enough.
 - A public route checks none. Without Better Auth nothing checks them.
+- With Better Auth but without its admin plugin, a session is enough, and the startup warns of each route that asks for them.
 
 ### Access
 
