@@ -55,7 +55,7 @@
     "react": ">=19.0.0"
   },
   "dependencies": {
-    "glob": "^14.0.6",
+    "glob": "^15.0.9",
     "jiti": "^2.7.0",
     "mobx": "^7.1.8",
     "mobx-react-lite": "^5.1.4",
