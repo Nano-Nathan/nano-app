@@ -93,6 +93,12 @@ jobs:
           docker build -f backend/Dockerfile -t demo-back .
           docker build -f frontend/Dockerfile -t demo-front .
 
+      # The image of the backend starts and answers its probe
+      - if: steps.changes.outputs.run == 'true'
+        run: |
+          docker run -d --name demo-back -p 3000:3000 demo-back
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://localhost:3000/health || { docker logs demo-back; exit 1; }
+
   release:
     if: github.event_name == 'push'
     needs: test-create
