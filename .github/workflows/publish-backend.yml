@@ -78,6 +78,10 @@ jobs:
       - if: steps.changes.outputs.run == 'true'
         run: pnpm format:check
 
+      # The build does not fail on a type error
+      - if: steps.changes.outputs.run == 'true'
+        run: pnpm --filter @nano-app/backend typecheck
+
       - name: Create Neon branch
         id: neon
         if: steps.changes.outputs.run == 'true' && env.NEON_API_KEY != ''
@@ -89,7 +93,9 @@ jobs:
 
       # Direct URL, not the pooled one: the suite pushes its schemas with drizzle-kit
       - if: steps.changes.outputs.run == 'true'
-        run: pnpm --filter @nano-app/backend test
+        run: |
+          pnpm --filter @nano-app/backend test
+          pnpm --filter @nano-app/backend test:node
         env:
           DATABASE_URL: ${{ steps.neon.outputs.db_url }}
 

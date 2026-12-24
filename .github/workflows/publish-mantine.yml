@@ -71,8 +71,14 @@ jobs:
       - if: steps.changes.outputs.run == 'true'
         run: pnpm format:check
 
+      # The build does not fail on a type error
       - if: steps.changes.outputs.run == 'true'
-        run: pnpm --filter @nano-app/mantine test
+        run: pnpm --filter @nano-app/mantine typecheck
+
+      - if: steps.changes.outputs.run == 'true'
+        run: |
+          pnpm --filter @nano-app/mantine test
+          pnpm --filter @nano-app/mantine test:node
 
       - if: steps.changes.outputs.run == 'true'
         run: pnpm --filter @nano-app/mantine build

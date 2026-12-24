@@ -14,8 +14,10 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsdown",
-    "test": "tsx --env-file-if-exists=../.env --test --test-concurrency=1 tests/*.test.ts",
+    "build": "bun --bun tsdown",
+    "test": "bun --env-file=../.env test --isolate --timeout=30000 ./tests/*.test.ts",
+    "test:node": "tsx --env-file-if-exists=../.env --test --test-concurrency=1 tests/*.test.ts",
+    "typecheck": "tsc --noEmit --incremental false",
     "prepublishOnly": "pnpm run build"
   },
   "keywords": [
