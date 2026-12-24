@@ -52,3 +52,4 @@ export default createRoute({
 
 - A `public` route checks no permissions.
 - Without Better Auth nothing checks them: the route answers anyway.
+- With Better Auth but without the admin plugin, any session passes: the startup warns of each route that asks for them.
