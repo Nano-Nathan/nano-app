@@ -9,6 +9,7 @@ packages:
   - "frontend/tests/app"
   - "site"
 allowBuilds:
+  bun: true
   # Prisma comes only as a peer of Better Auth: its scripts never run
   '@prisma/engines': false
   esbuild: true

@@ -74,8 +74,14 @@ jobs:
       - if: steps.changes.outputs.run == 'true'
         run: pnpm format:check
 
+      # The build does not fail on a type error
       - if: steps.changes.outputs.run == 'true'
-        run: pnpm --filter @nano-app/create test
+        run: pnpm --filter @nano-app/create typecheck
+
+      - if: steps.changes.outputs.run == 'true'
+        run: |
+          pnpm --filter @nano-app/create test
+          pnpm --filter @nano-app/create test:node
 
       # An app from the built command, on the published packages, as a user creates it
       - if: steps.changes.outputs.run == 'true'

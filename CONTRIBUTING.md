@@ -46,7 +46,7 @@ Public API, comments, the documentation in [`docs/`](docs/) and the README of ea
 
 1. Branch from `main`: `feat/<topic>`, `fix/<topic>`, `refactor/<topic>`, `docs/<topic>`.
 2. Keep the change focused.
-3. Run `pnpm test`. If you touch the build, run `pnpm build`. Both run every package; `pnpm --filter <package>` runs one.
+3. Run `pnpm test` (on Bun, which `pnpm install` brings) and `pnpm --filter <package> test:node` (the same tests on Node.js). `pnpm --filter <package> typecheck` checks the types: the build does not. If you touch the build, run `pnpm build`. `pnpm test` and `pnpm build` run every package; `pnpm --filter <package>` runs one.
 4. Open the pull request to `main`. Its title must be a [Conventional Commit](https://www.conventionalcommits.org/) (`feat: add X`, `fix: Y`), without `!`: the merge squashes the branch into one commit whose message is the title and the description of the pull request, and that message decides the release (see [Releases](#releases)).
 5. Describe why the change exists. A linked issue helps. A breaking change ends the description with a `BREAKING CHANGE: <what breaks>` line.
 
@@ -57,7 +57,7 @@ Each development (a feature, a fix, a refactor) is one branch and one pull reque
 3. If `main` moves, merge `main` into the feature branch (no rebase: module branches start from it).
 4. When the feature is done, open one pull request from the feature branch to `main`. Its title decides the release.
 
-Each package's publish workflow runs its tests and build on every pull request that touches the package, to `main` or to a feature branch. Their jobs (`test-backend`, `test-plugins`, `test-frontend`, `test-controllers`, `test-mantine`, `test-create`) are the checks required to merge, with the `dependency-review` and `audit` jobs of `security.yml`, which fail on a dependency with a high or critical advisory. The PostgreSQL suite runs on a Neon branch created for the run; pull requests from forks and Dependabot skip it.
+Each package's publish workflow checks its types and runs its tests, on Bun and on Node.js, and its build on every pull request that touches the package, to `main` or to a feature branch. Their jobs (`test-backend`, `test-plugins`, `test-frontend`, `test-controllers`, `test-mantine`, `test-create`) are the checks required to merge, with the `dependency-review` and `audit` jobs of `security.yml`, which fail on a dependency with a high or critical advisory. The PostgreSQL suite runs on a Neon branch created for the run; pull requests from forks and Dependabot skip it.
 
 ## Planning a development
 

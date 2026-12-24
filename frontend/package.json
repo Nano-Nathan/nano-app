@@ -27,9 +27,11 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsdown",
+    "build": "bun --bun tsdown",
     "prepublishOnly": "pnpm run build",
-    "test": "tsx --test --test-force-exit tests/*.test.ts tests/*.test.tsx ../core/tests/*.test.ts"
+    "test": "bun test --isolate ./tests/*.test.ts ../core/tests/*.test.ts && bun test --isolate --preload ./tests/dom.ts ./tests/*.test.tsx",
+    "test:node": "tsx --test --test-force-exit tests/*.test.ts tests/*.test.tsx ../core/tests/*.test.ts",
+    "typecheck": "tsc --noEmit --incremental false"
   },
   "keywords": [
     "nano-app",

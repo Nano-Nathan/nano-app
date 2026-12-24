@@ -16,9 +16,11 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsdown",
-    "dev": "tsdown --watch",
-    "test": "tsx --env-file-if-exists=../.env --test tests/*.test.ts ../core/tests/*.test.ts",
+    "build": "bun --bun tsdown",
+    "dev": "bun --bun tsdown --watch",
+    "test": "bun --env-file=../.env test --isolate --timeout=30000 ./tests/*.test.ts ../core/tests/*.test.ts",
+    "test:node": "tsx --env-file-if-exists=../.env --test tests/*.test.ts ../core/tests/*.test.ts",
+    "typecheck": "tsc --noEmit --incremental false",
     "prepublishOnly": "pnpm run build"
   },
   "keywords": [

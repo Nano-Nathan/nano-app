@@ -11,8 +11,10 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsdown",
-    "test": "pnpm run build && tsx --test --test-concurrency=1 tests/*.test.ts",
+    "build": "bun --bun tsdown",
+    "test": "pnpm run build && bun test ./tests/*.test.ts",
+    "test:node": "pnpm run build && tsx --test --test-concurrency=1 tests/*.test.ts",
+    "typecheck": "tsc --noEmit --incremental false",
     "prepublishOnly": "pnpm run build"
   },
   "keywords": [

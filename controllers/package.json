@@ -14,8 +14,10 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsdown",
-    "test": "tsx --test --test-force-exit --test-concurrency=1 tests/*.test.tsx",
+    "build": "bun --bun tsdown",
+    "test": "bun test --isolate --preload ./tests/dom.ts ./tests/*.test.tsx",
+    "test:node": "tsx --test --test-force-exit --test-concurrency=1 tests/*.test.tsx",
+    "typecheck": "tsc --noEmit --incremental false",
     "prepublishOnly": "pnpm run build"
   },
   "keywords": [
