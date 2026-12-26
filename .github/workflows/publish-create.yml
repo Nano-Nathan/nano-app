@@ -105,6 +105,14 @@ jobs:
           docker run -d --name demo-back -p 3000:3000 demo-back
           curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://localhost:3000/health || { docker logs demo-back; exit 1; }
 
+      # The image of the frontend starts, answers its page and reaches the backend
+      - if: steps.changes.outputs.run == 'true'
+        run: |
+          docker run -d --name demo-front --link demo-back -e API_API_URL=http://demo-back:3000 -p 8080:80 demo-front
+          for path in / /api/api/health; do
+            curl -fsS -o /dev/null --retry 10 --retry-delay 1 --retry-all-errors "http://localhost:8080$path" || { docker logs demo-front; exit 1; }
+          done
+
   release:
     if: github.event_name == 'push'
     needs: test-create
