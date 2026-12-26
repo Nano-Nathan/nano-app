@@ -9,6 +9,8 @@ An app on [nano-app](https://github.com/Nano-Nathan/nano-app): a backend and a f
 
 ## Commands
 
+The app runs on [Bun](https://bun.sh) 1.5.0 and newer; pnpm and the build of the frontend, on Node.js.
+
 ```bash
 pnpm install           # also writes pnpm-lock.yaml, which the images need
 cp .env.example .env   # API_API_URL: the URL of the backend
@@ -25,4 +27,4 @@ docker build -f frontend/Dockerfile .
 ```
 
 - Configured only by env at runtime: `API_API_URL` for the frontend.
-- Both run as a non-root user declared by its uid (`1000` the backend, `1001` the frontend), so Kubernetes can check `runAsNonRoot` with no `runAsUser`.
+- Both run as a non-root user declared by its uid (`1000`), so Kubernetes can check `runAsNonRoot` with no `runAsUser`.

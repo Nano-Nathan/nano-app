@@ -14,8 +14,10 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsdown",
-    "test": "tsx --test --test-force-exit --test-concurrency=1 tests/*.test.tsx",
+    "build": "bun --bun tsdown",
+    "test": "bun test --isolate --preload ./tests/dom.ts ./tests/*.test.tsx",
+    "test:node": "tsx --test --test-force-exit --test-concurrency=1 tests/*.test.tsx",
+    "typecheck": "tsc --noEmit --incremental false",
     "prepublishOnly": "pnpm run build"
   },
   "keywords": [
@@ -47,15 +49,15 @@
     "@nano-app/frontend": "workspace:*",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "happy-dom": "^21.0.3",
-    "next": "^16.4.6",
+    "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tsdown": "^0.23.9",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "tsdown": "^0.23.11",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
   },
   "dependencies": {
     "zod": "^4.6.7"

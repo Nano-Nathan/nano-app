@@ -11,9 +11,12 @@ updates:
       time: "03:00"
       timezone: America/Argentina/Mendoza
     groups:
-      # One PR for every minor/patch dev update, instead of one each
+      # One PR for every minor/patch update of each type, instead of one each
       dev-dependencies:
         dependency-type: development
+        update-types: [minor, patch]
+      prod-dependencies:
+        dependency-type: production
         update-types: [minor, patch]
     commit-message:
       prefix: fix(deps)

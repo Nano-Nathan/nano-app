@@ -11,6 +11,7 @@ In this tutorial you build a small notes app with nano-app: a backend with a dat
 ## What you need
 
 - Node.js 22.23.4, 24.22.1 or 26.12.1 and newer.
+- [Bun](https://bun.sh) 1.5.0 and newer: it runs the app.
 - pnpm.
 - A PostgreSQL database and its connection URL. A free [Neon](https://neon.tech) project works, or a local one:
 

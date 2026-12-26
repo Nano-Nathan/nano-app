@@ -150,7 +150,7 @@ The framework's message keys are `nano.error.*` (`notFound`, `internal`, `notAut
 
 ## database
 
-Turns on Drizzle on `DATABASE_URL`. Install `drizzle-orm` and `pg`, and `drizzle-kit` for `push`.
+Turns on Drizzle on `DATABASE_URL`. Install `drizzle-orm@rc` and `pg`, and `drizzle-kit@rc` for `push`: nano-app needs Drizzle 1.0, still a release candidate.
 
 ```ts
 createNanoApp({ database: { relations: defineRelations(schema), push: true } });
@@ -192,6 +192,7 @@ A route asks for permissions of Better Auth's [admin plugin](https://www.better-
 - `permissions` of the route apply to every method that is a plain function. `{ handler, permissions }` replaces them for one method.
 - Without any, a session is enough.
 - A public route checks none. Without Better Auth nothing checks them.
+- With Better Auth but without its admin plugin, a session is enough, and the startup warns of each route that asks for them.
 
 ### Access
 

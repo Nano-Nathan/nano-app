@@ -4,8 +4,8 @@
 # One workflow for the whole flow of @nano-app/plugins (plugins/):
 # - pull request to main or to a feature branch: `test-plugins`, required to merge into main (the
 #   ruleset blocks the merge if it fails).
-#   It runs on every pull request, so the required check always reports; without changes in plugins/
-#   it passes without testing.
+#   It runs on every pull request, so the required check always reports; without changes in
+#   plugins/, backend/ or core/ (its tests run on the backend sources) it passes without testing.
 # - push to main (a squash merge) that touches the plugins: `test-plugins` again, then `release` only
 #   if it passed. semantic-release publishes only when the commits since the last `plugins-v*` tag ask
 #   for it (fix/feat). It reads every commit since that tag, also the ones that only touched another
@@ -51,11 +51,11 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ "${{ github.event_name }}" != "pull_request" ] || git diff --name-only "origin/$BASE_REF...HEAD" | grep -qE '^plugins/'; then
+          if [ "${{ github.event_name }}" != "pull_request" ] || git diff --name-only "origin/$BASE_REF...HEAD" | grep -qE '^(plugins|backend|core)/'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "No changes in plugins/: nothing to test"
+            echo "No changes in plugins/, backend/ or core/: nothing to test"
           fi
 
       - if: steps.changes.outputs.run == 'true'
@@ -77,6 +77,10 @@ jobs:
       - if: steps.changes.outputs.run == 'true'
         run: pnpm format:check
 
+      # The build does not fail on a type error
+      - if: steps.changes.outputs.run == 'true'
+        run: pnpm --filter @nano-app/plugins typecheck
+
       - name: Create Neon branch
         id: neon
         if: steps.changes.outputs.run == 'true' && env.NEON_API_KEY != ''
@@ -87,7 +91,9 @@ jobs:
           branch_name: ci/plugins-${{ github.event.pull_request.number || github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - if: steps.changes.outputs.run == 'true'
-        run: pnpm --filter @nano-app/plugins test
+        run: |
+          pnpm --filter @nano-app/plugins test
+          pnpm --filter @nano-app/plugins test:node
         env:
           DATABASE_URL: ${{ steps.neon.outputs.db_url }}
 
@@ -126,7 +132,7 @@ jobs:
       # https://github.com/npm/documentation/issues/1960
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26 # semantic-release needs 26.13 or newer
           cache: pnpm
           package-manager-cache: false
 

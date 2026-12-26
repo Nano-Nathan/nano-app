@@ -6,12 +6,13 @@
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "dev": "pnpm --filter @nano-app/backend dev",
-    "format": "prettier --write \"{core,backend,plugins,frontend,controllers,mantine,create}/**/*.{ts,tsx}\"",
-    "format:check": "prettier --check \"{core,backend,plugins,frontend,controllers,mantine,create}/**/*.{ts,tsx}\""
+    "format": "bun --bun prettier --write \"{core,backend,plugins,frontend,controllers,mantine,create}/**/*.{ts,tsx}\"",
+    "format:check": "bun --bun prettier --check \"{core,backend,plugins,frontend,controllers,mantine,create}/**/*.{ts,tsx}\""
   },
   "devDependencies": {
-    "prettier": "^3.10.2",
-    "semantic-release": "^26.0.2",
-    "typescript": "^7.0.2"
+    "bun": "^1.5.0",
+    "prettier": "^3.10.3",
+    "semantic-release": "^26.0.3",
+    "typescript": "^7.1.2"
   }
 }

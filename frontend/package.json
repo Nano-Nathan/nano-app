@@ -27,9 +27,11 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsdown",
+    "build": "bun --bun tsdown",
     "prepublishOnly": "pnpm run build",
-    "test": "tsx --test --test-force-exit tests/*.test.ts tests/*.test.tsx ../core/tests/*.test.ts"
+    "test": "bun test --isolate ./tests/*.test.ts ../core/tests/*.test.ts && bun test --isolate --preload ./tests/dom.ts ./tests/*.test.tsx",
+    "test:node": "tsx --test --test-force-exit tests/*.test.ts tests/*.test.tsx ../core/tests/*.test.ts",
+    "typecheck": "tsc --noEmit --incremental false"
   },
   "keywords": [
     "nano-app",
@@ -55,7 +57,7 @@
     "react": ">=19.0.0"
   },
   "dependencies": {
-    "glob": "^14.0.6",
+    "glob": "^15.0.9",
     "jiti": "^2.7.0",
     "mobx": "^7.1.8",
     "mobx-react-lite": "^5.1.4",
@@ -65,14 +67,14 @@
     "@happy-dom/global-registrator": "^21.0.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "happy-dom": "^21.0.3",
-    "next": "^16.4.6",
+    "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tsdown": "^0.23.9",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "tsdown": "^0.23.11",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
   }
 }

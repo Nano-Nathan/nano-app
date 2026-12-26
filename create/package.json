@@ -11,8 +11,10 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsdown",
-    "test": "pnpm run build && tsx --test --test-concurrency=1 tests/*.test.ts",
+    "build": "bun --bun tsdown",
+    "test": "pnpm run build && bun test ./tests/*.test.ts",
+    "test:node": "pnpm run build && tsx --test --test-concurrency=1 tests/*.test.ts",
+    "typecheck": "tsc --noEmit --incremental false",
     "prepublishOnly": "pnpm run build"
   },
   "keywords": [
@@ -34,9 +36,9 @@
     "node": "^22.23.4 || ^24.22.1 || >=26.12.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "tsdown": "^0.23.9",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "@types/node": "^26.6.12",
+    "tsdown": "^0.23.11",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
   }
 }
