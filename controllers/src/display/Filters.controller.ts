@@ -26,6 +26,12 @@ export default abstract class FiltersController extends ColumnsController {
     return this.restart();
   }
 
+  /** Stops every filter of the rows, then reads them */
+  public clearFilters(): Promise<ApiResponse[]> {
+    this.set('/filters', undefined);
+    return this.restart();
+  }
+
   /** The value a field filters the rows by; none without its filter */
   public filtered(sField: string): unknown {
     return this.get(`/filters/${sField}`);
@@ -43,7 +49,7 @@ export default abstract class FiltersController extends ColumnsController {
 
   /** The choices of a field to filter by: yes and no for a switch, else its options */
   public choices(oField: FormField): Choice[] {
-    if (oField.type !== 'switch') return items(oField.options, this.api);
+    if (oField.type !== 'switch') return items(oField, this.api, this);
     return [true, false].map(isValue => ({
       value: isValue,
       label: this.text(`nano.table.${isValue}`),

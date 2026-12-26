@@ -6,6 +6,7 @@ import {
   IconSortAscendingLetters,
   IconSortDescendingLetters,
 } from '@tabler/icons-react';
+import { align, ARIA_SORT } from '../const';
 import columnFilter from './columnFilter';
 import type { ReactNode } from 'react';
 import type { FormField, TableController } from '@nano-app/controllers';
@@ -21,7 +22,12 @@ export default function columnMenu(table: TableController, field: FormField): Re
     { direction: 'desc', text: 'nano.table.sortDesc', icon: <IconSortDescendingLetters /> },
   ] as const;
   return (
-    <Table.Th key={name} role="columnheader">
+    <Table.Th
+      key={name}
+      role="columnheader"
+      aria-sort={sSorted && ARIA_SORT[sSorted]}
+      ta={align(field)}
+    >
       <Popover
         position="bottom-start"
         trapFocus
@@ -32,9 +38,9 @@ export default function columnMenu(table: TableController, field: FormField): Re
           <UnstyledButton onClick={() => table.toggleMenu(name)}>
             <Group gap="xs" wrap="nowrap">
               {table.text(field.label ?? name)}
-              {sSorted === 'asc' && <IconArrowUp size="1em" />}
-              {sSorted === 'desc' && <IconArrowDown size="1em" />}
-              {isFiltered && <IconFilter size="1em" />}
+              {sSorted === 'asc' && <IconArrowUp size="1em" aria-hidden />}
+              {sSorted === 'desc' && <IconArrowDown size="1em" aria-hidden />}
+              {isFiltered && <IconFilter size="1em" aria-hidden />}
             </Group>
           </UnstyledButton>
         </Popover.Target>

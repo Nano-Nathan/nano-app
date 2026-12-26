@@ -7,6 +7,9 @@ function day(sDay: string, iDays: number): string {
   return new Date(iYear, iMonth - 1, iDate + iDays).toISOString();
 }
 
+/** Key of the text an item of a field's options shows, unless `options.label` says another */
+export const OPTION_LABEL = 'name';
+
 /** A text filters by `ilike` `%text%` */
 const TEXT: FieldKind = { where: (sText: string) => ({ ilike: `%${sText}%` }), placeholder: true };
 

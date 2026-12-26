@@ -11,12 +11,12 @@ pnpm add @nano-app/frontend
 
 ## Entry points
 
-| Import                      | Where             | Gives                                                    |
-| --------------------------- | ----------------- | -------------------------------------------------------- |
-| `@nano-app/frontend`        | client and server | `NanoAppProvider`, `Controller`, `createView`, the types |
-| `@nano-app/frontend/next`   | `next.config.ts`  | `withNanoApp`                                            |
-| `@nano-app/frontend/proxy`  | `proxy.ts`        | `proxy`                                                  |
-| `@nano-app/frontend/server` | server only       | `createPage`, `getLocale`                                |
+| Import                      | Where             | Gives                                                                 |
+| --------------------------- | ----------------- | --------------------------------------------------------------------- |
+| `@nano-app/frontend`        | client and server | `NanoAppProvider`, `Controller`, `Formatter`, `createView`, the types |
+| `@nano-app/frontend/next`   | `next.config.ts`  | `withNanoApp`                                                         |
+| `@nano-app/frontend/proxy`  | `proxy.ts`        | `proxy`                                                               |
+| `@nano-app/frontend/server` | server only       | `createPage`, `getLocale`                                             |
 
 Types: `Controller`, `View`, `ComponentProps`, `Stores`, `Store`, `ApiStore`.
 
@@ -34,10 +34,12 @@ Takes Next's config. At build time it loads the stores and the texts, and writes
 ## NanoAppProvider
 
 ```tsx
-<NanoAppProvider locale={sLocale}>{children}</NanoAppProvider>
+<NanoAppProvider locale={sLocale} currency="ARS" formatter={AppFormatter}>
+  {children}
+</NanoAppProvider>
 ```
 
-Gives each React tree its own copy of the stores. `locale` starts the `app` store in that locale. `createLayout` of `@nano-app/mantine` already mounts it.
+Gives each React tree its own copy of the stores, the app's `currency` (an ISO 4217 code) at `/currency` of the `app` store, and one instance of `formatter` (the app's subclass of `Formatter`, the framework's by default). `locale` starts the `app` store in that locale. `createLayout` of `@nano-app/mantine` already mounts it.
 
 ## Stores
 
@@ -96,21 +98,53 @@ export default class NotesController extends Controller {
 }
 ```
 
-| Member              | Description                                                                                                           |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `this.props`        | The props of the last render on screen.                                                                               |
-| `this.stores`       | Every store of the app, typed by `nano-app-env.d.ts`.                                                                 |
-| `this.router`       | Next's router.                                                                                                        |
-| `this.pathname`     | Next's `usePathname()` of this render, without the query.                                                             |
-| `this.access`       | What the user of the page's session may do (`Access`); `null` outside a page of `createPage`.                         |
-| `can(path, action)` | Whether the user may do `action` (`create`) on the route of `path` (`/notes`); `true` outside a page of `createPage`. |
-| `text(key)`         | The text of `key` in the current locale; `i18n.<key>` without one.                                                    |
-| `setLocale(locale)` | Switches the locale, `<html lang>` and the cookie `nano-locale` (one year).                                           |
-| `onMount()`         | Runs once when the view mounts, never on the server.                                                                  |
-| `onUnmount()`       | Runs once when the view unmounts.                                                                                     |
+| Member                 | Description                                                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `this.props`           | The props of the last render on screen.                                                                               |
+| `this.stores`          | Every store of the app, typed by `nano-app-env.d.ts`.                                                                 |
+| `this.router`          | Next's router.                                                                                                        |
+| `this.pathname`        | Next's `usePathname()` of this render, without the query.                                                             |
+| `this.access`          | What the user of the page's session may do (`Access`); `null` outside a page of `createPage`.                         |
+| `this.formatter`       | The `Formatter` of the tree: `this.formatter.format(value, type, row)`.                                               |
+| `can(path, action)`    | Whether the user may do `action` (`create`) on the route of `path` (`/notes`); `true` outside a page of `createPage`. |
+| `text(key, fallback?)` | The text of `key` in the current locale, else in its language; without one `fallback`, `i18n.<key>` by default.       |
+| `setLocale(locale)`    | Switches the locale, `<html lang>` and the cookie `nano-locale` (one year).                                           |
+| `onMount()`            | Runs once when the view mounts, never on the server.                                                                  |
+| `onUnmount()`          | Runs once when the view unmounts.                                                                                     |
 
 - Every method is bound once per mount and stays the same function while the view is mounted.
 - Fields are set after the base constructor, so a field can read the context: `oApi = this.stores.backend;`.
+
+## Formatter
+
+Writes a value as text by its type, in the current locale. `tone(value, type)` gives the tone a view paints it with: `negative` for a `money` under zero, `undefined` for the rest. `format(value, type, row)` calls the protected method named `type` with the value and its row, or gives `String(value)` when there is none; `null`, `undefined` and `''` give `-`, the standard mark of a missing value.
+
+| Method              | Writes                                                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `date(value)`       | A date with the locale's `dateStyle: 'medium'`; a day without time (`2026-12-11`) in UTC, so it never moves to the day before.                                     |
+| `number(value)`     | A number with the locale's separators.                                                                                                                             |
+| `switch(value)`     | A boolean as `nano.table.true` or `nano.table.false`.                                                                                                              |
+| `money(value, row)` | An amount in the currency of its row's `currency`, else in the app's (`createLayout({ currency })`, `/currency` of the `app` store). Without either, `Intl` fails. |
+
+An app adds a type, or overrides one, in a subclass, and gives it to `createLayout({ formatter })` of `@nano-app/mantine` (or to `NanoAppProvider`). The subclass reads the current locale as `this.locale` and reaches the framework's method with `super`.
+
+```ts
+'use client';
+
+import { Formatter } from '@nano-app/frontend';
+
+export default class AppFormatter extends Formatter {
+  protected money(iValue: number, oRow: NanoObject): string {
+    return new Intl.NumberFormat(this.locale, {
+      style: 'currency',
+      currency: oRow.currency,
+    }).format(iValue);
+  }
+}
+```
+
+- The file needs `'use client'`: the root layout is a server component, and a class reaches the client only from one.
+- Every protected method of the subclass is a type `format` may call by its name.
 
 ## createView
 
@@ -135,8 +169,9 @@ export default { 'home.title': 'Inicio', 'nano.login.title': 'Bienvenido' };
 ```
 
 - Loaded into the `app` store at `/i18n/<locale>`, over the framework's `nano.*` texts (`en` and `es`). An app's key replaces the framework's.
-- The locale is `/locale` of the `app` store, `en` by default. `app.store.ts` sets the starting one.
-- `/i18n` and `/locale` are the framework's: read them, and switch with `setLocale`.
+- The locale is `/locale` of the `app` store: the `locale` of `NanoAppProvider`, `en` without one. `createLayout` of `@nano-app/mantine` gives it the user's cookie, else its `lang`: the one place an app sets its language.
+- A locale with a region (`es-AR`) reads the texts of its own file when it has one, else those of its language (`es`); `Formatter` writes numbers and dates in the whole locale.
+- `/i18n`, `/locale` and `/currency` are the framework's: read them, and switch the locale with `setLocale`.
 
 ### getLocale
 

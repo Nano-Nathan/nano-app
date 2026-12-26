@@ -36,6 +36,7 @@ export default {
   'nano.label.id': 'ID',
   'nano.label.name': 'Name',
   'nano.label.email': 'Email',
+  'nano.label.userId': 'User',
   'nano.label.role': 'Role',
   'nano.label.banned': 'Banned',
   'nano.label.title': 'Title',
@@ -45,6 +46,7 @@ export default {
   'nano.table.empty': 'No data to show.',
   'nano.table.create': 'Create',
   'nano.table.refresh': 'Refresh',
+  'nano.table.columns': 'Columns',
   'nano.table.actions': 'Actions',
   'nano.action.ban': 'Ban',
   'nano.action.ban.confirm':
@@ -57,6 +59,7 @@ export default {
   'nano.table.from': 'From',
   'nano.table.to': 'To',
   'nano.table.apply': 'Apply',
+  'nano.table.clearFilters': 'Clear filters',
   'nano.table.true': 'Yes',
   'nano.table.false': 'No',
   'nano.table.edit': 'Edit',

@@ -10,6 +10,8 @@ export type Field = {
   label?: string;
   /** What the view shows of the value kept (`1234` → `$1.234`) */
   format?(value: any): unknown;
+  /** Method of the app's `Formatter` that writes it in a cell (`money`); its `type` by default */
+  display?: string;
 };
 
 /** A field of a form's config; the keys the field does not use pass as is to its view */
@@ -27,6 +29,12 @@ export type FormField = NanoObject &
     options?: FieldOptions;
     /** `false` keeps it only as a column of a table, out of its form */
     form?: boolean;
+    /** Relation of its table that brings the item of its value (`user` for `userId`): its table reads the item's `options.label` with each row */
+    relation?: string;
+    /** `true` leaves it out of its table until the user shows it */
+    hidden?: boolean;
+    /** Width of its column in a table (`20rem`); the one of its type by default */
+    width?: string;
   };
 
 /** Items of a select: a path of the api store of its controller or fixed values, and the keys of each item it shows */

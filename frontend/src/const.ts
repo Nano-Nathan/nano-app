@@ -20,6 +20,9 @@ export const IS_SERVER = typeof window === 'undefined';
 export const MISSING_PROVIDER =
   'A component has no stores. Wrap the root layout with NanoAppProvider.';
 
+/** Text of a value that is missing or empty, in a cell or wherever the `Formatter` writes it */
+export const EMPTY_TEXT = '-';
+
 /** Global that `compiler.defineServer` replaces with each api store and its URL's env var. Read as `NANO_APP_BACKENDS`, literal */
 export const BACKENDS_DEFINE = 'NANO_APP_BACKENDS';
 
@@ -31,3 +34,6 @@ export const TYPES_FILE = 'nano-app-env.d.ts';
 
 /** Base path of the proxy: `/api/<store>/<path>` goes to the backend of the store */
 export const PROXY_PATH = '/api';
+
+/** A day without time (`2026-12-11`), as a `date` column answers it */
+export const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;

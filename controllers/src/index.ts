@@ -4,6 +4,7 @@ export { default as FormController } from './form/Form.controller';
 export { default as OptionsController } from './form/Options.controller';
 export { default as ListController } from './display/List.controller';
 export { default as TableController } from './display/Table.controller';
+export { USER_COLUMN } from './display/const';
 export { default as MessageController } from './layout/Message.controller';
 export { default as NavController } from './layout/Nav.controller';
 export { default as ProgressController } from './layout/Progress.controller';

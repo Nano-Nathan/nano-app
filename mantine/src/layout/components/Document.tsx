@@ -17,7 +17,15 @@ export default function Document({
   locale?: string;
   children: ReactNode;
 }): ReactNode {
-  const { lang, className, colorScheme = 'auto', provider, notifications } = options;
+  const {
+    lang,
+    currency,
+    className,
+    colorScheme = 'auto',
+    provider,
+    notifications,
+    formatter,
+  } = options;
   // The locale the user chose, else the app's language
   const sLocale = locale ?? lang;
   return (
@@ -28,7 +36,7 @@ export default function Document({
       </head>
       <body style={{ ...GROUND, ...CONTRAST }}>
         <Provider provider={provider} colorScheme={colorScheme} locale={sLocale}>
-          <NanoAppProvider locale={locale}>
+          <NanoAppProvider locale={sLocale} currency={currency} formatter={formatter}>
             <Progress />
             <Toasts {...notifications} />
             {children}

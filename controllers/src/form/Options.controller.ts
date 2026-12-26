@@ -30,6 +30,6 @@ export default class OptionsController extends FieldController {
 
   /** The items of its options */
   private items(): Choice[] {
-    return items(this.field().options, this.api);
+    return items(this.field(), this.api, this);
   }
 }

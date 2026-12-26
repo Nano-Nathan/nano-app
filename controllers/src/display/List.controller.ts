@@ -80,8 +80,9 @@ export default class ListController extends FiltersController {
     return this.api.get(this.props.path, this.query(iPage))?.result?.values;
   }
 
-  /** crud's query of a page, with its filters and its sort */
+  /** crud's query of a page, with its filters, its sort and the related items its columns show */
   protected query(iPage: number): QueryParams {
-    return { ...this.conditions(), limit: this.limit, offset: iPage * this.limit };
+    const oPage = { limit: this.limit, offset: iPage * this.limit };
+    return { ...this.conditions(), ...this.relations(), ...oPage };
   }
 }

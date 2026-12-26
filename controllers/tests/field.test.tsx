@@ -273,7 +273,7 @@ describe('field', () => {
     assert.equal(aRequests.length, iRequests);
   });
 
-  test('fixed options are their values, each its value and its text, with no request', async () => {
+  test('fixed options are their values, each its value and the text of its key, else the value, with no request', async () => {
     // Renders a select of fixed moods
     const oMood: FormField = { name: 'mood', options: { values: ['happy', 'sad'] } };
     render(
@@ -282,7 +282,7 @@ describe('field', () => {
       </TestApp>,
     );
 
-    // Shows each value as its value and its text
+    // Shows each value as its value, without a text of nano.option.<name>.<value>
     assert.equal(screen.getByRole('status').textContent, 'happy:happy,sad:sad');
   });
 });

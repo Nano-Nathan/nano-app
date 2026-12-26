@@ -3,6 +3,7 @@
 import {
   ActionIcon,
   Button,
+  Divider,
   Group,
   Paper,
   Pill,
@@ -14,9 +15,10 @@ import {
 import { IconPlus, IconRefresh } from '@tabler/icons-react';
 import { TableController } from '@nano-app/controllers';
 import { createView } from '@nano-app/frontend';
-import { COLUMNS_VAR } from '../../../const';
-import { columns } from './const';
+import { COLUMNS_VAR, TONES } from '../../../const';
+import { align, columns } from './const';
 import columnMenu from './components/columnMenu';
+import columnPicker from './components/columnPicker';
 import ConfirmModal from './components/ConfirmModal';
 import Empty from './components/Empty';
 import EditPanel from './components/EditPanel';
@@ -26,10 +28,10 @@ import type { NanoObject } from '@nano-app/core/types/objects';
 /** Its card: the actions above the table, the table in the height left, its corners cut to the card */
 const CARD: CSSProperties = { flexDirection: 'column', overflow: 'hidden' };
 
-/** A table of a backend path, in a card: its filters as chips that remove them, buttons to refresh and to create, a column per field with its header as soon as the columns are known, which sorts and filters by it, a skeleton under it while the rows load, a row per item that opens its form on a click or Enter, more rows as it scrolls to the end */
+/** A table of a backend path, in a card: its filters as chips that remove them, buttons to refresh, to pick its columns and to create, a column per field shown with its header as soon as the columns are known, which sorts and filters by it, a skeleton under it while the rows load, a row per item that opens its form on a click or Enter, more rows as it scrolls to the end */
 export default createView(TableController, table => {
-  // Its columns, read once for the header, the grid and every row
-  const aFields = table.fields();
+  // Its columns shown, read once for the header, the grid and every row
+  const aFields = table.visible();
   return (
     <Paper withBorder flex={1} mih={0} display="flex" style={CARD}>
       <Group justify="space-between" align="flex-start" gap="xs" wrap="nowrap" px="md" py="sm">
@@ -39,28 +41,37 @@ export default createView(TableController, table => {
               {`${label}: ${text}`}
             </Pill>
           ))}
+          {table.filters().length > 1 && (
+            <Button variant="subtle" size="compact-sm" onClick={() => table.clearFilters()}>
+              {table.text('nano.table.clearFilters')}
+            </Button>
+          )}
         </Pill.Group>
         <Group gap="xs" wrap="nowrap" ml="auto">
           <Tooltip label={table.text('nano.table.refresh')}>
             <ActionIcon
-              variant="default"
-              size="input-sm"
+              variant="subtle"
+              size="md"
               aria-label={table.text('nano.table.refresh')}
               loading={table.isBusy()}
               disabled={table.isLoading()}
               onClick={() => table.refresh()}
             >
-              <IconRefresh />
+              <IconRefresh size="1.125em" />
             </ActionIcon>
           </Tooltip>
+          {columnPicker(table)}
           {table.allowed('create') && (
-            <Button
-              leftSection={<IconPlus />}
-              disabled={table.isLoading()}
-              onClick={() => table.open('edit')}
-            >
-              {table.text('nano.table.create')}
-            </Button>
+            <>
+              <Divider orientation="vertical" />
+              <Button
+                leftSection={<IconPlus />}
+                disabled={table.isLoading()}
+                onClick={() => table.open('edit')}
+              >
+                {table.text('nano.table.create')}
+              </Button>
+            </>
           )}
         </Group>
       </Group>
@@ -81,11 +92,22 @@ export default createView(TableController, table => {
                   onClick={() => table.open('edit', oRow)}
                   onKeyDown={oEvent => table.press(oEvent.key, oRow)}
                 >
-                  {aFields.map(oField => (
-                    <Table.Td key={oField.name} role="cell">
-                      {table.cell(oRow, oField)}
-                    </Table.Td>
-                  ))}
+                  {aFields.map(oField => {
+                    // Its text, whole on hover when its column cuts it, in the color of its tone
+                    const sText = table.cell(oRow, oField);
+                    const sTone = table.tone(oRow, oField);
+                    return (
+                      <Table.Td
+                        key={oField.name}
+                        role="cell"
+                        ta={align(oField)}
+                        c={sTone && TONES[sTone]}
+                        title={sText}
+                      >
+                        {sText}
+                      </Table.Td>
+                    );
+                  })}
                 </Table.Tr>
               ))}
             </Table.Tbody>

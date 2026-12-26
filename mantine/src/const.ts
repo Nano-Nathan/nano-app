@@ -19,7 +19,7 @@ export const TOKENS = {
   'dialog-room': 'var(--mantine-spacing-xl)',
   /** Room below the content of a dialog, more as its last field has no label under it */
   'dialog-room-below': 'calc(var(--mantine-spacing-xl) * 1.5)',
-  /** Least width of a table's column of each type of field: its rows never move it; a text that does not fit ends in an ellipsis */
+  /** Least width of a table's column of each type of field; a longer content widens it */
   'column-text': '12rem',
   'column-email': '16rem',
   'column-number': '7rem',
@@ -66,6 +66,11 @@ export const PRIMARY_TINT = `color-mix(in srgb, var(--mantine-primary-color-fill
 /** The theme's primary color for texts and icons: its light color on light, its shade 4 on dark, where Mantine's is almost white */
 export const PRIMARY_TEXT =
   'light-dark(var(--mantine-primary-color-light-color), var(--mantine-primary-color-4))';
+
+/** The color of the text of each tone of a cell, a shade of a color of the app's theme with the contrast of WCAG on light and on dark: `negative` (an amount under zero) its red */
+export const TONES: Record<string, string> = {
+  negative: 'light-dark(var(--mantine-color-red-8), var(--mantine-color-red-4))',
+};
 
 /** Mantine color of each kind of notification */
 export const NOTIFICATION_COLORS = {
