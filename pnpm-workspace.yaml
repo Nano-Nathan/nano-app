@@ -8,6 +8,10 @@ packages:
   - "create"
   - "frontend/tests/app"
   - "site"
+# Binaries of both CPUs: the checkout is shared by amd64 and arm64 workspaces
+supportedArchitectures:
+  - linux-x64
+  - linux-arm64
 allowBuilds:
   # Prisma comes only as a peer of Better Auth: its scripts never run
   '@prisma/engines': false
