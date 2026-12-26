@@ -111,4 +111,30 @@ describe('Formatter', () => {
     );
     assert.equal(sText, 'ARS 1500|[11 dic 2026]|1500');
   });
+  test('gives an amount under zero the tone negative, and no tone to the rest', () => {
+    // A negative and a positive amount, zero, a negative number and no value
+    const Tones = createView(Controller, oController => (
+      <output>
+        {(
+          [
+            [-50, 'money'],
+            [50, 'money'],
+            [0, 'money'],
+            [-50, 'number'],
+            [null, 'money'],
+          ] satisfies [unknown, string][]
+        )
+          .map(([oValue, sType]) => oController.formatter.tone(oValue, sType) ?? 'none')
+          .join('|')}
+      </output>
+    ));
+    render(
+      <TestApp locale="es">
+        <Tones />
+      </TestApp>,
+    );
+
+    // Only the amount under zero
+    assert.equal(screen.getByRole('status').textContent, 'negative|none|none|none|none');
+  });
 });

@@ -107,6 +107,21 @@ describe('table', () => {
     await expectNames('i18n.nano.table.true,i18n.nano.table.false');
   });
 
+  test('a cell of an amount under zero has the tone negative, by its display', async () => {
+    // Renders the tone of the balance of three rows, an amount by its display
+    const oField = { name: 'balance', display: 'money' };
+    const aRows = [{ balance: -10 }, { balance: 10 }, { balance: null }];
+    const Balances = createView(TableController, users => (
+      <output>
+        {!users.isLoading() && aRows.map(oRow => users.tone(oRow, oField) ?? 'none').join(',')}
+      </output>
+    ));
+    renderApp(<Balances path="/users" columns={[oField]} />);
+
+    // Only the one under zero
+    await expectNames('negative,none,none');
+  });
+
   test('a cell of a field with options says the label of the item its id points to', async () => {
     // Renders the owner of three rows by the users of a path, once its options came
     const oField = { name: 'ownerId', type: 'select', options: { path: '/people' } };

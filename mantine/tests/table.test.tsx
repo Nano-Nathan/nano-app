@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AccessProvider } from '@nano-app/frontend';
 import { DataTable } from '../src/components/collection';
+import { COLUMNS_VAR } from '../src/const';
 import TestApp from './provider';
 
 const PORT = 4202;
@@ -42,10 +43,10 @@ const oBackend = createServer((oReq, oRes) => {
   });
 });
 
-// Columns of the table: the name, and the age in the formatter's years
+// Columns of the table: the name, and the age in the formatter's years, with its own width
 const COLUMNS = [
   { name: 'name', label: 'nano.login.email' },
-  { name: 'age', display: 'years' },
+  { name: 'age', display: 'years', width: '20rem' },
 ];
 
 before(() => new Promise<void>(fnResolve => oBackend.listen(PORT, fnResolve)));
@@ -56,7 +57,7 @@ afterEach(() => {
   aRequests.length = 0;
 });
 
-/** Renders the table of the users and waits for its rows */
+/** Renders the table of the users and waits for its rows and its fields, each from its own request */
 async function renderTable(): Promise<void> {
   render(
     <TestApp>
@@ -64,16 +65,22 @@ async function renderTable(): Promise<void> {
     </TestApp>,
   );
   await waitFor(() => assert.ok(screen.getByText('Beto')));
+  await waitFor(() => assert.ok(screen.getByText('i18n.nano.label.age')));
 }
 
 test('DataTable shows a column per field and a row per item, each cell as its display writes it', async () => {
   await renderTable();
 
-  // The label of the first column, the text of its key without one, and the formatted age
+  // The label of the first column, the default label of the field of the table, and the formatted age
   assert.ok(screen.getByText('Email'));
-  assert.ok(screen.getByText('i18n.age'));
+  assert.ok(screen.getByText('i18n.nano.label.age'));
   assert.ok(screen.getByText('41 years'));
-  assert.equal(aRequests[0], 'QUERY /api/api/users {"limit":50,"offset":0}');
+  assert.ok(aRequests.includes('QUERY /api/api/users {"limit":50,"offset":0}'));
+
+  // The width of the type of the first column, the own one of the second, and a cell whole on hover
+  const sColumns = screen.getByRole('table').style.getPropertyValue(COLUMNS_VAR);
+  assert.match(sColumns, /column-text.*, 1fr\) minmax\(20rem, 1fr\)$/);
+  assert.equal(screen.getByText('41 years').title, '41 years');
 });
 
 test('DataTable without columns shows those of the table, and a row that invites to create the first one', async () => {
@@ -96,8 +103,8 @@ test('DataTable sorts a column from its header, telling it to assistive tech, an
   fireEvent.click(screen.getByText('Email'));
   await waitFor(() => assert.ok(screen.getByText('Sort Z → A')));
   fireEvent.click(screen.getByText('Sort Z → A'));
-  await waitFor(() => assert.equal(aRequests.length, 2));
-  await waitFor(() => assert.equal(screen.queryByText('Sort Z → A'), null));
+  await waitFor(() => assert.equal(aRequests.length, 3));
+  await waitFor(() => assert.ok(!screen.queryByText('Sort Z → A')));
   assert.equal(screen.getAllByRole('columnheader')[0].getAttribute('aria-sort'), 'descending');
 
   // Enter in the search reads the rows that have its text
@@ -106,17 +113,17 @@ test('DataTable sorts a column from its header, telling it to assistive tech, an
   const oSearch = screen.getByPlaceholderText('Search');
   fireEvent.change(oSearch, { target: { value: 'be' } });
   fireEvent.submit(oSearch);
-  await waitFor(() => assert.equal(aRequests.length, 3));
+  await waitFor(() => assert.equal(aRequests.length, 4));
   assert.equal(
-    aRequests[2],
+    aRequests[3],
     'QUERY /api/api/users {"where":{"name":{"ilike":"%be%"}},"orderBy":{"name":"desc"},"limit":50,"offset":0}',
   );
 
   // Its filter shows as a chip, whose button removes it
   await waitFor(() => assert.ok(screen.getByText('Email: be')));
   fireEvent.click(screen.getByText('Email: be').parentElement!.querySelector('button')!);
-  await waitFor(() => assert.equal(screen.queryByText('Email: be'), null));
-  await waitFor(() => assert.equal(aRequests.length, 4));
+  await waitFor(() => assert.ok(!screen.queryByText('Email: be')));
+  await waitFor(() => assert.equal(aRequests.length, 5));
 });
 
 test('DataTable leaves out a hidden column until its check in the bar shows it, a number at the right', async () => {
@@ -131,12 +138,12 @@ test('DataTable leaves out a hidden column until its check in the bar shows it, 
   await waitFor(() => assert.ok(screen.getByText('Beto')));
 
   // The age is out of the table, but has its check in the bar
-  assert.equal(screen.queryByText('i18n.age'), null);
+  assert.ok(!screen.queryByText('i18n.nano.label.age'));
   fireEvent.click(screen.getByLabelText('Columns'));
-  await waitFor(() => assert.ok(screen.getByLabelText('i18n.age')));
+  await waitFor(() => assert.ok(screen.getByLabelText('i18n.nano.label.age')));
 
   // Its check shows the column, its cells at the right
-  fireEvent.click(screen.getByLabelText('i18n.age'));
+  fireEvent.click(screen.getByLabelText('i18n.nano.label.age'));
   await waitFor(() => assert.ok(screen.getByText('41 years')));
   assert.equal(screen.getByText('41 years').style.textAlign, 'right');
 });
@@ -144,24 +151,26 @@ test('DataTable leaves out a hidden column until its check in the bar shows it, 
 test('DataTable clears every filter at once from the bar when two or more filter its rows', async () => {
   await renderTable();
 
-  // Searches a column, then another one
-  for (const [sHeader, sText] of [
-    ['Email', 'be'],
-    ['i18n.age', '4'],
-  ]) {
-    fireEvent.click(screen.getByText(sHeader));
-    await waitFor(() => assert.ok(screen.getByPlaceholderText('Search')));
-    const oSearch = screen.getByPlaceholderText('Search');
-    fireEvent.change(oSearch, { target: { value: sText } });
-    fireEvent.submit(oSearch);
-    await waitFor(() => assert.equal(screen.queryByPlaceholderText('Search'), null));
-  }
+  // Searches a column
+  fireEvent.click(screen.getByText('Email'));
+  await waitFor(() => assert.ok(screen.getByPlaceholderText('Search')));
+  const oSearch = screen.getByPlaceholderText('Search');
+  fireEvent.change(oSearch, { target: { value: 'be' } });
+  fireEvent.submit(oSearch);
+  await waitFor(() => assert.ok(!screen.queryByPlaceholderText('Search')));
+
+  // Filters the age, a number of the table, from a bound
+  fireEvent.click(screen.getByText('i18n.nano.label.age'));
+  await waitFor(() => assert.ok(screen.getByLabelText('From')));
+  fireEvent.change(screen.getByLabelText('From'), { target: { value: '4' } });
+  fireEvent.click(screen.getByText('Apply').closest('button')!);
+  await waitFor(() => assert.ok(!screen.queryByLabelText('From')));
 
   // Its button stops both and reads the rows without them
   await waitFor(() => assert.ok(screen.getByText('Clear filters')));
   fireEvent.click(screen.getByText('Clear filters'));
-  await waitFor(() => assert.equal(screen.queryByText('Email: be'), null));
-  assert.equal(screen.queryByText('Clear filters'), null);
+  await waitFor(() => assert.ok(!screen.queryByText('Email: be')));
+  assert.ok(!screen.queryByText('Clear filters'));
   await waitFor(() =>
     assert.equal(aRequests.at(-1), 'QUERY /api/api/users {"limit":50,"offset":0}'),
   );
@@ -181,7 +190,7 @@ test('DataTable opens the form of a row on a click, and an empty one to create',
   fireEvent.click(screen.getByText('Cancel'));
   fireEvent.click(screen.getByText('Create'));
   await waitFor(() => assert.equal(screen.getAllByText('Create').length, 3));
-  assert.equal(screen.queryByDisplayValue('Beto'), null);
+  assert.ok(!screen.queryByDisplayValue('Beto'));
 });
 
 test('DataTable shows only what the access of the page grants: no create, no save, no delete', async () => {
@@ -196,11 +205,11 @@ test('DataTable shows only what the access of the page grants: no create, no sav
   await waitFor(() => assert.ok(screen.getByText('Beto')));
 
   // No button to create; a row opens its form without save nor delete
-  assert.equal(screen.queryByText('Create'), null);
+  assert.ok(!screen.queryByText('Create'));
   fireEvent.click(screen.getByText('Beto'));
   await waitFor(() => assert.ok(screen.getByText('Edit')));
-  assert.equal(screen.queryByText('Save'), null);
-  assert.equal(screen.queryByText('Delete'), null);
+  assert.ok(!screen.queryByText('Save'));
+  assert.ok(!screen.queryByText('Delete'));
 });
 
 test('DataTable runs an action of the access from the menu of a row, after its confirmation', async () => {

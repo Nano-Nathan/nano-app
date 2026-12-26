@@ -23,6 +23,11 @@ export default class Formatter {
     return typeof fnFormat === 'function' ? fnFormat.call(this, oValue, oRow) : String(oValue);
   }
 
+  /** The tone of a value by its type, for its view to paint: `negative` for an amount under zero; none else */
+  public tone(oValue: unknown, sType: string): string | undefined {
+    return sType === 'money' && Number(oValue) < 0 ? 'negative' : undefined;
+  }
+
   /** The current locale of the app (`es`) */
   protected get locale(): string {
     return locale(this.oApp);

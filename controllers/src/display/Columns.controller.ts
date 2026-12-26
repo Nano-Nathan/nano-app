@@ -89,6 +89,12 @@ export default class ColumnsController extends ApiController {
     return this.formatter.format(oRow[name], display ?? type, oRow);
   }
 
+  /** The tone of a row's cell, as the formatter gives it for its value by its `display` or its type */
+  public tone(oRow: NanoObject, oField: FormField): string | undefined {
+    const { name, display, type = 'text' } = oField;
+    return this.formatter.tone(oRow[name], display ?? type);
+  }
+
   /** Drizzle's `with` of the related items its columns show, the label of each; none without a relation */
   protected relations(): Pick<QueryParams, 'with'> {
     const aWith = this.fields().flatMap(({ relation, options }) => {

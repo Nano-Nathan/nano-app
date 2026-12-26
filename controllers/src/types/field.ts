@@ -33,6 +33,8 @@ export type FormField = NanoObject &
     relation?: string;
     /** `true` leaves it out of its table until the user shows it */
     hidden?: boolean;
+    /** Width of its column in a table (`20rem`); the one of its type by default */
+    width?: string;
   };
 
 /** Items of a select: a path of the api store of its controller or fixed values, and the keys of each item it shows */

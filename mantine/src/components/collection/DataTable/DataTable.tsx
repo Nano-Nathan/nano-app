@@ -15,7 +15,7 @@ import {
 import { IconPlus, IconRefresh } from '@tabler/icons-react';
 import { TableController } from '@nano-app/controllers';
 import { createView } from '@nano-app/frontend';
-import { COLUMNS_VAR } from '../../../const';
+import { COLUMNS_VAR, TONES } from '../../../const';
 import { align, columns } from './const';
 import columnMenu from './components/columnMenu';
 import columnPicker from './components/columnPicker';
@@ -92,11 +92,22 @@ export default createView(TableController, table => {
                   onClick={() => table.open('edit', oRow)}
                   onKeyDown={oEvent => table.press(oEvent.key, oRow)}
                 >
-                  {aFields.map(oField => (
-                    <Table.Td key={oField.name} role="cell" ta={align(oField)}>
-                      {table.cell(oRow, oField)}
-                    </Table.Td>
-                  ))}
+                  {aFields.map(oField => {
+                    // Its text, whole on hover when its column cuts it, in the color of its tone
+                    const sText = table.cell(oRow, oField);
+                    const sTone = table.tone(oRow, oField);
+                    return (
+                      <Table.Td
+                        key={oField.name}
+                        role="cell"
+                        ta={align(oField)}
+                        c={sTone && TONES[sTone]}
+                        title={sText}
+                      >
+                        {sText}
+                      </Table.Td>
+                    );
+                  })}
                 </Table.Tr>
               ))}
             </Table.Tbody>

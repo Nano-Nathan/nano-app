@@ -67,6 +67,11 @@ export const PRIMARY_TINT = `color-mix(in srgb, var(--mantine-primary-color-fill
 export const PRIMARY_TEXT =
   'light-dark(var(--mantine-primary-color-light-color), var(--mantine-primary-color-4))';
 
+/** The color of the text of each tone of a cell, a shade of a color of the app's theme with the contrast of WCAG on light and on dark: `negative` (an amount under zero) its red */
+export const TONES: Record<string, string> = {
+  negative: 'light-dark(var(--mantine-color-red-8), var(--mantine-color-red-4))',
+};
+
 /** Mantine color of each kind of notification */
 export const NOTIFICATION_COLORS = {
   success: 'green',

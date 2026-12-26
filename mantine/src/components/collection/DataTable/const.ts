@@ -1,17 +1,16 @@
 import { token, TOKENS } from '../../../const';
 import type { FormField } from '@nano-app/controllers';
 
-/** The grid's columns of some fields: each as wide as its longest cell, sharing what is left */
+/** The grid's columns of some fields: each at least its `width`, else the width of its type (text's for a type without one), sharing what is left */
 export function columns(aFields: FormField[]): string {
-  return `repeat(${aFields.length}, minmax(max-content, 1fr))`;
-}
-
-/** The least width of a column of a type of field, text's for a type without one */
-export function columnWidth(sType: string = 'text'): string {
-  // The token of its type, else the one of text
-  const sToken = `column-${sType}`;
-  const sName = (sToken in TOKENS ? sToken : 'column-text') as keyof typeof TOKENS;
-  return token(sName);
+  return aFields
+    .map(({ type = 'text', width }) => {
+      // The token of its type, else the one of text
+      const sToken = `column-${type}`;
+      const sName = (sToken in TOKENS ? sToken : 'column-text') as keyof typeof TOKENS;
+      return `minmax(${width ?? token(sName)}, 1fr)`;
+    })
+    .join(' ');
 }
 
 /** The value of `aria-sort` of each direction of a column's sort */
