@@ -61,11 +61,11 @@
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.3",
-    "@mantine/core": "^9.9.1",
-    "@mantine/dates": "^9.9.1",
-    "@mantine/hooks": "^9.9.1",
-    "@mantine/notifications": "^9.9.1",
-    "@mantine/nprogress": "^9.9.1",
+    "@mantine/core": "^9.9.2",
+    "@mantine/dates": "^9.9.2",
+    "@mantine/hooks": "^9.9.2",
+    "@mantine/notifications": "^9.9.2",
+    "@mantine/nprogress": "^9.9.2",
     "@nano-app/controllers": "workspace:*",
     "@nano-app/frontend": "workspace:*",
     "@testing-library/dom": "^10.4.2",
@@ -78,7 +78,7 @@
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tsdown": "^0.23.11",
+    "tsdown": "^0.23.12",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   }
