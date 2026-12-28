@@ -62,7 +62,7 @@
     "zod": "^4.6.7"
   },
   "peerDependencies": {
-    "better-auth": "^1.7.31",
+    "better-auth": "^1.7.32",
     "drizzle-kit": "^1.0.0-rc.6",
     "drizzle-orm": "^1.0.0-rc.6",
     "kysely": "^0.29.10",
@@ -92,12 +92,12 @@
     "@types/morgan": "^1.9.10",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.20.0",
-    "better-auth": "^1.7.31",
+    "better-auth": "^1.7.32",
     "drizzle-kit": "1.0.0-rc.6",
     "drizzle-orm": "1.0.0-rc.6",
     "kysely": "^0.29.10",
     "pg": "^8.23.1",
-    "tsdown": "^0.23.11",
+    "tsdown": "^0.23.12",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   }
