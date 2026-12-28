@@ -70,6 +70,6 @@
   "dependencies": {
     "@types/nodemailer": "^8.0.2",
     "croner": "^11.2.1",
-    "nodemailer": "^10.6.10"
+    "nodemailer": "^11.2.0"
   }
 }
