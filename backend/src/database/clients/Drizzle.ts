@@ -53,7 +53,7 @@ export default class Drizzle extends DatabaseClient<DatabaseConfig> {
     // drizzle-kit is an optional dependency: imported only when a push is on
     const { pushSchema } = await import('drizzle-kit/api-postgres');
     const { getColumns } = await import('drizzle-orm');
-    const { isPgEnum } = await import('drizzle-orm/pg-core');
+    const { isPgEnum, pgSchema } = await import('drizzle-orm/pg-core');
 
     // Its tables, and the enums of their columns once each
     const aTables = Object.values(this.oConfig.relations).map(({ table }) => table);
@@ -63,10 +63,13 @@ export default class Drizzle extends DatabaseClient<DatabaseConfig> {
         .map(oColumn => oColumn.enum)
         .filter(isPgEnum),
     );
-    const oEntities = { ...[...aTables, ...oEnums] };
 
-    // Only in the Postgres schemas they use
-    const schemas = (await this.tables()).map(({ schema }) => schema);
+    // The Postgres schemas they use: public always exists
+    const schemas = [...new Set((await this.tables()).map(({ schema }) => schema))];
+    const aSchemas = schemas.filter(sSchema => sSchema !== 'public').map(sName => pgSchema(sName));
+    const oEntities = { ...[...aTables, ...oEnums, ...aSchemas] };
+
+    // Only in those schemas
     const { hints, apply } = await pushSchema(oEntities, this.oClient, {
       schemas,
       tables: undefined,
