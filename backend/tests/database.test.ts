@@ -112,3 +112,30 @@ describe('migrations', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not
     }
   });
 });
+
+describe('push', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' }, () => {
+  test('the enums of its tables are created, and kept on the next startup', async () => {
+    // A database of its own: a push owns the whole public schema
+    const { drizzle } = await import('drizzle-orm/node-postgres');
+    const oDb = drizzle(process.env.DATABASE_URL ?? '');
+    const sName = `push_test_${Date.now()}`;
+    await oDb.execute(`CREATE DATABASE "${sName}"`);
+    const oUrl = new URL(process.env.DATABASE_URL ?? '');
+    oUrl.pathname = sName;
+
+    try {
+      // The first startup creates the enums, the second finds them
+      for (const sStartup of ['first', 'second']) {
+        const oApp = await boot(
+          { schemaModule: resolve(`${FIXTURES}/enums.ts`), database: { push: true } },
+          { DATABASE_URL: oUrl.href },
+        );
+        oApp.child.kill('SIGKILL');
+        assert.match(oApp.output(), /READY/, `${sStartup}: ${oApp.output()}`);
+      }
+    } finally {
+      await oDb.execute(`DROP DATABASE "${sName}" WITH (FORCE)`);
+      await oDb.$client.end();
+    }
+  });
+});
