@@ -2,7 +2,7 @@ import { HEADING, heading, NANO_CLASSES, PRIMARY_TEXT } from '../../const';
 import { BORDER, GLASS, GROUND, LINE, MODAL_OVERLAY, MODAL_TRANSITION, VEIL, shade } from './const';
 import type { MantineTheme, MantineThemeOverride } from '@mantine/core';
 
-/** Theme of nano-app under the app's: its look as `CLAUDE.md` sets it ("UX standards"); the values an app can change are the `TOKENS` of the package */
+/** Theme of nano-app under the app's: its look as `DESIGN.md` sets it; the values an app can change are the `TOKENS` of the package */
 export const NANO_THEME: MantineThemeOverride = {
   respectReducedMotion: true,
   defaultRadius: 'md',
