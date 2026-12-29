@@ -4,6 +4,7 @@ import { DATE_KINDS, FIELD_TYPES, SCHEMAS } from './const';
 import type { Table } from 'drizzle-orm';
 import type { ZodType } from 'zod';
 import type {
+  Direction,
   ModelAction,
   ModelContext,
   ModelField,
@@ -15,19 +16,30 @@ import type {
 export default class DrizzleModel extends Model {
   private readonly sModel: string;
 
-  /** The table of a name in the app's relations, with the app's validations */
-  constructor(sModel: string, oValidations: ModelValidations = {}) {
+  /** The table of a name in the app's relations, with the app's validations and default order */
+  constructor(
+    sModel: string,
+    oValidations: ModelValidations = {},
+    oOrderBy?: NanoObject<Direction>,
+  ) {
     super();
     this.sModel = sModel;
     this.validations = oValidations;
+    this.orderBy = oOrderBy;
   }
 
-  /** Fails at startup when the app's relations have no such model */
-  protected async init({ relations }: NanoObject): Promise<void> {
-    if (relations?.[this.sModel]) return;
-    throw new NanoError(
-      `crud: the model "${this.sModel}" is not in the relations of the app's database. Add its table to \`defineRelations\`.`,
-    );
+  /** Fails at startup when the app's relations have no such model, or its table no column of its order */
+  protected async init(oParams: NanoObject): Promise<void> {
+    if (!oParams.relations?.[this.sModel])
+      throw new NanoError(
+        `crud: the model "${this.sModel}" is not in the relations of the app's database. Add its table to \`defineRelations\`.`,
+      );
+
+    // The columns of its default order
+    const oColumns = getTableColumns(this.table(oParams));
+    const sUnknown = Object.keys(this.orderBy ?? {}).find(sColumn => !oColumns[sColumn]);
+    if (sUnknown)
+      throw new NanoError(`crud: \`orderBy\` of "${this.sModel}" has no column "${sUnknown}".`);
   }
 
   /** Its columns with the type of their data; an enum's values as its options */
@@ -41,9 +53,13 @@ export default class DrizzleModel extends Model {
     });
   }
 
-  /** Its records, with Drizzle's relational query */
+  /** Its records, with Drizzle's relational query; an order ends in the id, so its pages never overlap */
   public list(oQuery: NanoObject, { params }: ModelContext): Promise<NanoObject[]> {
-    return params.db.query[this.sModel].findMany(oQuery);
+    // The id last, unless the order has it or the table lacks it
+    const { orderBy } = oQuery;
+    const { id } = getTableColumns(this.table(params));
+    const oOrder = orderBy && id && { orderBy: { ...orderBy, id: orderBy.id ?? 'asc' } };
+    return params.db.query[this.sModel].findMany({ ...oQuery, ...oOrder });
   }
 
   /** Inserts a record */

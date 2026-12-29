@@ -29,7 +29,13 @@ export default abstract class Auth {
     const { fromNodeHeaders, toNodeHandler } = await import('better-auth/node');
 
     // Its options, trusting the private proxies and with reset links to the frontend
-    const { database = { push: true }, advanced, basePath = AUTH_PATH, ...oRest } = oOptions;
+    const {
+      database = { push: true },
+      orderBy,
+      advanced,
+      basePath = AUTH_PATH,
+      ...oRest
+    } = oOptions;
     const oFullOptions = {
       ...oRest,
       basePath,
@@ -61,7 +67,7 @@ export default abstract class Auth {
       ? {
           // Its actions before the users, whose `/:id` would take their path
           ...actions(oAuth, fromNodeHeaders),
-          '/users': new AuthUsers(oAuth, fromNodeHeaders).route(),
+          '/users': new AuthUsers(oAuth, fromNodeHeaders, orderBy?.users).route(),
           '/roles': new AuthRoles(oAdmin).route(),
         }
       : {};

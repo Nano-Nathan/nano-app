@@ -183,6 +183,7 @@ createNanoApp({ auth: { emailAndPassword: { enabled: true } } });
 - Its endpoints answer an `ApiResponse`: `{ success: true, result: <Better Auth's answer> }`, and a failure `{ success: false, type: 'error', message: 'nano.auth.<code>', code }` with its status. Redirects go as they are, and `api.getSession` keeps Better Auth's answer.
 - With it on, every route of the app and of every plugin needs a session: `401 nano.error.notAuthenticated` without one.
 - Extra user fields go in `user.additionalFields`.
+- `orderBy.users` is the default order of the [users](#users), by one field: `orderBy: { users: { name: 'asc' } }`.
 - In production, Better Auth limits sign-in, sign-up and password reset per client IP.
 
 ### Permissions
@@ -225,6 +226,7 @@ With the admin plugin in `auth.plugins`, `<basePath>/users` manages its users wi
 - `POST` takes `email`, `name`, `role` and, optionally, `password`; `PUT` the fields to change.
 - `ban` and `unban` are actions on a user, as any route under the path of a table that takes a `POST` of `{ id }` (`DataTable` offers them from its access): they answer `400` `nano.error.notApplicable` when the user is already so, or is the one of the session, and `404` when it does not exist.
 - `QUERY` takes the body of crud over the fields of the user: `where` with a value (its equality) or `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in` and `ilike` as `%x%` (without case), as many as needed; `orderBy` with one field; `limit` and `offset`. Without `limit`, `100`. Dates compare in ISO. Anything else answers `400` `nano.error.invalidBody`.
+- A list whose body brings no `orderBy` takes `auth.orderBy.users`; the one of the body replaces it, an empty one (`{}`) too. A field the user lacks, or more than one, stops the startup. Better Auth sorts by one field: users with the same value have no fixed order between pages.
 
 ### Roles
 
@@ -251,7 +253,7 @@ A source of records with crud's contract on `{/:id}`: crud's tables, Better Auth
 - `fields(params)`, `list` and `permissions(action)` are abstract. `read` takes the first of `list` with `where: { id }` by default; `create`, `update` and `remove` answer `405` unless the subclass has them.
 - `fields()` answers `ModelField[]`: `{ name, type, options? }`, `type` one of `string`, `number`, `boolean`, `date`, `json`, and `options` the values of an enum.
 - Each method asks `permissions(action)` of its action: `read`, `create`, `update` or `delete`.
-- A list without `limit` brings `100`.
+- A list without `limit` brings `100`, and without `orderBy` takes the `orderBy` field of the subclass, none by default.
 - The body goes through `schema(action, params)`, `validations[action]` by default (`ModelValidations`: `read`, `create`, `update`): one that breaks it answers `400` `nano.error.invalidBody`. Without a schema it goes as it came.
 - `context` is `{ req, params }`: the request and the params of the route (`db`, `relations`, `session`). `init(params)` runs once when the route mounts.
 
