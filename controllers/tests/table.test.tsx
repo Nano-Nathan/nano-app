@@ -176,6 +176,24 @@ describe('table', () => {
     ]);
   });
 
+  test('a column without a label says that of its name before the fields of the table answer', async () => {
+    // Renders the labels of a column without one and of another with its own
+    const aColumns = [{ name: 'name' }, { name: 'age', label: 'app.age' }];
+    const Users = createView(TableController, users => (
+      <output>
+        {users
+          .fields()
+          .map(({ label }) => label)
+          .join(',')}
+      </output>
+    ));
+    renderApp(<Users path="/users" columns={aColumns} />);
+
+    // The first render, with no answer yet, has both
+    assert.equal(screen.getByRole('status').textContent, 'nano.label.name,app.age');
+    await waitFor(() => assert.equal(aRequests.length, 2));
+  });
+
   test('with columns it reads beside the rows the options of each column with a path, once', async () => {
     // Renders the users with a column of roles from their path
     const Users = createView(TableController, view);
@@ -507,7 +525,7 @@ describe('table', () => {
         label: 'i18n.nano.label.banned',
         text: 'i18n.nano.table.true, i18n.nano.table.false',
       },
-      { name: 'age', label: 'i18n.age', text: '18 – …' },
+      { name: 'age', label: 'i18n.nano.label.age', text: '18 – …' },
     ]);
     await waitFor(() => assert.equal(aRequests.length, 7));
     assert.deepEqual(JSON.parse(aRequests[6].split(' ').slice(2).join(' ')).where, {
