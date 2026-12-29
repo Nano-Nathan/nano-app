@@ -3,7 +3,7 @@ import { ACTIONS } from '../const';
 import { DEFAULT_LIMIT } from './const';
 import type { Request } from 'express';
 import type { ZodType } from 'zod';
-import type { ApiResponse, ModelField, NanoObject } from '@nano-app/core';
+import type { ApiResponse, Direction, ModelField, NanoObject } from '@nano-app/core';
 import type { Handler, Params, RouteEntry } from '../types/route';
 import type { ModelAction, ModelContext, ModelValidations } from '../types/model';
 
@@ -11,6 +11,9 @@ import type { ModelAction, ModelContext, ModelValidations } from '../types/model
 export default abstract class Model {
   /** Validations of its bodies by action; a subclass sets those it takes */
   protected validations: ModelValidations = {};
+
+  /** Order of a list whose query brings none; a subclass sets it */
+  protected orderBy?: NanoObject<Direction>;
 
   /** Its fields, with their type */
   public abstract fields(oParams: Params): Promise<ModelField[]>;
@@ -65,7 +68,8 @@ export default abstract class Model {
       const { body, fields } = params.onBeforeResult;
       const { id } = req.params;
       if (id) return Model.found(await this.read(String(id), body, { req, params }));
-      const values = await this.list({ limit: DEFAULT_LIMIT, ...body }, { req, params });
+      const oQuery = { limit: DEFAULT_LIMIT, orderBy: this.orderBy, ...body };
+      const values = await this.list(oQuery, { req, params });
       return { result: { values, ...(fields && { fields: await this.fields(params) }) } };
     };
 

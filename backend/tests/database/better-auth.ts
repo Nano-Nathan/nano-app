@@ -95,6 +95,66 @@ describe(
   },
 );
 
+describe(
+  'the default order of the users',
+  { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' },
+  () => {
+    test('sorts a list whose body brings no order', async () => {
+      // Boots with the users by name
+      const oApp = await boot({ ...CONFIG, authModule: resolve(`${FIXTURES}/order.ts`) }, ENV);
+      assert.match(oApp.output(), /READY/, oApp.output());
+
+      try {
+        // Signs up two users with the tag of this run, the last by name first
+        const sTag = `order${Date.now()}`;
+        const oHeaders: NanoObject<string> = {
+          'content-type': 'application/json',
+          origin: oApp.url,
+        };
+        for (const sName of ['beta', 'alpha']) {
+          const oSignUp = await request(oApp.url, '/auth/sign-up/email', {
+            method: 'POST',
+            headers: oHeaders,
+            body: JSON.stringify({
+              name: `${sName} ${sTag}`,
+              email: `${sName}-${sTag}@nano-app.test`,
+              password: 'a-long-password',
+            }),
+          });
+          assert.equal(oSignUp.status, 200, JSON.stringify(oSignUp.body));
+          oHeaders.cookie = oSignUp.headers.get('set-cookie')!.split(';')[0];
+        }
+        const fnNames = async (orderBy?: unknown) => {
+          const { body } = await request(oApp.url, '/auth/users', {
+            method: 'QUERY',
+            headers: oHeaders,
+            body: JSON.stringify({ where: { name: { ilike: `%${sTag}%` } }, orderBy }),
+          });
+          return body.result.values.map(({ name }: { name: string }) => name);
+        };
+
+        // By name without an order; the client's replaces it, an empty one too
+        const aNames = [`alpha ${sTag}`, `beta ${sTag}`];
+        assert.deepEqual(await fnNames(), aNames);
+        assert.deepEqual(await fnNames({ name: 'desc' }), [...aNames].reverse());
+        assert.equal((await fnNames({})).length, 2);
+      } finally {
+        oApp.child.kill('SIGKILL');
+      }
+    });
+
+    test('fails the startup by a field the user lacks', async () => {
+      // Boots with the users by an unknown field
+      const sModule = resolve(`${FIXTURES}/order-invalid.ts`);
+      const oApp = await boot({ ...CONFIG, authModule: sModule }, ENV);
+
+      // Checks that it exits saying why
+      assert.equal(await oApp.exited, 1);
+      assert.match(oApp.output(), /`orderBy.users` takes one field of the user/);
+    });
+  },
+);
+
 describe('Better Auth', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' }, () => {
   let oApp: Booted;
   let sCookie: string;
