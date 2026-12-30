@@ -122,11 +122,18 @@ describe('push', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
   let oAdmin: any;
   let oDb: any;
 
-  /** Starts the app, which pushes its tables, and stops it */
-  async function start(sStartup: string): Promise<void> {
+  /** Starts the app with Better Auth, which pushes the tables of a module, and stops it */
+  async function start(sStartup: string, sModule = 'push'): Promise<void> {
     const oApp = await boot(
-      { schemaModule: resolve(`${FIXTURES}/push.ts`), database: { push: true } },
-      { DATABASE_URL: oDb.$client.options.connectionString },
+      {
+        schemaModule: resolve(`${FIXTURES}/${sModule}.ts`),
+        authModule: resolve('tests/fixtures/auth/options.ts'),
+        database: { push: true },
+      },
+      {
+        DATABASE_URL: oDb.$client.options.connectionString,
+        BETTER_AUTH_SECRET: 'a-secret-only-for-the-tests-of-nano-app',
+      },
     );
     oApp.child.kill('SIGKILL');
     assert.match(oApp.output(), /READY/, `${sStartup}: ${oApp.output()}`);
@@ -174,5 +181,23 @@ describe('push', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
       .returning();
     assert.deepEqual(oEdited.createdAt, oNew.createdAt);
     assert.ok(oEdited.updatedAt > oNew.updatedAt);
+  });
+
+  test('the tables of Better Auth and their rows stay, without tables of the app and with them', async () => {
+    // A user, once its tables exist
+    await start('tables');
+    await oDb.execute(
+      `INSERT INTO nano_auth."user" (id, name, email, "emailVerified") VALUES ('kept', 'Kept', 'kept@nano-app.test', true)`,
+    );
+    const sTables = `SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'nano_auth' ORDER BY 1, 2`;
+    const { rows: aBefore } = await oDb.execute(sTables);
+
+    // Each app starts twice
+    for (const sModule of ['empty', 'empty', 'push', 'push']) {
+      await start(sModule, sModule);
+      assert.deepEqual((await oDb.execute(sTables)).rows, aBefore, sModule);
+      const { rows } = await oDb.execute('SELECT id FROM nano_auth."user"');
+      assert.deepEqual(rows, [{ id: 'kept' }], sModule);
+    }
   });
 });

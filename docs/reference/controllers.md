@@ -30,7 +30,7 @@ import { AuthController, TableController } from '@nano-app/controllers';
 
 ## AuthController
 
-Sign-up, sign-in, invitation, first sign-in, password reset and sign-out with Better Auth of the `api` store's backend.
+Sign-up, sign-in, invitation, password reset and sign-out with Better Auth of the `api` store's backend.
 
 | Field        | Default               |
 | ------------ | --------------------- |
@@ -39,39 +39,25 @@ Sign-up, sign-in, invitation, first sign-in, password reset and sign-out with Be
 | `login`      | the prop, or `/login` |
 | `token`      | the prop              |
 | `invitation` | the prop              |
-| `confirm`    | the prop              |
 
-| Method                    | Description                                                                                                                                                                                     |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `signIn(body, kind)`      | `POST /auth/sign-in/<kind>`. On `success`, goes to the `url` of the result (a provider) or to `home`.                                                                                           |
-| `signInWith(provider)`    | `signIn` with a social provider and, from its link, the `invitation`.                                                                                                                           |
-| `signUp(body, kind)`      | `POST /auth/sign-up/<kind>`. Same as `signIn`.                                                                                                                                                  |
-| `signOut()`               | `POST /auth/sign-out`. On `success`, goes to `login`.                                                                                                                                           |
-| `requestReset(email)`     | `POST /auth/request-password-reset` with `redirectTo`, `login` of this origin. On `success`, the message `nano.login.resetSent` and `signIn`.                                                   |
-| `resetPassword(password)` | `POST /auth/reset-password` with the token of the link. On `success`, the message `nano.login.passwordChanged` and `signIn`.                                                                    |
-| `accept(values)`          | `signUp` with the `invitation` of the link, the email as the name unless `values` bring one.                                                                                                    |
-| `setup(values)`           | `POST /auth/setup` with `email`, `password` and `redirectTo`, `login` of this origin. On `success`, the message `nano.login.confirmationSent`.                                                  |
-| `confirmEmail()`          | `POST /auth/setup/confirm` with `confirm`. On `success`, goes to `home`.                                                                                                                        |
-| `mode()`, `show(mode)`    | Its mode: `signIn` (the default), `signUp`, `forgot`, `reset` (the default with `token`), `accept` (with `invitation`), `setup` or `confirm`. With the prop `setup`, only the last two.         |
-| `send(values)`            | What its mode asks: signs in, signs up with the email as the name unless `values` bring one, asks the reset link, sets the new password, accepts the invitation or completes the first sign-in. |
+| Method                    | Description                                                                                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `signIn(body, kind)`      | `POST /auth/sign-in/<kind>`. On `success`, goes to the `url` of the result (a provider) or to `home`.                                                              |
+| `signInWith(provider)`    | `signIn` with a social provider and, from its link, the `invitation`.                                                                                              |
+| `signUp(body, kind)`      | `POST /auth/sign-up/<kind>`. Same as `signIn`.                                                                                                                     |
+| `signOut()`               | `POST /auth/sign-out`. On `success`, goes to `login`.                                                                                                              |
+| `requestReset(email)`     | `POST /auth/request-password-reset` with `redirectTo`, `login` of this origin. On `success`, the message `nano.login.resetSent` and `signIn`.                      |
+| `resetPassword(password)` | `POST /auth/reset-password` with the token of the link. On `success`, the message `nano.login.passwordChanged` and `signIn`.                                       |
+| `accept(values)`          | `POST /auth/accept-invitation` with the `invitation` of the link and `values`: `name`, `email` and `password`. Same as `signIn`.                                   |
+| `mode()`, `show(mode)`    | Its mode: `signIn` (the default), `signUp`, `forgot`, `reset` (the default with `token`), or `accept` (with `invitation`).                                         |
+| `send(values)`            | What its mode asks: signs in, signs up with the email as the name unless `values` bring one, asks the reset link, sets the new password or accepts the invitation. |
 
 - `signIn` and `signUp` send `callbackURL: home` and `errorCallbackURL`, the current page. The token of a reset link comes as the prop `token` (`createLoginPage` reads it from `?token=` on the server), so the first render is already `reset`. When its view mounts, an `?error=` (of a provider, or `INVALID_TOKEN` of a reset link) becomes the message `nano.auth.<error>`, and both are dropped from the URL.
 - Values beyond `email`, `password` and `name` are kept only when the backend declares them in `auth.user.additionalFields`.
 - Better Auth checks the `Origin` of every `POST`: add the frontend's URL to its `trustedOrigins`.
 - The reset link is mailed by the backend's `auth.emailAndPassword.sendResetPassword` (see the `mail` plugin); without it the request answers `nano.auth.RESET_PASSWORD_DISABLED`.
-- With `confirm` and no session, a sign-in shows `confirm` instead of going to `home`. The tokens of these links leave the URL too. See [Standard users](./backend#standard-users).
+- The token of an invitation leaves the URL too. See [Standard users](./backend#standard-users).
 - State: `/auth/mode` of `app`, `/auth/requests` of `api`.
-
-## InviteController
-
-Invites a user at the `api` store's backend. Prop: `login`, the page its link opens, `/login` by default.
-
-| Method           | Description                                                                                                      |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `invite(values)` | `POST /auth/invite` with `role`, `email` and `redirectTo`, `login` of this origin. On `success`, keeps the link. |
-| `url()`          | The link of the last invitation, none when its view mounts.                                                      |
-
-- State: `/invite/url` and `/invite/requests` of `api`.
 
 ## FieldController
 
@@ -183,26 +169,27 @@ It reads by pages of `limit` rows (`protected limit = 50`), with `offset`; how m
 
 A `ListController` whose rows open a form to create, edit and delete them, for `DataTable` of `@nano-app/mantine`. Its `columns` are also the fields of its form, with their `validation`, but those with `form: false` and, unless they say `form: true`, `createdAt` and `updatedAt`, which the backend fills; its state goes to `/table<path>` of `app`. Besides the methods of `ListController`:
 
-| Method               | Description                                                                                                                                 |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `open(action, row?)` | Opens over `row` the form (`edit`; empty without it), or over the form the confirmation of its deletion (`delete`) or of an action (`run`). |
-| `opened(action)`     | Whether the form (`edit`) or the confirmation (`delete`, `run`) is open; the form stays open under a confirmation.                          |
-| `press(key, row)`    | Opens the form of `row` when `key` is `Enter` (`OPEN_KEY`), as a click does.                                                                |
-| `row()`              | The row last opened, `{}` for a new one. It stays after `close()`, so a view keeps its title while it fades out.                            |
-| `write()`            | The write its form does: `update` of `row()` when it has an `id` (`0` too), `create` of a new one. `save()` sends it.                       |
-| `canSave()`          | Whether the user may do `write()`.                                                                                                          |
-| `canRemove()`        | Whether `row()` exists and the user may delete it.                                                                                          |
-| `isSaving()`         | Whether a write of `save()` or `remove()` is out; its reads do not count, unlike `isBusy()`.                                                |
-| `inputs()`           | The fields of its form: its columns but those with `form: false`.                                                                           |
-| `values()`           | The values its form starts with: those of its inputs in `row()`, so a write sends nothing else.                                             |
-| `save(values)`       | `PUT <path>/<id>` of `row()`, or `POST <path>` for a new one.                                                                               |
-| `remove()`           | `DELETE <path>/<id>` of `row()`.                                                                                                            |
-| `cancel()`           | Closes the confirmation, back to the form under it.                                                                                         |
-| `close()`            | Closes the form and the confirmation; a write that succeeds calls it.                                                                       |
-| `actions()`          | The actions on a row: each route under `path` the page's access grants `create` (`/users/ban` gives `ban`), one level down.                 |
-| `confirm(action)`    | Opens the confirmation of `action` on the row opened (`opened('run')`).                                                                     |
-| `pending()`          | The action of the confirmation.                                                                                                             |
-| `run()`              | Runs the action of the confirmation: `POST <path>/<action>` with `{ id }` of the row; then, as a write, closes and reads the rows again.    |
+| Method               | Description                                                                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open(action, row?)` | Opens over `row` the form (`edit`; empty without it), or over the form the confirmation of its deletion (`delete`) or of an action (`run`), or the link one gave (`link`).             |
+| `opened(action)`     | Whether the form (`edit`) the confirmation (`delete`, `run`) or the link of an action (`link`) is open; the form stays open under a confirmation.                                      |
+| `press(key, row)`    | Opens the form of `row` when `key` is `Enter` (`OPEN_KEY`), as a click does.                                                                                                           |
+| `row()`              | The row last opened, `{}` for a new one. It stays after `close()`, so a view keeps its title while it fades out.                                                                       |
+| `write()`            | The write its form does: `update` of `row()` when it has an `id` (`0` too), `create` of a new one. `save()` sends it.                                                                  |
+| `canSave()`          | Whether the user may do `write()`.                                                                                                                                                     |
+| `canRemove()`        | Whether `row()` exists and the user may delete it.                                                                                                                                     |
+| `isSaving()`         | Whether a write of `save()` or `remove()` is out; its reads do not count, unlike `isBusy()`.                                                                                           |
+| `inputs()`           | The fields of its form: its columns but those with `form: false`.                                                                                                                      |
+| `values()`           | The values its form starts with: those of its inputs in `row()`, so a write sends nothing else.                                                                                        |
+| `save(values)`       | `PUT <path>/<id>` of `row()`, or `POST <path>` for a new one.                                                                                                                          |
+| `remove()`           | `DELETE <path>/<id>` of `row()`.                                                                                                                                                       |
+| `link()`             | The `url` the last action gave.                                                                                                                                                        |
+| `cancel()`           | Closes the confirmation, back to the form under it, or the link.                                                                                                                       |
+| `close()`            | Closes the form and the confirmation; a write that succeeds calls it.                                                                                                                  |
+| `actions()`          | The actions on a row: each route under `path` the page's access grants `create` (`/users/ban` gives `ban`), one level down; when `row()` brings `actions`, only those, in their order. |
+| `confirm(action)`    | Opens the confirmation of `action` on the row opened (`opened('run')`).                                                                                                                |
+| `pending()`          | The action of the confirmation.                                                                                                                                                        |
+| `run()`              | Runs the action of the confirmation: `POST <path>/<action>` with `{ id }` of the row; then, as a write, closes and reads the rows again. A `url` in its result opens as a link.        |
 
 After a write that succeeds it closes the form and reads the rows again. The form's name is `table<path>`.
 

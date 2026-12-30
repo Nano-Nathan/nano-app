@@ -22,6 +22,7 @@ import columnPicker from './components/columnPicker';
 import ConfirmModal from './components/ConfirmModal';
 import Empty from './components/Empty';
 import EditPanel from './components/EditPanel';
+import LinkModal from './components/LinkModal';
 import type { CSSProperties } from 'react';
 import type { NanoObject } from '@nano-app/core/types/objects';
 
@@ -134,6 +135,7 @@ export default createView(TableController, table => {
         loading={table.isSaving()}
         onConfirm={table.run}
       />
+      <LinkModal table={table} />
     </Paper>
   );
 });

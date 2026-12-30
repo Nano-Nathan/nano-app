@@ -9,10 +9,11 @@ import {
   HEADINGS,
   LOGIN_FIELDS,
   LOGIN_MODES,
+  NAME_FIELD,
   RESET_FIELDS,
-  SETUP_FIELDS,
 } from '../../const';
 import GoogleIcon from './components/GoogleIcon';
+import type { FormField } from '@nano-app/controllers';
 import type { LoginProvider } from '../../types/login';
 
 /** Login card: the providers, the form of the current mode, and the link to the mode it goes to */
@@ -26,9 +27,10 @@ export default createView(
       signUp: signUpFields,
       forgot: FORGOT_FIELDS,
       reset: RESET_FIELDS,
-      accept: signUpFields,
-      setup: SETUP_FIELDS,
-      confirm: [],
+      accept: [
+        NAME_FIELD,
+        ...signUpFields.filter(({ name }: FormField) => name !== NAME_FIELD.name),
+      ],
     };
     const { entry, subtitle, submit, question, link, to } = LOGIN_MODES[sMode];
     return (
@@ -77,7 +79,7 @@ export default createView(
               {auth.text(`nano.login.${submit}`)}
             </Button>
           </Form>
-          {to && (signUp || !entry) && (
+          {(signUp || !entry) && (
             <Text c="dimmed" ta="center">
               {auth.text(`nano.login.${question}`)}{' '}
               <Anchor component="button" type="button" fw={600} onClick={() => auth.show(to)}>

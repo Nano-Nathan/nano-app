@@ -22,18 +22,16 @@ const OPTIONS: AuthOptions = {
     admin({
       adminRoles: ['trainer'],
       defaultRole: 'student',
-      roles: { trainer: adminAc, student: userAc },
+      // The manager may do as much as the trainer, without being of the `adminRoles`
+      roles: { trainer: adminAc, manager: adminAc, student: userAc },
     }),
   ],
   // Each link on the output, for the test to read it
-  admin: {
-    password: process.env.INITIAL_PASSWORD,
-    sendConfirmation: async ({ email, url }) => {
-      process.stdout.write(`CONFIRM ${email} ${url}\n`);
-    },
-  },
+  admin: { email: process.env.ADMIN_EMAIL },
   invitations: {
+    login: 'https://app.test/login',
     sendInvitation: async ({ email, role, url }) => {
+      if (process.env.MAIL_FAILS) throw new Error(`No server for ${url}`);
       process.stdout.write(`INVITE ${email} ${role} ${url}\n`);
     },
   },

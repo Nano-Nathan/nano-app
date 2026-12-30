@@ -215,55 +215,49 @@ A route asks for permissions of Better Auth's [admin plugin](https://www.better-
 ```
 
 - It checks the same permissions the routes ask, with the role of the user; a route without them, or public, is granted to any session.
-- Also `setup`: whether the first sign-in of the [initial admin](#standard-users) is pending.
 - Worked out once per role, after every route is mounted. It is what the UI shows: each request is still checked.
 
 ### Standard users
 
-The first admin of the app and the invitations, each off without its option. Both need Better Auth's admin plugin and `emailAndPassword.enabled`: the startup fails without them. The highest role is the `adminRoles` of that plugin (`admin` by default).
+The first admin of the app and the invitations, each off without its option. The invitations need Better Auth's admin plugin and `emailAndPassword.enabled`, and the first admin needs the invitations with `sendInvitation`: the startup fails without them. The highest role is the `adminRoles` of that plugin (`admin` by default).
 
-| Option                       | Default              | Description                                                                  |
-| ---------------------------- | -------------------- | ---------------------------------------------------------------------------- |
-| `admin.password`             | none                 | Password of the initial admin. Without it nobody is created.                 |
-| `admin.email`                | `admin@nano-app.com` | Email it signs in with until its first sign-in is complete.                  |
-| `admin.sendConfirmation`     | required             | `({ email, url })`: sends the link that confirms its real email.             |
-| `invitations`                | off                  | `{}` turns them on. The startup fails with `emailAndPassword.disableSignUp`. |
-| `invitations.sendInvitation` | none                 | `({ email, role, url })`: sends the link of an invitation.                   |
+| Option                       | Default  | Description                                                                                           |
+| ---------------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| `admin.email`                | none     | Real email of the first admin. Without it nobody is created.                                          |
+| `invitations`                | off      | Turns them on.                                                                                        |
+| `invitations.login`          | required | Url of the login their links open (`https://app.com/login`), which gets `?invitation=` and `&email=`. |
+| `invitations.sendInvitation` | none     | `({ email, role, url })`: sends the link of an invitation.                                            |
 
-| Endpoint                   | Body                              | Who               | Answer                                                       |
-| -------------------------- | --------------------------------- | ----------------- | ------------------------------------------------------------ |
-| `POST /auth/invite`        | `role`, `email`, `redirectTo`     | The `adminRoles`  | `{ url }`: `redirectTo` with `?invitation=` and `&email=`    |
-| `POST /auth/setup`         | `password`, `email`, `redirectTo` | The initial admin | Changes its password and sends `redirectTo` with `?confirm=` |
-| `POST /auth/setup/confirm` | `token`                           | The initial admin | Takes the email, closes its sessions and opens a new one     |
-
-- The initial admin is created at startup only when there are no users, with the first of the `adminRoles`.
-- Until it confirms an email it reaches nothing but these endpoints, the sign-in and the sign-out: any other answers `403 nano.auth.SETUP_REQUIRED`. Its `get-session` answers `setup: true` and an empty `access`.
-- The link that confirms the email lasts 1 hour. Until then it still signs in with the initial email, so an email written wrong is corrected with another `setup`.
-- Keep `admin.email` as it was while its first sign-in is pending: it is how the backend knows that user.
-- An invitation lasts 7 days and works once. The sign-up sends its token as `invitation`, or `/auth/sign-in/social` in its `additionalData`, and gets its role. Only its email signs up: another answers `nano.auth.INVITATION_EMAIL` and does not use it.
-- With invitations on, a provider that gives an email as verified signs in the user of that email, verified or not here: `account.accountLinking.requireLocalEmailVerified` is `false` unless the app sets it.
-- With invitations on, a sign-up without one answers `403 nano.auth.INVITATION_REQUIRED`, a new account of a social provider too. An admin still creates [users](#users) without one.
-- `redirectTo` must be an origin of `trustedOrigins`.
+- A user is created without a way to sign in: a password or an account of a provider registers it. With invitations on, that first time needs the link of its invitation. Until then Google answers `nano.auth.INVITATION_REQUIRED`, and a reset of the password answers as for an email without a user and mails nothing.
+- An invitation lasts 7 days, works once and only for the email its user has; a new one replaces it. The [actions on the users](#users) invite, send again and cancel.
+- `POST /auth/accept-invitation` with `invitation` (its token), `email`, `password` and `name` registers the user, who keeps its id, its role and its data, and opens its session. `/auth/sign-in/social` takes the token in its `additionalData`. Another email answers `403 nano.auth.INVITATION_EMAIL` and does not use it; a link used, cancelled, replaced or expired, `403 nano.auth.INVITATION_REQUIRED`.
+- Nobody signs up: `/auth/sign-up/email` always answers `403 nano.auth.INVITATION_REQUIRED`.
+- The first admin is created at startup only when there are no users, with the first of the `adminRoles`, and is mailed its invitation. While it is not registered, a startup without an invitation in force mails another. A mail that fails is logged without its link, and the app starts the same.
+- With invitations on, a provider that gives an email as verified signs in the registered user of that email, verified or not here: `account.accountLinking.requireLocalEmailVerified` is `false` unless the app sets it.
 
 ### Users
 
 With the admin plugin in `auth.plugins`, `<basePath>/users` manages its users with the contract of crud, for `DataTable` of `@nano-app/mantine`:
 
-| Request                    | Answer                                                              | Permission     |
-| -------------------------- | ------------------------------------------------------------------- | -------------- |
-| `GET /auth/users`          | The list in `result`: `{ values }`                                  | `user: list`   |
-| `GET /auth/users/<id>`     | One user                                                            | `user: list`   |
-| `QUERY /auth/users{/<id>}` | The list, filtered and sorted by the body                           | `user: list`   |
-| `POST /auth/users`         | The created user                                                    | `user: create` |
-| `PUT /auth/users/<id>`     | The updated user                                                    | `user: update` |
-| `DELETE /auth/users/<id>`  | The deleted user                                                    | `user: delete` |
-| `POST /auth/users/ban`     | Bans the user of `{ id }`: it cannot sign in and its sessions close | `user: ban`    |
-| `POST /auth/users/unban`   | Unbans the user of `{ id }`                                         | `user: ban`    |
+| Request                     | Answer                                                              | Permission     |
+| --------------------------- | ------------------------------------------------------------------- | -------------- |
+| `GET /auth/users`           | The list in `result`: `{ values }`                                  | `user: list`   |
+| `GET /auth/users/<id>`      | One user                                                            | `user: list`   |
+| `QUERY /auth/users{/<id>}`  | The list, filtered and sorted by the body                           | `user: list`   |
+| `POST /auth/users`          | The created user                                                    | `user: create` |
+| `PUT /auth/users/<id>`      | The updated user                                                    | `user: update` |
+| `DELETE /auth/users/<id>`   | The deleted user                                                    | `user: delete` |
+| `POST /auth/users/ban`      | Bans the user of `{ id }`: it cannot sign in and its sessions close | `user: ban`    |
+| `POST /auth/users/unban`    | Unbans the user of `{ id }`                                         | `user: ban`    |
+| `POST /auth/users/invite`   | Invites the user of `{ id }`: `{ url }`, the link, mailed too       | `user: create` |
+| `POST /auth/users/reinvite` | The same, in the place of the invitation in force                   | `user: create` |
+| `POST /auth/users/uninvite` | Cancels the invitation of the user of `{ id }`, who stays           | `user: create` |
 
 - It is a [Model](#model): `fields: true` in a `QUERY` body adds the fields of the user with their type; a user that does not exist answers `404`.
 - Reads go through Better Auth's `internalAdapter`, past the checks of the admin plugin: the route asks `user: list` itself. Writes call the admin plugin with the session of the request: Better Auth checks it too.
 - `POST` takes `email`, `name`, `role` and, optionally, `password`; `PUT` the fields to change.
-- `ban` and `unban` are actions on a user, as any route under the path of a table that takes a `POST` of `{ id }` (`DataTable` offers them from its access): they answer `400` `nano.error.notApplicable` when the user is already so, or is the one of the session, and `404` when it does not exist.
+- The last five are actions on a user, as any route under the path of a table that takes a `POST` of `{ id }` (`DataTable` offers them from its access). Each user of a list brings in `actions` the names of those that apply to it; any other answers `400` `nano.error.notApplicable`, and `404` when the user does not exist.
+- Nobody bans oneself. The three of the invitations exist with [`invitations`](#standard-users) on, only for the `adminRoles`: `invite` without one in force, `reinvite` and `uninvite` with it, none for a registered user. No list shows a link.
 - `QUERY` takes the body of crud over the fields of the user: `where` with a value (its equality) or `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in` and `ilike` as `%x%` (without case), as many as needed; `orderBy` with one field; `limit` and `offset`. Without `limit`, `100`. Dates compare in ISO. Anything else answers `400` `nano.error.invalidBody`.
 - A list whose body brings no `orderBy` takes `auth.orderBy.users`; the one of the body replaces it, an empty one (`{}`) too. A field the user lacks, or more than one, stops the startup. Better Auth sorts by one field: users with the same value have no fixed order between pages.
 
