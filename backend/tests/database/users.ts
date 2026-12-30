@@ -275,6 +275,15 @@ describe('standard users', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is
     assertBack(await google('nobody@nano-app.test'), 'INVITATION_REQUIRED');
   });
 
+  test('an origin it does not trust answers an ApiResponse too', async () => {
+    const { status, body } = await request(oApp.url, '/auth/sign-in/email', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://evil.test', cookie: sOwner },
+      body: JSON.stringify({ email: OWNER, password: PASSWORD }),
+    });
+    assert.deepEqual([status, body.type, body.message], [403, 'error', 'nano.auth.INVALID_ORIGIN']);
+  });
+
   test('a user created is not invited, and does not get in on its own', async () => {
     const { email, id } = await create('created@nano-app.test');
     assert.deepEqual(await actionsOf(id), ['invite', 'ban']);

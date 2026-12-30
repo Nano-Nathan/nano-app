@@ -37,12 +37,15 @@ export default class ListController extends FiltersController {
     return this.page(this.pages().length - 1)?.length === this.limit;
   }
 
-  /** Reads the next page, unless the last came short or a request is out */
-  public more(): Promise<ApiResponse> | undefined {
+  /** Reads the next page, unless the last came short or a request is out; a page that fails is asked again */
+  public async more(): Promise<ApiResponse | undefined> {
     if (!this.hasMore() || this.isBusy()) return undefined;
     const iPage = this.pages().length;
     this.set('/pages', iPage + 1);
-    return this.QUERY(this.props.path, this.query(iPage));
+    const oResponse = await this.QUERY(this.props.path, this.query(iPage));
+    // Back to the pages it had, unless they started again meanwhile
+    if (!oResponse.success && this.pages().length > iPage) this.set('/pages', iPage);
+    return oResponse;
   }
 
   /** Reads more rows when what is left to scroll is less than what shows */

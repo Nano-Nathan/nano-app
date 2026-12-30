@@ -23,7 +23,7 @@ import { AuthController, TableController } from '@nano-app/controllers';
 | `toggle()`    | Switches the flag.                                                                                                     |
 | `isBusy()`    | Whether a request of this controller is out, counted at `<root>/requests` of `api`; of the whole store without `root`. |
 
-- A request of a controller answered `403` renders the page again (`router.refresh()`), so the access of its session is the backend's.
+- A request of a controller answered `401` or `403` renders the page again (`router.refresh()`), so its session and its access are the backend's: a page that asks a session goes to its login once it ended.
 
 - Options are `protected` fields set by a subclass. A field without a default is `abstract`.
 - Change a method by extending: `class X extends AuthController`, the original through `super`.
@@ -45,14 +45,14 @@ Sign-up, sign-in, invitation, password reset and sign-out with Better Auth of th
 | `signIn(body, kind)`      | `POST /auth/sign-in/<kind>`. On `success`, goes to the `url` of the result (a provider) or to `home`.                                                              |
 | `signInWith(provider)`    | `signIn` with a social provider and, from its link, the `invitation`.                                                                                              |
 | `signUp(body, kind)`      | `POST /auth/sign-up/<kind>`. Same as `signIn`.                                                                                                                     |
-| `signOut()`               | `POST /auth/sign-out`. On `success`, goes to `login`.                                                                                                              |
+| `signOut()`               | `POST /auth/sign-out`. On `success`, loads `login` again, so nothing read stays in the browser.                                                                    |
 | `requestReset(email)`     | `POST /auth/request-password-reset` with `redirectTo`, `login` of this origin. On `success`, the message `nano.login.resetSent` and `signIn`.                      |
 | `resetPassword(password)` | `POST /auth/reset-password` with the token of the link. On `success`, the message `nano.login.passwordChanged` and `signIn`.                                       |
 | `accept(values)`          | `POST /auth/accept-invitation` with the `invitation` of the link and `values`: `name`, `email` and `password`. Same as `signIn`.                                   |
 | `mode()`, `show(mode)`    | Its mode: `signIn` (the default), `signUp`, `forgot`, `reset` (the default with `token`), or `accept` (with `invitation`).                                         |
 | `send(values)`            | What its mode asks: signs in, signs up with the email as the name unless `values` bring one, asks the reset link, sets the new password or accepts the invitation. |
 
-- `signIn` and `signUp` send `callbackURL: home` and `errorCallbackURL`, the current page. The token of a reset link comes as the prop `token` (`createLoginPage` reads it from `?token=` on the server), so the first render is already `reset`. When its view mounts, an `?error=` (of a provider, or `INVALID_TOKEN` of a reset link) becomes the message `nano.auth.<error>`, and both are dropped from the URL.
+- `signIn` and `signUp` send `callbackURL: home` and `errorCallbackURL`, the current page. The token of a reset link comes as the prop `token` (`createLoginPage` reads it from `?token=` on the server), so the first render is already `reset`. When its view mounts, an `?error=` (of a provider, or `INVALID_TOKEN` of a reset link) becomes the message `nano.auth.<error>`, and both are dropped from the URL. The token of a reset link goes to `POST /auth/check-reset-token`: one used or expired shows its message and the mode `forgot`.
 - Values beyond `email`, `password` and `name` are kept only when the backend declares them in `auth.user.additionalFields`.
 - Better Auth checks the `Origin` of every `POST`: add the frontend's URL to its `trustedOrigins`.
 - The reset link is mailed by the backend's `auth.emailAndPassword.sendResetPassword` (see the `mail` plugin); without it the request answers `nano.auth.RESET_PASSWORD_DISABLED`.
@@ -102,7 +102,7 @@ A `FieldController` of a field that chooses among options (`Select`): fixed valu
 | any other     | Passed as is to its view (`disabled`).                                                                                                                                                                                                                                                                                                                       |
 
 - `USER_COLUMN` is the field of a row's user: `userId`, a select of `/auth/users` that shows its name through the relation `user` ([`authUser`](./backend#nano-appbackenddrizzle)). Spread it to change a key (`{ ...USER_COLUMN, hidden: true }`).
-- An empty text or `null` is kept as `undefined`.
+- An empty text or `null` is kept as `undefined`; `TableController` sends as `null` the ones its row had.
 - State: `/form/<form>/values/<name>` and `/form/<form>/errors/<name>` of `app`.
 - To show only the field's messages, put `noValidate` on the `<form>`.
 
@@ -143,7 +143,7 @@ Its columns come from `ColumnsController` (`display/Columns.controller.ts`), whi
 | `checked(field)`         | The text of each choice `field` filters by.                                                                                                                                                                                                                                     |
 | `range(field, bounds)`   | Filters by `field` between `[from, to]`, each parsed as its type, `''` or `null` open; both open stops filtering by it. Reads the rows.                                                                                                                                         |
 | `search(field, text)`    | Filters by `text` of `field`; an empty one stops filtering by it. Reads the rows.                                                                                                                                                                                               |
-| `chips()`                | Each filter as a view shows it: `{ name, label, text }`, the text the labels of its choices, its text, or `from – to` with `…` for an open bound.                                                                                                                               |
+| `chips()`                | Each filter as a view shows it: `{ name, label, text }`, the text the labels of its choices, its text, or `from – to` as its cells write them, with `…` for an open bound.                                                                                                      |
 | `toggleMenu(field)`      | Opens the menu of the column of `field`, closing any other, or closes it when it is open.                                                                                                                                                                                       |
 | `closeMenu()`            | Closes the menu of a column; `sort`, `search` and `range` close it too, `check` does not.                                                                                                                                                                                       |
 | `menuOpened(field)`      | Whether the menu of the column of `field` is open.                                                                                                                                                                                                                              |
@@ -158,17 +158,17 @@ Its columns come from `ColumnsController` (`display/Columns.controller.ts`), whi
 | `error()`                | The key of the text of why it has nothing to show: `nano.table.forbidden` after a `403`, `nano.table.error` when the read of its first page or of its fields failed and it has none from before; `rows()` is empty meanwhile.                                                   |
 | `allowed(action)`        | Whether the user may do `action` (`create`, `update`, `delete`) on its `path`, as `can(path, action)`.                                                                                                                                                                          |
 | `hasMore()`              | Whether its last page came full (`limit` rows), so there may be more.                                                                                                                                                                                                           |
-| `more()`                 | Reads the next page, unless the last came short or a request is out.                                                                                                                                                                                                            |
+| `more()`                 | Reads the next page, unless the last came short or a request is out. One that fails is asked again the next time.                                                                                                                                                               |
 | `scroll(box)`            | Calls `more()` when what is left to scroll of `box` (`scrollTop`, `scrollHeight`, `clientHeight`; an element gives them) is less than what shows.                                                                                                                               |
 | `refresh()`              | Reads again every page read, with its filters and its sort, and the options of its columns with `options.path`, even when already read; its rows stay meanwhile. The fields of the table too, when their read failed.                                                           |
 
-A filter becomes crud's `where` by the `type` of its field, as `FIELD_TYPES` (`controllers/src/const.ts`) says: `select` takes the values marked as `in`; `switch` equals the one marked, and both marked do not filter; `number` takes `{ from, to }` as `gte` and `lte`; `date` takes `{ from, to }` of `YYYY-MM-DD` as `gte` the start of `from` and `lt` the start of the day after `to`, in the user's time zone and sent in ISO; any other type, `ilike` `%value%`. Its sort and filters are `<root>/sort` and `<root>/filters` of `app`; a subclass reads its rows again with `read()`.
+A filter becomes crud's `where` by the `type` of its field, as `FIELD_TYPES` (`controllers/src/const.ts`) says: `select` takes the values marked as `in`; `switch` equals the one marked, and both marked do not filter; `number` takes `{ from, to }` as `gte` and `lte`; `date` takes `{ from, to }` of `YYYY-MM-DD` as `gte` the start of `from` and `lt` the start of the day after `to`, in the user's time zone and sent in ISO, or both days as they are (`gte`, `lte`) when the model marks the field `day`, a date without time; any other type, `ilike` `%value%`. Its sort and filters are `<root>/sort` and `<root>/filters` of `app`; a subclass reads its rows again with `read()`.
 
 It reads by pages of `limit` rows (`protected limit = 50`), with `offset`; how many it read is `<root>/pages`. A sort or a filter goes back to the first page; `read()`, after a write, reads again every page read.
 
 ## TableController
 
-A `ListController` whose rows open a form to create, edit and delete them, for `DataTable` of `@nano-app/mantine`. Its `columns` are also the fields of its form, with their `validation`, but those with `form: false` and, unless they say `form: true`, `createdAt` and `updatedAt`, which the backend fills; its state goes to `/table<path>` of `app`. Besides the methods of `ListController`:
+A `ListController` whose rows open a form to create, edit and delete them, for `DataTable` of `@nano-app/mantine`. Its `columns` are also the fields of its form, with their `validation`, but those with `form: false` and, unless they say `form: true`, `id`, `createdAt` and `updatedAt`, which the backend fills; its state goes to `/table<path>` of `app`. Besides the methods of `ListController`:
 
 | Method               | Description                                                                                                                                                                            |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

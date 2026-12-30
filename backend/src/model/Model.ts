@@ -39,7 +39,7 @@ export default abstract class Model {
 
   /** Creates a record; 405 for a source that does not */
   public async create(_oBody: NanoObject, _oContext: ModelContext): Promise<NanoObject> {
-    throw new NanoError('Method POST not implemented', 405);
+    throw new NanoError('nano.error.methodNotAllowed', 405);
   }
 
   /** Updates the record of an id; 405 for a source that does not */
@@ -48,12 +48,12 @@ export default abstract class Model {
     _oBody: NanoObject,
     _oContext: ModelContext,
   ): Promise<NanoObject | undefined> {
-    throw new NanoError('Method PUT not implemented', 405);
+    throw new NanoError('nano.error.methodNotAllowed', 405);
   }
 
   /** Deletes the record of an id and gives it; 405 for a source that does not */
   public async remove(_sId: string, _oContext: ModelContext): Promise<NanoObject | undefined> {
-    throw new NanoError('Method DELETE not implemented', 405);
+    throw new NanoError('nano.error.methodNotAllowed', 405);
   }
 
   /** The schema of an action's body: its validation, none by default */
@@ -102,10 +102,14 @@ export default abstract class Model {
     };
   }
 
-  /** The body as the schema of its action gives it, a read's `fields` apart; 400 `nano.error.invalidBody` when it breaks it */
+  /** The body as the schema of its action gives it, a read's `fields` apart; 400 `nano.error.invalidBody` when it breaks it, 405 for a write without its id */
   private parse(oReq: Request, sMethod: string, oParams: Params): NanoObject {
-    // A read asks for the fields apart from its query
+    // An update and a delete are of one record
     const sAction = ACTIONS[sMethod];
+    if (!oReq.params.id && ['update', 'delete'].includes(sAction))
+      throw new NanoError('nano.error.methodNotAllowed', 405);
+
+    // A read asks for the fields apart from its query
     const { fields, ...oQuery } = oReq.body ?? {};
     const oInput =
       sAction === 'read'

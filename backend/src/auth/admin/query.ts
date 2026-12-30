@@ -1,16 +1,17 @@
 import { z } from 'zod';
-import { COMPARE, DIRECTION, FILTER } from './const';
+import { COMPARE, DIRECTION, filter } from './const';
 import type { Where } from 'better-auth';
 import type { Direction, Filter, NanoObject } from '@nano-app/core';
 
 /** The arguments of `internalAdapter.listUsers`: limit, offset, sort and filters */
 type ListArgs = [number?, number?, { field: string; direction: Direction }?, Where[]?];
 
-/** Schema of a body of crud's `QUERY` that Better Auth's list can take: the fields of its table, one sort */
-export function schema(aFields: [string, ...string[]]): z.ZodType {
-  const oField = z.enum(aFields);
+/** Schema of a body of crud's `QUERY` that Better Auth's list can take: the fields of its table, each filtered as its type, one sort */
+export function schema(oFields: NanoObject): z.ZodType {
+  const oField = z.enum(Object.keys(oFields));
+  const aFilters = Object.entries(oFields).map(([sName, { type }]) => [sName, filter(type)]);
   return z.strictObject({
-    where: z.partialRecord(oField, FILTER).optional(),
+    where: z.strictObject(Object.fromEntries(aFilters)).partial().optional(),
     orderBy: z
       .partialRecord(oField, DIRECTION)
       .refine(oOrder => Object.keys(oOrder).length <= 1)

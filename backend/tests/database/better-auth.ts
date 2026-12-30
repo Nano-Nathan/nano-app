@@ -351,6 +351,11 @@ describe('Better Auth', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is no
       { where: { nowhere: 'x' } },
       { where: { OR: [{ name: 'x' }] } },
       { where: { name: { like: 'x%' } } },
+      // Nor a value of another type than its field
+      { where: { createdAt: 'yesterday' } },
+      { where: { createdAt: { ilike: '%2026%' } } },
+      { where: { emailVerified: 'yes' } },
+      { where: { name: 1 } },
     ]) {
       const { status, body } = await fnSend('QUERY', oBody);
       assert.deepEqual([status, body.message], [400, 'nano.error.invalidBody']);
@@ -381,12 +386,59 @@ describe('Better Auth', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is no
     const aMatch = oApp.output().match(new RegExp(`RESET ${sPage}\\?token=(\\w+)`));
     assert.ok(aMatch, oApp.output());
 
+    // Its link works until it is used
+    const fnCheck = (token: string) =>
+      request(oApp.url, '/auth/check-reset-token', { ...oInit, body: JSON.stringify({ token }) });
+    assert.equal((await fnCheck(aMatch[1])).status, 200);
+
     // Its token sets the new password
     const oReset = await request(oApp.url, '/auth/reset-password', {
       ...oInit,
       body: JSON.stringify({ newPassword: 'another-long-password', token: aMatch[1] }),
     });
     assert.equal(oReset.status, 200, JSON.stringify(oReset.body));
+    const oUsed = await fnCheck(aMatch[1]);
+    assert.deepEqual([oUsed.status, oUsed.body.message], [400, 'nano.auth.INVALID_TOKEN']);
+  });
+
+  test('a user takes its email without a name, keeps its required fields and its own role', async () => {
+    // A request of the session, and a user without a name
+    const fnSend = (sPath: string, sMethod: string, oBody?: NanoObject) =>
+      request(oApp.url, sPath, {
+        method: sMethod,
+        headers: { 'content-type': 'application/json', origin: oApp.url, cookie: sCookie },
+        body: oBody && JSON.stringify(oBody),
+      });
+    const email = `nameless${Date.now()}@nano-app.test`;
+    const { body: oCreated } = await fnSend('/auth/users', 'POST', { email, role: 'user' });
+    assert.equal(oCreated.result.name, email);
+
+    // A blank name or an empty required field answers 400
+    const sPath = `/auth/users/${oCreated.result.id}`;
+    for (const oBody of [{ name: '  ' }, { name: null }, { email: null }]) {
+      const { status, body } = await fnSend(sPath, 'PUT', oBody);
+      assert.deepEqual([status, body.message], [400, 'nano.error.invalidBody']);
+    }
+
+    // The role of another one changes; its own stays, though its form may send it as it is
+    assert.equal((await fnSend(sPath, 'PUT', { role: 'admin' })).status, 200);
+    const { body: oSession } = await fnSend('/auth/get-session', 'GET');
+    const { id, role } = oSession.result.user;
+    const oOwn = await fnSend(`/auth/users/${id}`, 'PUT', { role: 'user' });
+    assert.deepEqual(
+      [oOwn.status, oOwn.body.message],
+      [400, 'nano.auth.YOU_CANNOT_CHANGE_YOUR_ROLE'],
+    );
+    assert.equal((await fnSend(`/auth/users/${id}`, 'PUT', { name: 'User', role })).status, 200);
+
+    // Removes the user
+    await fnSend(sPath, 'DELETE');
+  });
+
+  test('a path Better Auth does not have answers an ApiResponse too', async () => {
+    const { status, body } = await request(oApp.url, '/auth/nowhere');
+    assert.equal(status, 404);
+    assert.deepEqual(body, { success: false, type: 'error', message: 'nano.error.notFound' });
   });
 
   test("/auth/users and /auth/roles answer the rest of crud's contract", async () => {
@@ -511,6 +563,8 @@ describe('Better Auth', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is no
     for (const _iTry of [1, 2, 3]) await fnSignIn('198.51.100.1, 203.0.113.1');
     const oLimited = await fnSignIn('198.51.100.1, 203.0.113.1');
     assert.equal(oLimited.status, 429);
+    assert.equal(oLimited.body.type, 'error');
+    assert.equal(oLimited.body.message, 'nano.error.tooManyRequests');
 
     // Another client with the same forged IP keeps its own count
     const oOther = await fnSignIn('198.51.100.1, 203.0.113.2');

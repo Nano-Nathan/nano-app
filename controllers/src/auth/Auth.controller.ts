@@ -21,8 +21,8 @@ export default class AuthController extends ApiController {
   /** Token of an invitation: the prop `invitation`, the page's `?invitation=` */
   protected invitation: string | undefined = this.props.invitation;
 
-  /** Drops a link's token (`?token=`, `?invitation=`) from the url and shows the error a provider came back with (`?error=`) */
-  public onMount(): void {
+  /** Drops a link's token (`?token=`, `?invitation=`) from the url, shows the error a provider came back with (`?error=`) and asks another link when the one to reset is no longer valid */
+  public async onMount(): Promise<void> {
     // Nothing to read without a token or an error in the url
     const oSearch = new URLSearchParams(location.search);
     const sError = oSearch.get('error');
@@ -33,6 +33,12 @@ export default class AuthController extends ApiController {
 
     // An error shows its key among the messages of the api store
     if (sError) this.notify(`nano.auth.${sError}`, 'error');
+
+    // A reset link used or expired asks another one, its answer among the messages
+    if (!this.token) return;
+    const oBody = { token: this.token };
+    const { status } = await this.POST(`${AUTH_PATH}/check-reset-token`, oBody);
+    if (status === 400) this.show('forgot');
   }
 
   /** Its mode: the one shown, else the one its link opens, `signIn` without one */
@@ -78,11 +84,11 @@ export default class AuthController extends ApiController {
     return oResponse;
   }
 
-  /** Better Auth's sign-out, then `login` */
+  /** Better Auth's sign-out, then `login` in a new load, so nothing read stays in the browser */
   public async signOut(): Promise<ApiResponse> {
     // Signs out, and goes to the login on a success
     const oResponse = await this.POST(`${AUTH_PATH}/sign-out`, {});
-    if (oResponse.success) this.router.push(this.login);
+    if (oResponse.success) location.assign(this.login);
     return oResponse;
   }
 

@@ -106,17 +106,23 @@ export default abstract class FiltersController extends ColumnsController {
       return aChoices.map(({ label }) => label).join(', ');
     }
     if (sType === 'search') return String(this.filtered(oField.name));
-    // Both bounds, an open one as an ellipsis
-    const { from = '…', to = '…' } = this.filtered(oField.name) as Range;
-    return `${from} – ${to}`;
+    // Both bounds as its cells write them, an open one as an ellipsis
+    const { from, to } = this.filtered(oField.name) as Range;
+    const [sFrom, sTo] = [from, to].map(oBound =>
+      oBound === undefined ? '…' : this.cell({ [oField.name]: oBound }, oField),
+    );
+    return `${sFrom} – ${sTo}`;
   }
 
   /** crud's where and orderBy of its filters and its sort */
   protected conditions(): QueryParams {
     const oSort = this.get('/sort');
-    const aWhere = this.filters().map(({ name, type = 'text' }) => [
-      name,
-      (FIELD_TYPES[type] ?? FIELD_TYPES.text).where(this.filtered(name)),
+    const aWhere = this.filters().map(oField => [
+      oField.name,
+      (FIELD_TYPES[oField.type ?? 'text'] ?? FIELD_TYPES.text).where(
+        this.filtered(oField.name),
+        oField,
+      ),
     ]);
     return {
       ...(aWhere.length > 0 && { where: Object.fromEntries(aWhere) }),

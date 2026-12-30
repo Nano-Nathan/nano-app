@@ -1,7 +1,7 @@
 // First: Testing Library needs the DOM when it loads
 import './dom';
 import './env/table';
-import { test, describe, before, after, beforeEach, afterEach } from 'node:test';
+import { test, describe, before, after, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
@@ -17,6 +17,8 @@ const PORT = 4201;
 // Users of the backend, and the requests it received
 const USERS = ['Ana', 'Beto', 'Ciro'].map((sName, iId) => ({ id: iId, name: sName }));
 const aRequests: string[] = [];
+// Status of the next answer when it fails, once
+let iFailed = 0;
 
 // Link the backend gives to an invitation
 const LINK = 'https://nano.app/login?invitation=abc';
@@ -29,6 +31,13 @@ const oBackend = createServer((oReq, oRes) => {
     // Keeps the request, with its store and its body
     aRequests.push(`${oReq.method} ${oReq.url} ${sBody}`.trim());
 
+    // The failure asked, once
+    if (iFailed) {
+      oRes.writeHead(iFailed, { 'content-type': 'application/json' }).end('{"success":false}');
+      iFailed = 0;
+      return;
+    }
+
     // The columns without rows when asked, or the users of the page
     const { fields, limit, offset = 0 } = JSON.parse(sBody || '{}');
     const oResult = fields
@@ -39,7 +48,13 @@ const oBackend = createServer((oReq, oRes) => {
             { name: 'name', type: 'string' },
             { name: 'banned', type: 'boolean' },
             { name: 'role', type: 'string', options: ['admin', 'user'] },
-            // Only the notes have dates
+            // Only the events have a day, and only the notes the dates of the backend
+            ...(oReq.url?.endsWith('/events')
+              ? [
+                  { name: 'day', type: 'date', day: true },
+                  { name: 'startsAt', type: 'date' },
+                ]
+              : []),
             ...(oReq.url?.endsWith('/notes')
               ? ['createdAt', 'updatedAt'].map(name => ({ name, type: 'date' }))
               : []),
@@ -298,7 +313,12 @@ describe('table', () => {
     assert.deepEqual([oUsers?.isLoading(), oUsers?.isBusy()], [false, true]);
     await expectNames('loading false busy false');
     // Waits for the read after the write too, so it does not reach the next test
-    await waitFor(() => assert.equal(aRequests.length, 3));
+    const sWrite = 'PUT /api/api/users/1 {"name":"Bea"}';
+    await waitFor(() =>
+      assert.ok(
+        aRequests.slice(aRequests.indexOf(sWrite)).some(sRequest => sRequest.startsWith('QUERY')),
+      ),
+    );
   });
 
   test('more reads the next page while the last came full, and scrolling near the end asks it', async () => {
@@ -364,7 +384,7 @@ describe('table', () => {
     await expectNames('false Beto {"name":"Beto"}');
   });
 
-  test('the dates the backend fills are columns, and inputs only with form: true', async () => {
+  test('the id and the dates the backend fills are columns, and inputs only with form: true', async () => {
     // Renders the names of the columns and those of the inputs
     const Notes = createView(TableController, notes => (
       <output>
@@ -376,7 +396,7 @@ describe('table', () => {
 
     // By the fields of the table, both dates are only columns
     renderApp(<Notes path="/notes" />);
-    await expectNames('id,name,banned,role,createdAt,updatedAt id,name,banned,role');
+    await expectNames('id,name,banned,role,createdAt,updatedAt name,banned,role');
     cleanup();
 
     // A column of the view may put one in the form
@@ -490,6 +510,95 @@ describe('table', () => {
         'DELETE /api/api/users/2',
       ],
     );
+  });
+
+  test('save sends as null what the row had and the form emptied, not what it never had', async () => {
+    // Saves the row with its name emptied, and a new one
+    const Users = createView(TableController, users => (
+      <>
+        <button onClick={() => users.open('edit', USERS[1])}>edit</button>
+        <button onClick={() => users.open('edit')}>new</button>
+        <button onClick={() => users.save({ name: undefined, note: undefined })}>save</button>
+      </>
+    ));
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+    await waitFor(() => assert.equal(aRequests.length, 2));
+    for (const [sButton, sWrite] of [
+      ['edit', 'PUT /api/api/users/1 {"name":null}'],
+      ['new', 'POST /api/api/users {}'],
+    ]) {
+      const iBefore = aRequests.length;
+      screen.getByText(sButton).click();
+      screen.getByText('save').click();
+      await waitFor(() => assert.equal(aRequests.length, iBefore + 2));
+      assert.ok(aRequests.includes(sWrite));
+    }
+  });
+
+  test('a page that failed is asked again, and a 401 renders the page again', async () => {
+    // Renders the users two by two, the second page failing once as without a session
+    class PageController extends TableController {
+      protected limit = 2;
+    }
+    let oUsers: TableController | undefined;
+    const Users = createView(PageController, users => {
+      oUsers = users;
+      return (
+        <output>
+          {users
+            .rows()
+            .map(oRow => oRow.name)
+            .join(',')}
+        </output>
+      );
+    });
+    renderApp(<Users path="/users" columns={COLUMNS} />);
+    await expectNames('Ana,Beto');
+    await waitFor(() => assert.equal(oUsers?.isBusy(), false));
+    const fnRefresh = mock.method(oUsers!.router, 'refresh', () => {});
+    iFailed = 401;
+    await oUsers?.more();
+    assert.equal(fnRefresh.mock.callCount(), 1);
+    assert.equal(oUsers?.hasMore(), true);
+
+    // Asked again, it comes
+    await oUsers?.more();
+    await expectNames('Ana,Beto,Ciro');
+  });
+
+  test('a day filters a column without time as it is, and a column with time keeps its start', async () => {
+    // The model says which dates have no time
+    let oEvents: TableController | undefined;
+    const Events = createView(TableController, events => {
+      oEvents = events;
+      return (
+        <output>
+          {events
+            .fields()
+            .map(({ day }) => String(day))
+            .join(',')}
+        </output>
+      );
+    });
+    renderApp(<Events path="/events" columns={[{ name: 'day' }, { name: 'startsAt' }]} />);
+    await expectNames('true,false');
+    await waitFor(() => assert.equal(oEvents?.isBusy(), false));
+
+    // Each filters its own way, and its chip reads as its cells
+    const oRange = { from: '2026-01-10', to: '2026-01-12' };
+    await oEvents?.filter('day', oRange);
+    await oEvents?.filter('startsAt', oRange);
+    const sLast = aRequests.at(-1)!;
+    assert.deepEqual(JSON.parse(sLast.split(' ').slice(2).join(' ')).where, {
+      day: { gte: '2026-01-10', lte: '2026-01-12' },
+      startsAt: {
+        gte: new Date(2026, 0, 10).toISOString(),
+        lt: new Date(2026, 0, 13).toISOString(),
+      },
+    });
+    const sDay = oEvents!.cell({ day: '2026-01-10' }, { name: 'day', type: 'date' });
+    assert.ok(oEvents?.chips()[0].text.startsWith(`${sDay} – `));
+    assert.ok(!sDay.includes('2026-01-10'));
   });
 
   test('a subclass reads the api store it gives', async () => {

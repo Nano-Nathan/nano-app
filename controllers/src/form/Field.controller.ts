@@ -48,7 +48,7 @@ export default class FieldController extends AppController {
     if (oField.parse) return oField.parse(oInput);
     if (oInput === '' || oInput === null) return undefined;
     const fnParse = FIELD_TYPES[oField.type ?? 'text']?.parse;
-    return fnParse ? fnParse(oInput) : oInput;
+    return fnParse ? fnParse(oInput, oField) : oInput;
   }
 
   /** The message of the first rule of its validation the value breaks */

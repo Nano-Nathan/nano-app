@@ -1,7 +1,7 @@
 // First: Testing Library needs the DOM when it loads
 import './dom';
 import './env';
-import { test, before, after, afterEach } from 'node:test';
+import { mock, test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -74,13 +74,14 @@ test('the shell shows the title, a link per option with the current one active, 
 });
 
 test('sign out signs out at Better Auth and goes to login', async () => {
+  mock.method(location, 'assign', (sHref: string) => aVisited.push(sHref));
   renderShell();
 
   // Opens the user's menu and clicks its sign-out
   fireEvent.click(screen.getByRole('button', { name: 'Ana Diaz' }));
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
 
-  // Better Auth signed out, and the router went to the login
+  // Better Auth signed out, and the browser loads the login
   await waitFor(() => assert.deepEqual(aVisited, ['/login']));
   assert.deepEqual(aRequests, ['POST /api/api/auth/sign-out']);
 });

@@ -1,7 +1,7 @@
 // First: Testing Library needs the DOM when it loads
 import './dom';
 import './env/auth';
-import { test, describe, before, after, beforeEach, afterEach } from 'node:test';
+import { test, describe, before, after, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -13,7 +13,7 @@ import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.
 
 const PORT = 4201;
 
-// Requests the backend received, and the urls the router went to
+// Requests the backend received, and the urls the router or the browser went to
 const aRequests: string[] = [];
 const aVisited: string[] = [];
 
@@ -24,7 +24,9 @@ const oBackend = createServer((oReq, oRes) => {
   oReq.on('end', () => {
     // Keeps the request, with its store
     aRequests.push(`${oReq.method} ${oReq.url} ${sBody}`);
-    oRes.writeHead(200, { 'content-type': 'application/json' }).end('{"success":true}');
+    const isUsed = oReq.url?.endsWith('/check-reset-token') && sBody.includes('used');
+    oRes.writeHead(isUsed ? 400 : 200, { 'content-type': 'application/json' });
+    oRes.end(JSON.stringify({ success: !isUsed }));
   });
 });
 
@@ -38,6 +40,9 @@ const oRouter: AppRouterInstance = {
   prefetch: () => {},
   bfcacheId: '',
 };
+
+// A sign-out loads the login again
+mock.method(location, 'assign', (sHref: string) => aVisited.push(sHref));
 
 /** Auth of the `api` store */
 class ApiAuthController extends AuthController {
@@ -132,6 +137,23 @@ describe('auth', () => {
       assert.equal(screen.getByRole('status').textContent, 'nano.auth.signup_disabled'),
     );
     assert.equal(location.href, 'http://localhost:4201/login');
+    history.replaceState(null, '', '/');
+  });
+
+  test('a reset link already used asks another one, a valid one its password', async () => {
+    // Renders the mode of an auth with each token
+    const Auth = createView(ApiAuthController, auth => <output>{auth.mode()}</output>);
+    for (const [sToken, sMode] of [
+      ['used', 'forgot'],
+      ['good', 'reset'],
+    ]) {
+      history.replaceState(null, '', `/login?token=${sToken}`);
+      renderApp(<Auth token={sToken} />);
+      const sRequest = `POST /api/api/auth/check-reset-token {"token":"${sToken}"}`;
+      await waitFor(() => assert.ok(aRequests.includes(sRequest)));
+      await waitFor(() => assert.equal(screen.getByRole('status').textContent, sMode));
+      cleanup();
+    }
     history.replaceState(null, '', '/');
   });
 

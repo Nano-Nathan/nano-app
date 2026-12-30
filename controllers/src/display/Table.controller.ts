@@ -100,13 +100,18 @@ export default class TableController extends ListController {
     this.cancel();
   }
 
-  /** Updates the row of the form or creates one, then reads the rows again */
+  /** Updates the row of the form, a value it had and the form emptied as `null`, or creates one; then reads the rows again */
   public async save(oValues: NanoObject): Promise<void> {
     const { path } = this.props;
-    const { id } = this.row();
+    const oRow = this.row();
     const isUpdate = this.write() === 'update';
+    // JSON drops `undefined`: the backend would keep the old value
+    const aEmptied = Object.keys(oValues).filter(
+      sName => oValues[sName] === undefined && oRow[sName] !== undefined,
+    );
+    const oBody = { ...oValues, ...Object.fromEntries(aEmptied.map(sName => [sName, null])) };
     await this.reload(() =>
-      isUpdate ? this.PUT(`${path}/${id}`, oValues) : this.POST(path, oValues),
+      isUpdate ? this.PUT(`${path}/${oRow.id}`, oBody) : this.POST(path, oValues),
     );
   }
 

@@ -46,7 +46,7 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
     oServer = await startApp(
       [
         crud({
-          models: ['note', 'comment'],
+          models: ['note', 'comment', 'event'],
           validations: { comment: oValidation },
           orderBy: { comment: { text: 'desc' } },
         }),
@@ -244,7 +244,76 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
     assert.equal(body.result.values[0].note.title, `${sTag}-a`);
   });
 
-  test('Postgres errors answer 500 without their message, and a body off the table 400', async () => {
+  test('a write takes its dates as the text of a JSON, and null empties one', async () => {
+    // Creates an event with its dates in ISO
+    const oDates = {
+      day: '2026-12-11',
+      startsAt: '2026-12-11T10:00:00.000Z',
+      endsAt: '2026-12-11T11:00:00.000Z',
+    };
+    const oCreated = await send('POST', oServer.url, '/event', oDates);
+    assert.equal(oCreated.status, 200, JSON.stringify(oCreated.body));
+    const { id, noteId, ...oSaved } = oCreated.body.result;
+    assert.deepEqual(oSaved, oDates);
+
+    // Empties the optional ones, and changes the other
+    const sPath = `/event/${id}`;
+    const oEmpty = { day: null, startsAt: '2027-01-01T00:00:00.000Z', endsAt: null };
+    const { body } = await send('PUT', oServer.url, sPath, oEmpty);
+    assert.deepEqual(body.result, { id, noteId, ...oEmpty });
+
+    // A required one is not emptied, and a text that is not a date is not saved
+    for (const oBody of [
+      { startsAt: null },
+      { startsAt: 'soon' },
+      { startsAt: '2026-02-31' },
+      { day: '2026-02-31' },
+    ]) {
+      const oAnswer = await send('PUT', oServer.url, sPath, oBody);
+      assert.deepEqual([oAnswer.status, oAnswer.body.message], [400, 'nano.error.invalidBody']);
+    }
+  });
+
+  test('fields marks a date without time', async () => {
+    const { body } = await send('QUERY', oServer.url, '/event', { fields: true, limit: 0 });
+    assert.deepEqual(body.result.fields.slice(2), [
+      { name: 'day', type: 'date', day: true },
+      { name: 'startsAt', type: 'date' },
+      { name: 'endsAt', type: 'date' },
+    ]);
+  });
+
+  test('a record another one points to answers 409 nano.error.inUse when it is deleted', async () => {
+    // A note with an event
+    const oNote = await send('POST', oServer.url, '/note', { title: `${sTag}-used` });
+    const noteId = oNote.body.result.id;
+    await send('POST', oServer.url, '/event', { noteId, startsAt: '2026-12-11T10:00:00.000Z' });
+
+    const { status, body } = await request(oServer.url, `/note/${noteId}`, { method: 'DELETE' });
+    assert.deepEqual([status, body.message], [409, 'nano.error.inUse']);
+  });
+
+  test('a request its table cannot take answers 400, and a write without its id 405', async () => {
+    // Columns it lacks, values of another type, an operator its column lacks and an empty update
+    const aAnswers = [
+      await send('QUERY', oServer.url, '/note', { orderBy: { nowhere: 'asc' } }),
+      await send('QUERY', oServer.url, '/note', { columns: { nowhere: true } }),
+      await send('QUERY', oServer.url, '/note', { where: { id: 'x' } }),
+      await send('QUERY', oServer.url, '/note', { where: { id: { ilike: '%1%' } } }),
+      await request(oServer.url, '/comment/not-a-uuid'),
+      await send('PUT', oServer.url, `/note/${iNoteId}`, {}),
+    ];
+    for (const { status, body } of aAnswers)
+      assert.deepEqual([status, body.message], [400, 'nano.error.invalidBody']);
+
+    // Neither updates nor deletes the whole table
+    for (const sMethod of ['PUT', 'DELETE']) {
+      const { status, body } = await send(sMethod, oServer.url, '/note', { title: 'all' });
+      assert.deepEqual([status, body.message], [405, 'nano.error.methodNotAllowed']);
+    }
+  });
+
+  test('an unknown record answers 404, and a body off the table 400', async () => {
     // A comment nobody created: read, updated and deleted
     const sPath = '/comment/00000000-0000-0000-0000-000000000000';
     const oRead = await request(oServer.url, sPath);
@@ -257,10 +326,10 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
 
     // Checks each status, and that the messages name no table or column
     const aStatuses = [oRead, oUpdate, oDelete, oConflict].map(oAnswer => oAnswer.status);
-    assert.deepEqual(aStatuses, [404, 404, 404, 500]);
+    assert.deepEqual(aStatuses, [404, 404, 404, 400]);
     assert.deepEqual(
       [oRead.body.message, oConflict.body.message],
-      ['nano.error.notFound', 'nano.error.internal'],
+      ['nano.error.notFound', 'nano.error.invalidBody'],
     );
 
     // The schema of the table stops the note without its title before Postgres

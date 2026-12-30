@@ -1,28 +1,31 @@
 import { z } from 'zod';
-import type { FieldType, Filter, NanoObject } from '@nano-app/core';
+import type { FieldType, NanoObject } from '@nano-app/core';
 
 /** Operators of crud's filter that compare, with the same name in Better Auth's adapter */
 export const COMPARE = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'in'] as const;
 
-/** A value a filter compares */
-const VALUE = z.union([z.string(), z.number(), z.boolean()]);
+/** The value a filter compares by the type of its field; a text for the rest */
+const VALUES: NanoObject<z.ZodType> = {
+  number: z.number(),
+  boolean: z.boolean(),
+  date: z.string().refine(sDate => !Number.isNaN(Date.parse(sDate))),
+};
 
-/** Operators of a field's filter: those that compare, and ilike as `%x%` */
-const OPERATORS = z
-  .strictObject({
-    eq: VALUE,
-    ne: VALUE,
-    gt: VALUE,
-    gte: VALUE,
-    lt: VALUE,
-    lte: VALUE,
-    in: z.union([z.array(z.string()), z.array(z.number())]),
-    ilike: z.string().regex(/^%.*%$/),
-  })
-  .partial();
-
-/** Filter of a field: a value it equals, or its operators */
-export const FILTER: z.ZodType<Filter> = z.union([VALUE, OPERATORS]);
+/** Filter of a field of a type: a value it equals, or its operators; ilike as `%x%`, only of a text */
+export function filter(sType: string): z.ZodType {
+  const oValue = VALUES[sType] ?? z.string();
+  const oOperators = {
+    eq: oValue,
+    ne: oValue,
+    gt: oValue,
+    gte: oValue,
+    lt: oValue,
+    lte: oValue,
+    in: z.array(oValue),
+    ...(sType in VALUES ? {} : { ilike: z.string().regex(/^%.*%$/) }),
+  };
+  return z.union([oValue, z.strictObject(oOperators).partial()]);
+}
 
 /** Direction of a sort */
 export const DIRECTION = z.enum(['asc', 'desc']);

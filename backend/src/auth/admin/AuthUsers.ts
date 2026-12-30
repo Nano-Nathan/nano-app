@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { NanoError } from '@nano-app/core';
 import Model from '../../model/Model';
 import { FIELD_TYPES, USER_ACTIONS } from './const';
@@ -66,14 +67,22 @@ export default class AuthUsers extends Model {
     }));
   }
 
-  /** Creates a user through the admin plugin */
+  /** Creates a user through the admin plugin; without a name, its email is its name */
   public async create(oBody: NanoObject, { req }: ModelContext): Promise<NanoObject> {
-    const { user } = await this.api().createUser({ body: oBody, headers: this.headers(req) });
+    const body = { ...oBody, name: oBody.name || oBody.email };
+    const { user } = await this.api().createUser({ body, headers: this.headers(req) });
     return user;
   }
 
-  /** Updates a user through the admin plugin */
-  public async update(sId: string, oBody: NanoObject, { req }: ModelContext): Promise<NanoObject> {
+  /** Updates a user through the admin plugin; nobody changes its own role, so an admin always remains */
+  public async update(
+    sId: string,
+    oBody: NanoObject,
+    { req, params }: ModelContext,
+  ): Promise<NanoObject> {
+    const { user } = params.session!;
+    if (sId === user.id && 'role' in oBody && String(oBody.role) !== user.role)
+      throw new NanoError('nano.auth.YOU_CANNOT_CHANGE_YOUR_ROLE', 400);
     const body = { userId: sId, data: oBody };
     return this.api().adminUpdateUser({ body, headers: this.headers(req) });
   }
@@ -86,10 +95,18 @@ export default class AuthUsers extends Model {
     return oUser;
   }
 
-  /** A query of its fields, with the operators Better Auth has and one sort */
+  /** A query of its fields, with the operators Better Auth has and one sort; a write without a blank name, an update without emptying a required field */
   protected schema(sAction: ModelAction): ZodType | undefined {
-    if (sAction !== 'read') return undefined;
-    return schema(['id', ...Object.keys(this.oContext.tables.user.fields)]);
+    const oFields: NanoObject = this.oContext.tables.user.fields;
+    if (sAction === 'read') return schema({ id: { type: 'string' }, ...oFields });
+    if (sAction === 'create') return z.looseObject({ name: z.string().trim().nullish() });
+    return z
+      .looseObject({ name: z.string().trim().min(1).optional() })
+      .refine(oBody =>
+        Object.keys(oBody).every(
+          sName => oBody[sName] !== null || oFields[sName]?.required === false,
+        ),
+      );
   }
 
   /** The permission of the admin plugin over its users for each action */

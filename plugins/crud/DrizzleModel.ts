@@ -1,6 +1,13 @@
 import { eq, getTableColumns } from 'drizzle-orm';
 import { Model, NanoError } from '@nano-app/backend';
-import { DATE_KINDS, FIELD_TYPES, SCHEMAS, UNIQUE_VIOLATION } from './const';
+import {
+  DATE_KINDS,
+  FIELD_TYPES,
+  INVALID_DATA,
+  REFERENCE_VIOLATIONS,
+  SCHEMAS,
+  UNIQUE_VIOLATION,
+} from './const';
 import type { Table } from 'drizzle-orm';
 import type { ZodType } from 'zod';
 import type {
@@ -42,47 +49,67 @@ export default class DrizzleModel extends Model {
       throw new NanoError(`crud: \`orderBy\` of "${this.sModel}" has no column "${sUnknown}".`);
   }
 
-  /** Its columns with the type of their data; an enum's values as its options */
+  /** Its columns with the type of their data; an enum's values as its options, a date without time marked `day` */
   public async fields(oParams: NanoObject): Promise<ModelField[]> {
     return Object.entries(getTableColumns(this.table(oParams))).map(([name, oColumn]) => {
       // The kind of its data, `string date` → `date`, and its values when it is an enum
       const [sBase, sKind] = oColumn.dataType.split(' ');
       const isDate = DATE_KINDS.includes(sKind);
       const type = isDate ? 'date' : (FIELD_TYPES[sBase] ?? 'string');
-      return { name, type, ...(oColumn.enumValues && { options: oColumn.enumValues }) };
+      return {
+        name,
+        type,
+        ...(oColumn.enumValues && { options: oColumn.enumValues }),
+        ...(oColumn.getSQLType() === 'date' && { day: true }),
+      };
     });
   }
 
   /** Its records, with Drizzle's relational query; an order ends in the id, so its pages never overlap */
-  public list(oQuery: NanoObject, { params }: ModelContext): Promise<NanoObject[]> {
+  public async list(oQuery: NanoObject, { params }: ModelContext): Promise<NanoObject[]> {
+    // The columns it orders by and answers, of its table
+    const { orderBy, columns } = oQuery;
+    const oColumns = getTableColumns(this.table(params));
+    if (Object.keys({ ...orderBy, ...columns }).some(sColumn => !oColumns[sColumn]))
+      throw new NanoError('nano.error.invalidBody', 400);
+
     // The id last, unless the order has it or the table lacks it
-    const { orderBy } = oQuery;
-    const { id } = getTableColumns(this.table(params));
+    const { id } = oColumns;
     const oOrder = orderBy && id && { orderBy: { ...orderBy, id: orderBy.id ?? 'asc' } };
-    return params.db.query[this.sModel].findMany({ ...oQuery, ...oOrder });
+    return this.run(() => params.db.query[this.sModel].findMany({ ...oQuery, ...oOrder }));
   }
 
   /** Inserts a record */
   public async create(oBody: NanoObject, { params }: ModelContext): Promise<NanoObject> {
-    return this.write(params.db.insert(this.table(params)).values(oBody).returning());
+    const [oRecord] = await this.run<NanoObject[]>(() =>
+      params.db.insert(this.table(params)).values(oBody).returning(),
+    );
+    return oRecord;
   }
 
-  /** Updates the fields sent of the record of an id */
+  /** Updates the fields sent of the record of an id; 400 without one of its table */
   public async update(
     sId: string,
     oBody: NanoObject,
     { params }: ModelContext,
   ): Promise<NanoObject | undefined> {
+    if (!Object.keys(oBody).length) throw new NanoError('nano.error.invalidBody', 400);
     const oTable = this.table(params);
     const { id } = getTableColumns(oTable);
-    return this.write(params.db.update(oTable).set(oBody).where(eq(id, sId)).returning());
+    const [oRecord] = await this.run<NanoObject[]>(() =>
+      params.db.update(oTable).set(oBody).where(eq(id, sId)).returning(),
+    );
+    return oRecord;
   }
 
-  /** Deletes the record of an id */
+  /** Deletes the record of an id; 409 `nano.error.inUse` when another one points to it */
   public async remove(sId: string, { params }: ModelContext): Promise<NanoObject | undefined> {
     const oTable = this.table(params);
     const { id } = getTableColumns(oTable);
-    const [oRecord] = await params.db.delete(oTable).where(eq(id, sId)).returning();
+    const [oRecord] = await this.run<NanoObject[]>(
+      () => params.db.delete(oTable).where(eq(id, sId)).returning(),
+      true,
+    );
     return oRecord;
   }
 
@@ -96,13 +123,17 @@ export default class DrizzleModel extends Model {
     return { [this.sModel]: [sAction] };
   }
 
-  /** The record a write returns; 409 `nano.error.repeated` when it repeats a unique value */
-  private async write(oQuery: Promise<NanoObject[]>): Promise<NanoObject> {
-    const [oRecord] = await oQuery.catch(oError => {
-      const isRepeated = oError.cause?.code === UNIQUE_VIOLATION;
-      throw isRepeated ? new NanoError('nano.error.repeated', 409) : oError;
-    });
-    return oRecord;
+  /** What a query answers; when what was asked fails in Postgres, 409 for a repeated value or a record in use, else 400 */
+  private async run<T>(fnQuery: () => Promise<T>, isDelete = false): Promise<T> {
+    try {
+      return await fnQuery();
+    } catch (oError: any) {
+      const sCode = oError.cause?.code ?? '';
+      if (sCode === UNIQUE_VIOLATION) throw new NanoError('nano.error.repeated', 409);
+      if (isDelete && REFERENCE_VIOLATIONS.includes(sCode))
+        throw new NanoError('nano.error.inUse', 409);
+      throw INVALID_DATA.test(sCode) ? new NanoError('nano.error.invalidBody', 400) : oError;
+    }
   }
 
   /** Its Drizzle table, from the app's relations */

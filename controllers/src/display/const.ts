@@ -14,7 +14,7 @@ export const USER_COLUMN: FormField = {
 };
 
 /** Columns of a table the backend fills (`nanoTable`, Better Auth): out of its form */
-export const TIMESTAMPS = ['createdAt', 'updatedAt'];
+export const FILLED = ['id', 'createdAt', 'updatedAt'];
 
 /** Key that opens the form of a row of a table, as a click does */
 export const OPEN_KEY = 'Enter';

@@ -64,7 +64,7 @@ export default class Endpoint {
 
     // The session, checked with the permissions of the method; then 405 without it
     const session = await Access.guard(oReq, this.isPublic, oMethod?.permissions);
-    if (!oMethod) throw new NanoError(`Method ${sMethod} not implemented`, 405);
+    if (!oMethod) throw new NanoError('nano.error.methodNotAllowed', 405);
 
     // Runs onBefore, then the method
     const oRequestParams = { ...oParams, session };
