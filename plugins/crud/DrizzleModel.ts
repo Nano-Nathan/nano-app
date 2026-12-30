@@ -1,6 +1,6 @@
 import { eq, getTableColumns } from 'drizzle-orm';
 import { Model, NanoError } from '@nano-app/backend';
-import { DATE_KINDS, FIELD_TYPES, SCHEMAS } from './const';
+import { DATE_KINDS, FIELD_TYPES, SCHEMAS, UNIQUE_VIOLATION } from './const';
 import type { Table } from 'drizzle-orm';
 import type { ZodType } from 'zod';
 import type {
@@ -64,8 +64,7 @@ export default class DrizzleModel extends Model {
 
   /** Inserts a record */
   public async create(oBody: NanoObject, { params }: ModelContext): Promise<NanoObject> {
-    const [oRecord] = await params.db.insert(this.table(params)).values(oBody).returning();
-    return oRecord;
+    return this.write(params.db.insert(this.table(params)).values(oBody).returning());
   }
 
   /** Updates the fields sent of the record of an id */
@@ -76,9 +75,7 @@ export default class DrizzleModel extends Model {
   ): Promise<NanoObject | undefined> {
     const oTable = this.table(params);
     const { id } = getTableColumns(oTable);
-    const oQuery = params.db.update(oTable).set(oBody).where(eq(id, sId));
-    const [oRecord] = await oQuery.returning();
-    return oRecord;
+    return this.write(params.db.update(oTable).set(oBody).where(eq(id, sId)).returning());
   }
 
   /** Deletes the record of an id */
@@ -97,6 +94,15 @@ export default class DrizzleModel extends Model {
   /** Each action asks its own permission on its table */
   protected permissions(sAction: ModelAction): NanoObject<string[]> {
     return { [this.sModel]: [sAction] };
+  }
+
+  /** The record a write returns; 409 `nano.error.repeated` when it repeats a unique value */
+  private async write(oQuery: Promise<NanoObject[]>): Promise<NanoObject> {
+    const [oRecord] = await oQuery.catch(oError => {
+      const isRepeated = oError.cause?.code === UNIQUE_VIOLATION;
+      throw isRepeated ? new NanoError('nano.error.repeated', 409) : oError;
+    });
+    return oRecord;
   }
 
   /** Its Drizzle table, from the app's relations */

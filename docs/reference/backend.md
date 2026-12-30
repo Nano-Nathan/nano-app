@@ -157,7 +157,7 @@ The 404 and the error handler are mounted last. Anything a handler throws become
 | `new Error('boom')`, a Postgres error                      | `500 nano.error.internal`, logged to stderr                            |
 | a request to an unknown path                               | `404 nano.error.notFound`                                              |
 
-The framework's message keys are `nano.error.*` (`notFound`, `internal`, `notAuthenticated`, `forbidden`, `tooManyRequests`) and `nano.auth.*`.
+The framework's message keys are `nano.error.*` (`notFound`, `repeated`, `internal`, `notAuthenticated`, `forbidden`, `tooManyRequests`) and `nano.auth.*`.
 
 ## database
 

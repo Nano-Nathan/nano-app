@@ -65,7 +65,7 @@ export default createShell({
 | `theme`  | on      | The switch of the color scheme.                             |
 | `logout` | on      | The sign-out.                                               |
 
-- A header across the top shows the button that collapses the navbar on a desktop, or opens it on a phone, the logo and the title, and at its right the user's avatar, which opens a menu with the framework's items; the navbar sits under it, flush and apart by a line, and the page goes on the ground with its title above it: the text of `nano.page` and its path with dots (`/admin/users` → `nano.page.admin.users`, `/` → `nano.page.`).
+- A header across the top shows the button that collapses the navbar on a desktop, or opens it on a phone, the logo and the title, and at its right the user's avatar, which opens a menu with the framework's items; the navbar sits under it, flush and apart by a line, and the page goes on the ground with its title above it: the text of `nano.page` and its path with dots (`/admin/users` → `nano.page.admin.users`, `/` → `nano.page.`), or of the closest page above it when it has none, as a detail (`/admin/users/<id>` → `nano.page.admin.users`).
 - The shell is as high as the screen: a view that fills its height (`DataTable`) scrolls inside itself; a longer page scrolls the window.
 - A group is a label over its links, always shown; on the rail its label fades out.
 - A link or a group with `roles` shows only to a user whose `role` (Better Auth's admin plugin) is one of them, at any level. It only hides the link: the page asks the same `roles` with `createPage`.

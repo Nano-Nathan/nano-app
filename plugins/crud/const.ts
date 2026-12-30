@@ -18,3 +18,6 @@ export const FIELD_TYPES: NanoObject<FieldType> = {
 
 /** Kinds of a column's `dataType` that hold a date (`object date`, `string timestamp`) */
 export const DATE_KINDS = ['date', 'timestamp'];
+
+/** Code of Postgres for a repeated unique value */
+export const UNIQUE_VIOLATION = '23505';

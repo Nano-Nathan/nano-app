@@ -71,6 +71,8 @@ Per model, a zod schema per action:
 
 A body that breaks its validation answers `400` `nano.error.invalidBody`. One that passes goes on as zod gives it: keys it does not name are dropped and defaults are set. A `QUERY` without a `read` validation goes to Drizzle as it came.
 
+A `POST` or a `PUT` that repeats a unique value answers `409` `nano.error.repeated`.
+
 ### orderBy
 
 Per model, the `orderBy` of `QueryParams` its list takes when the request brings none:

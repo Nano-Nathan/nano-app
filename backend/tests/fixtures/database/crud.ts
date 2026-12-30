@@ -7,7 +7,7 @@ export const crudTest = pgSchema('crud_test');
 /** Notes, each with its comments */
 export const note = crudTest.table('note', {
   id: serial().primaryKey(),
-  title: text().notNull(),
+  title: text().notNull().unique(),
 });
 
 /** Comments of a note, with a string id */

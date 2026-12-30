@@ -222,7 +222,7 @@ Whether the app waits, for `Progress` of `@nano-app/mantine`: a request of any a
 | Method           | Description                                                                 |
 | ---------------- | --------------------------------------------------------------------------- |
 | `isActive(href)` | Whether `href` is the current page.                                         |
-| `title()`        | Text of the current page: the key `nano.page<path with dots>`.              |
+| `title()`        | Text of the page, `nano.page<path with dots>`, else of the one above it.    |
 | `isCollapsed()`  | Whether the navbar of a desktop is collapsed to its rail.                   |
 | `collapse()`     | Collapses the navbar of a desktop to its rail, or opens it again.           |
 | `isRail()`       | Whether the navbar shows only its icons: collapsed, and not open as a menu. |
