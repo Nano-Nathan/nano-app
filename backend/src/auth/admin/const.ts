@@ -46,8 +46,11 @@ export const USER_ACTIONS: NanoObject<string> = {
 /** The body of an action on a user: its id */
 export const ACTION_BODY = z.strictObject({ id: z.string() });
 
-/** Each action on a user: whether it bans, and its endpoint of the admin plugin */
-export const BAN_ACTIONS = {
-  ban: { isBan: true, endpoint: 'banUser' },
-  unban: { isBan: false, endpoint: 'unbanUser' },
+/** Each action on a user: the permission of its route, and whether it is of the invitations, only for the `adminRoles` */
+export const USER_ROUTES: NanoObject<{ permissions: NanoObject<string[]>; isInvite?: boolean }> = {
+  ban: { permissions: { user: ['ban'] } },
+  unban: { permissions: { user: ['ban'] } },
+  invite: { permissions: { user: ['create'] }, isInvite: true },
+  reinvite: { permissions: { user: ['create'] }, isInvite: true },
+  uninvite: { permissions: { user: ['create'] }, isInvite: true },
 };

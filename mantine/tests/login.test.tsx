@@ -5,7 +5,6 @@ import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { InviteForm } from '../src';
 import { LOGIN_FIELDS } from '../src/const';
 import Login from '../src/pages/login/Login';
 import TestApp, { aVisited } from './provider';
@@ -17,19 +16,13 @@ const PORT = 4202;
 // Requests the backend received
 const aRequests: string[] = [];
 
-// Answers of the backend with a result: the link of an invitation and the roles
-const RESULTS: NanoObject = {
-  '/api/api/auth/invite': { url: 'http://localhost:4202/login?invitation=abc' },
-  '/api/api/auth/roles': { values: [{ id: 'student', name: 'student' }] },
-};
-
 // Backend of the api store: keeps each request and answers it as done
 const oBackend = createServer((oReq, oRes) => {
   let sBody = '';
   oReq.on('data', oChunk => (sBody += oChunk));
   oReq.on('end', () => {
     aRequests.push(`${oReq.method} ${oReq.url} ${sBody}`);
-    const sAnswer = JSON.stringify({ success: true, result: RESULTS[oReq.url ?? ''] });
+    const sAnswer = JSON.stringify({ success: true });
     oRes.writeHead(200, { 'content-type': 'application/json' }).end(sAnswer);
   });
 });
@@ -61,6 +54,7 @@ function renderLogin(): void {
 
 test('the login page shows its texts from the messages', () => {
   renderLogin();
+  assert.ok(screen.getByRole('button', { name: 'Show or hide the password' }));
 
   // The title and the buttons of the English messages
   assert.ok(screen.getByText('Welcome!'));
@@ -192,7 +186,7 @@ test('a reset link opens the new password, with a link back to sign in', async (
   history.replaceState(null, '', '/');
 });
 
-test('an invitation opens its sign-up with its email, even without an open one', async () => {
+test('an invitation asks the name and a password for its email, even without an open sign-up', async () => {
   // A login only for users that exist, with the link of an invitation
   render(
     <TestApp>
@@ -202,69 +196,11 @@ test('an invitation opens its sign-up with its email, even without an open one',
   assert.ok(screen.getByText('You were invited: create your account'));
   assert.ok(screen.getByText('Continue with Google'));
 
-  // Its email is there: only the password is missing
+  // Its email is there: the name and the password are missing
   assert.equal(screen.getByLabelText<HTMLInputElement>('Email').value, 'ana@nano.app');
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ana' } });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } });
   fireEvent.submit(screen.getByRole('button', { name: 'Create account' }));
   await waitFor(() => assert.deepEqual(aVisited, ['/home']));
-  assert.match(aRequests[0], /sign-up\/email .*"invitation":"abc"/);
-});
-
-test('the first sign-in asks a real email and a new password, with no way out', async () => {
-  render(
-    <TestApp>
-      <LoginPage setup />
-    </TestApp>,
-  );
-  assert.equal(screen.queryByText('Create account'), null);
-
-  // Sends them, and says the link is on its way
-  fireEvent.change(screen.getByLabelText('Your email'), { target: { value: 'ana@nano.app' } });
-  fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'secret2' } });
-  fireEvent.submit(screen.getByRole('button', { name: 'Continue' }));
-  await waitFor(() =>
-    assert.deepEqual(aRequests, [
-      'POST /api/api/auth/setup {"email":"ana@nano.app","password":"secret2","redirectTo":"http://localhost:4202/login"}',
-    ]),
-  );
-});
-
-test('the link of the email confirms it with a button', async () => {
-  render(
-    <TestApp>
-      <LoginPage setup confirm="abc" />
-    </TestApp>,
-  );
-  assert.ok(screen.getByText('Change it'));
-  fireEvent.submit(screen.getByRole('button', { name: 'Confirm email' }));
-  await waitFor(() => assert.deepEqual(aVisited, ['/home']));
-});
-
-test('the form of the invitations offers the roles and shows the link to copy', async () => {
-  render(
-    <TestApp>
-      <InviteForm />
-    </TestApp>,
-  );
-
-  // Chooses a role of the backend
-  fireEvent.click(screen.getByLabelText('Role', { selector: 'input' }));
-  fireEvent.click(await screen.findByText('student'));
-
-  // Asks nothing without an email
-  fireEvent.submit(screen.getByRole('button', { name: 'Invite' }));
-  assert.ok(await screen.findByText('Invalid email'));
-  assert.ok(!aRequests.some(sRequest => sRequest.includes('/invite')));
-  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ana@nano.app' } });
-  fireEvent.submit(screen.getByRole('button', { name: 'Invite' }));
-
-  // The backend got it, and the link is there
-  const oLink = await screen.findByLabelText<HTMLInputElement>('Invitation link');
-  assert.equal(oLink.value, 'http://localhost:4202/login?invitation=abc');
-  assert.ok(screen.getByRole('button', { name: 'Copy link' }));
-  assert.ok(
-    aRequests.includes(
-      'POST /api/api/auth/invite {"role":"student","email":"ana@nano.app","redirectTo":"http://localhost:4202/login"}',
-    ),
-  );
+  assert.match(aRequests[0], /accept-invitation .*"name":"Ana".*"invitation":"abc"/);
 });

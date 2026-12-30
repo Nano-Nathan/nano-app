@@ -80,7 +80,7 @@ export const NOTIFICATION_COLORS = {
   warning: 'yellow',
 };
 
-/** Each login mode: whether it signs in or up (`entry`), the keys of its texts, and the mode its link goes to, if any */
+/** Each login mode: whether it signs in or up (`entry`), the keys of its texts, and the mode its link goes to */
 export const LOGIN_MODES = {
   signIn: {
     entry: true,
@@ -122,22 +122,6 @@ export const LOGIN_MODES = {
     link: 'submit',
     to: 'signIn',
   },
-  setup: {
-    entry: false,
-    subtitle: 'setupSubtitle',
-    submit: 'continue',
-    question: undefined,
-    link: undefined,
-    to: undefined,
-  },
-  confirm: {
-    entry: false,
-    subtitle: 'confirmSubtitle',
-    submit: 'confirmEmail',
-    question: 'wrongEmail',
-    link: 'changeEmail',
-    to: 'setup',
-  },
 } as const;
 
 /** Fields of the login: the email and the password, their labels and messages keys of the texts */
@@ -162,25 +146,10 @@ export const FORGOT_FIELDS: FormField[] = [LOGIN_FIELDS[0]];
 /** Field of the mode that sets a new password */
 export const RESET_FIELDS: FormField[] = [{ ...LOGIN_FIELDS[1], label: 'nano.login.newPassword' }];
 
-/** Fields of the first sign-in of the initial admin: its real email and its new password */
-export const SETUP_FIELDS: FormField[] = [
-  { ...LOGIN_FIELDS[0], label: 'nano.login.realEmail' },
-  ...RESET_FIELDS,
-];
-
-/** Fields of an invitation: the role, one of the backend's, and the email it is for */
-export const INVITE_FIELDS: FormField[] = [
-  {
-    name: 'role',
-    label: 'nano.invite.role',
-    type: 'select',
-    options: { path: '/auth/roles' },
-    validation: z.string('nano.form.required'),
-  },
-  {
-    name: 'email',
-    label: 'nano.invite.email',
-    type: 'email',
-    validation: z.email('nano.form.invalidEmail'),
-  },
-];
+/** Field an invitation asks before those of the sign-up: the name of the user */
+export const NAME_FIELD: FormField = {
+  name: 'name',
+  label: 'nano.label.name',
+  type: 'text',
+  validation: z.string('nano.form.required').trim().min(1, 'nano.form.required'),
+};

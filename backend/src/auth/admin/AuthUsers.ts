@@ -2,6 +2,7 @@ import { NanoError } from '@nano-app/core';
 import Model from '../../model/Model';
 import { FIELD_TYPES, USER_ACTIONS } from './const';
 import query, { schema } from './query';
+import type UserActions from './actions';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { ZodType } from 'zod';
 import type { Auth as BetterAuthInstance, User } from 'better-auth';
@@ -13,19 +14,22 @@ import type { ModelAction, ModelContext } from '../../types/model';
 export default class AuthUsers extends Model {
   private readonly oAuth: BetterAuthInstance<any>;
   private readonly fnHeaders: (oHeaders: IncomingHttpHeaders) => Headers;
+  private readonly oActions: UserActions;
   /** Its context and its output of a user, once its route mounts */
   private oContext!: NanoObject;
   private fnOutput!: typeof parseUserOutput;
 
-  /** The users of an instance, its admin plugin on, with the headers of each request and their default order */
+  /** The users of an instance, its admin plugin on, with the headers of each request, the actions on them and their default order */
   constructor(
     oAuth: BetterAuthInstance<any>,
     fnHeaders: (oHeaders: IncomingHttpHeaders) => Headers,
+    oActions: UserActions,
     oOrderBy?: NanoObject<Direction>,
   ) {
     super();
     this.oAuth = oAuth;
     this.fnHeaders = fnHeaders;
+    this.oActions = oActions;
     this.orderBy = oOrderBy;
   }
 
@@ -51,11 +55,15 @@ export default class AuthUsers extends Model {
     return [{ name: 'id', type: 'string' }, ...aFields];
   }
 
-  /** The users a query asks for, as a response shows them */
-  public async list(oQuery: NanoObject): Promise<NanoObject[]> {
+  /** The users a query asks for, as a response shows them, each with the `actions` that apply to it */
+  public async list(oQuery: NanoObject, { params }: ModelContext): Promise<NanoObject[]> {
     const { internalAdapter, options } = this.oContext;
     const aUsers: User[] = await internalAdapter.listUsers(...query(oQuery));
-    return aUsers.map(oUser => this.fnOutput(options, oUser));
+    const aActions = await this.oActions.of(aUsers, params.session);
+    return aUsers.map((oUser, iUser) => ({
+      ...this.fnOutput(options, oUser),
+      actions: aActions[iUser],
+    }));
   }
 
   /** Creates a user through the admin plugin */

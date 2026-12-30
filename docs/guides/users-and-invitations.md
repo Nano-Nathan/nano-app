@@ -15,13 +15,9 @@ createNanoApp({
     emailAndPassword: { enabled: true },
     trustedOrigins: [process.env.FRONTEND_URL!],
     plugins: [admin({ adminRoles: ['trainer'], defaultRole: 'student', roles })],
-    admin: {
-      password: process.env.ADMIN_PASSWORD,
-      sendConfirmation: async ({ email, url }) => {
-        await sendMail({ to: email, subject: 'Confirm your email', text: url });
-      },
-    },
+    admin: { email: process.env.ADMIN_EMAIL },
     invitations: {
+      login: `${process.env.FRONTEND_URL}/login`,
       sendInvitation: async ({ email, url }) => {
         await sendMail({ to: email, subject: 'You were invited', text: url });
       },
@@ -34,25 +30,30 @@ The admin gets the first of the `adminRoles`, and only those roles invite. See t
 
 ## Sign in for the first time
 
-1. Start the app with `ADMIN_PASSWORD` set and an empty database.
-2. Sign in with `admin@nano-app.com` and that password. The login asks a new password and a real email; nothing else opens.
-3. Open the link of the mail and confirm.
+1. Start the app with `ADMIN_EMAIL` set to your email and an empty database.
+2. Open the link of the mail, and choose your name and a password, or Google.
 
-If the mail does not arrive, sign in again with `admin@nano-app.com` and the new password, and correct the email. Once confirmed, sign in with the real one: `ADMIN_PASSWORD` is no longer used.
+If the mail does not arrive, look at the log of the app and start it again: it mails another link unless one is in force.
 
 ## Invite
 
-Show the form on a page of the admin:
+Show the users on a page of the admin:
 
 ```tsx
-// src/app/invite/page.tsx
-import { InviteForm } from '@nano-app/mantine';
+// src/app/users/page.tsx
+import { DataTable } from '@nano-app/mantine';
 import { createPage } from '@nano-app/frontend/server';
 
-export default createPage({ redirect: '/login', roles: ['trainer'] }, () => <InviteForm />);
+export default createPage({ redirect: '/login', roles: ['trainer'] }, () => (
+  <DataTable path="/auth/users" />
+));
 ```
 
-It asks a role and the email of the guest and gives a link to share, which it also mails with `sendInvitation`. The link opens the login, where the guest creates the account with that email: any other answers `nano.auth.INVITATION_EMAIL` and leaves the invitation unused.
+1. Create the user, with its email and its role. Nothing is mailed, and it cannot sign in yet.
+2. Open it and choose **Actions → Invite**. The link is mailed with `sendInvitation` and shown to copy.
+3. The guest opens the link and chooses a name and a password, or Google.
+
+While the invitation is in force the menu has **Resend invitation**, whose new link replaces the one before, and **Cancel invitation**, after which the link stops working and the user stays. A registered user has none of them.
 
 Hide the sign-up from the login, which would answer that it needs an invitation:
 

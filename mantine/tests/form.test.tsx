@@ -63,3 +63,17 @@ test('Form sends the values when none breaks a rule', () => {
   // The values are sent
   assert.deepEqual(aSent, [{ email: 'ana@nano.app' }]);
 });
+
+test('Form shows a date short, as its language writes it', () => {
+  render(
+    <TestApp>
+      <Form
+        name="event"
+        fields={[{ name: 'day', type: 'date' }]}
+        values={{ day: '2026-12-15' }}
+        onSubmit={() => {}}
+      />
+    </TestApp>,
+  );
+  assert.ok(screen.getByText('12/15/2026'));
+});
