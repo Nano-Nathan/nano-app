@@ -38,6 +38,17 @@ export const relations = defineRelations({ payment, authUser }, r => ({
 
 - A table of the app cannot live in a `nano_*` schema; a view can read it.
 
+`nanoTable(name, columns, extraConfig?)`: Drizzle's `pgTable` with two more columns, `createdAt` and `updatedAt` (`created_at` and `updated_at`, `timestamptz`, not null, `now()` by default). Drizzle sets `updatedAt` on each update made with it; an update in plain SQL does not.
+
+```ts
+import { nanoTable } from '@nano-app/backend/drizzle';
+
+export const note = nanoTable('note', { id: serial().primaryKey(), title: text().notNull() });
+```
+
+- On a table that already has rows, both columns take the time of the change that adds them.
+- `columns` is an object and `extraConfig` answers an array; a table in a `pgSchema` uses Drizzle's own.
+
 ## createNanoApp
 
 ```ts
