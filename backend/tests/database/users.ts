@@ -45,6 +45,8 @@ describe('standard users', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is
   const oUrl = new URL(process.env.DATABASE_URL ?? 'postgres://localhost');
   oUrl.pathname = `/${sDatabase}`;
   const ENV = {
+    // `bun test` sets `test`, where Better Auth skips the check of the origins
+    NODE_ENV: 'development',
     BETTER_AUTH_SECRET: 'a-secret-only-for-the-tests-of-nano-app',
     DATABASE_URL: oUrl.href,
   };
