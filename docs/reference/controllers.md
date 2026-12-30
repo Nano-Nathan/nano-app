@@ -180,7 +180,7 @@ It reads by pages of `limit` rows (`protected limit = 50`), with `offset`; how m
 
 ## TableController
 
-A `ListController` whose rows open a form to create, edit and delete them, for `DataTable` of `@nano-app/mantine`. Its `columns` are also the fields of its form, with their `validation`, but those with `form: false`; its state goes to `/table<path>` of `app`. Besides the methods of `ListController`:
+A `ListController` whose rows open a form to create, edit and delete them, for `DataTable` of `@nano-app/mantine`. Its `columns` are also the fields of its form, with their `validation`, but those with `form: false` and, unless they say `form: true`, `createdAt` and `updatedAt`, which the backend fills; its state goes to `/table<path>` of `app`. Besides the methods of `ListController`:
 
 | Method               | Description                                                                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |

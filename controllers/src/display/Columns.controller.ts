@@ -1,7 +1,7 @@
 import ApiController from '../utils/ApiController';
 import items from '../utils/items';
 import { OPTION_LABEL } from '../const';
-import { FIELDS_QUERY, MODEL_TYPES } from './const';
+import { FIELDS_QUERY, MODEL_TYPES, TIMESTAMPS } from './const';
 import type { ApiResponse, ModelField, QueryParams } from '@nano-app/core/types/api';
 import type { NanoObject } from '@nano-app/core/types/objects';
 import type { FormField } from '../types/field';
@@ -47,6 +47,7 @@ export default class ColumnsController extends ApiController {
     const aModel: FormField[] = aFields.map(({ name, type, options }) => ({
       name,
       ...(options ? { type: 'select', options: { values: options } } : { type: MODEL_TYPES[type] }),
+      ...(TIMESTAMPS.includes(name) && { form: false }),
     }));
     // Each column over the model's field of its name, labeled before the model answers
     return (columns ?? aModel).map((oColumn: FormField) => ({

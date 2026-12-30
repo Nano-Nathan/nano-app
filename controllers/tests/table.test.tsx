@@ -36,6 +36,10 @@ const oBackend = createServer((oReq, oRes) => {
             { name: 'name', type: 'string' },
             { name: 'banned', type: 'boolean' },
             { name: 'role', type: 'string', options: ['admin', 'user'] },
+            // Only the notes have dates
+            ...(oReq.url?.endsWith('/notes')
+              ? ['createdAt', 'updatedAt'].map(name => ({ name, type: 'date' }))
+              : []),
           ],
         }
       : { values: USERS.slice(offset, limit && offset + limit) };
@@ -354,6 +358,27 @@ describe('table', () => {
     // Closed, the row is still Beto, so a view that fades out keeps its title
     screen.getByText('close').click();
     await expectNames('false Beto {"name":"Beto"}');
+  });
+
+  test('the dates the backend fills are columns, and inputs only with form: true', async () => {
+    // Renders the names of the columns and those of the inputs
+    const Notes = createView(TableController, notes => (
+      <output>
+        {[notes.fields(), notes.inputs()]
+          .map(aFields => aFields.map(({ name }) => name).join(','))
+          .join(' ')}
+      </output>
+    ));
+
+    // By the fields of the table, both dates are only columns
+    renderApp(<Notes path="/notes" />);
+    await expectNames('id,name,banned,role,createdAt,updatedAt id,name,banned,role');
+    cleanup();
+
+    // A column of the view may put one in the form
+    const aColumns = [{ name: 'createdAt', form: true }, { name: 'updatedAt' }];
+    renderApp(<Notes path="/notes" columns={aColumns} />);
+    await expectNames('createdAt,updatedAt createdAt');
   });
 
   test('isSaving is on only while a write is out, not while its rows are read', async () => {

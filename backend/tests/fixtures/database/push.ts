@@ -1,4 +1,5 @@
-import { pgEnum, pgSchema, pgTable, serial } from 'drizzle-orm/pg-core';
+import { index, pgEnum, pgSchema, pgTable, serial, text } from 'drizzle-orm/pg-core';
+import { nanoTable } from '../../../src/drizzle';
 
 /** An enum two columns use */
 export const status = pgEnum('status', ['open', 'closed']);
@@ -21,3 +22,10 @@ export const archivedTask = archive.table('archived_task', {
   id: serial().primaryKey(),
   reason: reason().notNull(),
 });
+
+/** Notes with their dates, listed by the last updated */
+export const note = nanoTable(
+  'note',
+  { id: serial().primaryKey(), title: text().notNull() },
+  oTable => [index('note_updated').on(oTable.updatedAt)],
+);
