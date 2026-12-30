@@ -22,6 +22,24 @@ updates:
       prefix: fix(deps)
       prefix-development: chore(deps)
 
+  # The template copied into @nano-app/create: only the framework, in one PR that releases the command
+  - package-ecosystem: npm
+    directories:
+      - /template/backend
+      - /template/frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "03:00"
+      timezone: America/Argentina/Mendoza
+    allow:
+      - dependency-name: '@nano-app/*'
+    groups:
+      template:
+        patterns: ['@nano-app/*']
+    commit-message:
+      prefix: fix(create)
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
