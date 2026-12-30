@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { boot, request } from '../helpers';
 import type { NanoObject } from '@nano-app/core';
-import type { Booted } from '../helpers';
+import type { Booted, TestResponse } from '../helpers';
 
 // Better Auth suite, imported by database.test.ts
 
@@ -421,6 +421,43 @@ describe('Better Auth', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is no
     const { status, body: oRoles } = await fnSend('/auth/roles', 'QUERY', {});
     assert.equal(status, 200);
     assert.ok(oRoles.result.values.some(({ id }: NanoObject) => id === 'admin'));
+  });
+
+  test('a failure of Better Auth in a route of the users answers its status and its key', async () => {
+    // A request of the session
+    const fnSend = (sPath: string, sMethod: string, oBody?: NanoObject) =>
+      request(oApp.url, sPath, {
+        method: sMethod,
+        headers: { 'content-type': 'application/json', origin: oApp.url, cookie: sCookie },
+        body: oBody && JSON.stringify(oBody),
+      });
+
+    // Two users, and the one of the session
+    const sTag = `repeated${Date.now()}`;
+    const oUser = { name: sTag, email: `${sTag}@nano-app.test` };
+    const { body: oFirst } = await fnSend('/auth/users', 'POST', oUser);
+    const { body: oOther } = await fnSend('/auth/users', 'POST', {
+      name: sTag,
+      email: `other-${sTag}@nano-app.test`,
+    });
+    const { body: oSession } = await fnSend('/auth/get-session', 'GET');
+
+    // A repeated email, created and updated, and removing oneself
+    const sRepeated = 'nano.auth.USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL';
+    const sOther = `/auth/users/${oOther.result.id}`;
+    const sSelf = `/auth/users/${oSession.result.user.id}`;
+    const aFailures: [TestResponse, string][] = [
+      [await fnSend('/auth/users', 'POST', oUser), sRepeated],
+      [await fnSend(sOther, 'PUT', { email: oUser.email }), sRepeated],
+      [await fnSend(sSelf, 'DELETE'), 'nano.auth.YOU_CANNOT_REMOVE_YOURSELF'],
+    ];
+    for (const [{ status, body }, message] of aFailures) {
+      assert.equal(status, 400, JSON.stringify(body));
+      assert.deepEqual(body, { success: false, type: 'error', message });
+    }
+
+    // Removes the users
+    for (const { result } of [oFirst, oOther]) await fnSend(`/auth/users/${result.id}`, 'DELETE');
   });
 
   test('/auth/users/ban and /auth/users/unban run only when they apply', async () => {
