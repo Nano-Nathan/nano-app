@@ -85,10 +85,12 @@ export default class ApiStore extends Store {
       this.set('/message/list', [...(this.get('/message/list') ?? []), oMessage]);
     }
 
-    // Keeps the answer of a read at its path and query, over what was there
+    // Keeps the answer of a read at its path and query, over what was there; a failed one, not over its result
     if (sMethod === 'GET' || sMethod === 'QUERY') {
       const sKey = ApiStore.key(sPath, oBody);
-      this.set(sKey, { ...super.get(sKey), ...oResponse });
+      const oLast = super.get(sKey);
+      const oKept = !oResponse.success && oLast?.result && { result: oLast.result };
+      this.set(sKey, { ...oLast, ...oResponse, ...oKept });
     }
     return oResponse;
   }
