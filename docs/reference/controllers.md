@@ -30,30 +30,48 @@ import { AuthController, TableController } from '@nano-app/controllers';
 
 ## AuthController
 
-Sign-up, sign-in, password reset and sign-out with Better Auth of the `api` store's backend.
+Sign-up, sign-in, invitation, first sign-in, password reset and sign-out with Better Auth of the `api` store's backend.
 
-| Field   | Default               |
-| ------- | --------------------- |
-| `kind`  | `'email'`             |
-| `home`  | the prop, or `/`      |
-| `login` | the prop, or `/login` |
-| `token` | the prop              |
+| Field        | Default               |
+| ------------ | --------------------- |
+| `kind`       | `'email'`             |
+| `home`       | the prop, or `/`      |
+| `login`      | the prop, or `/login` |
+| `token`      | the prop              |
+| `invitation` | the prop              |
+| `confirm`    | the prop              |
 
-| Method                    | Description                                                                                                                                   |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `signIn(body, kind)`      | `POST /auth/sign-in/<kind>`. On `success`, goes to the `url` of the result (a provider) or to `home`.                                         |
-| `signUp(body, kind)`      | `POST /auth/sign-up/<kind>`. Same as `signIn`.                                                                                                |
-| `signOut()`               | `POST /auth/sign-out`. On `success`, goes to `login`.                                                                                         |
-| `requestReset(email)`     | `POST /auth/request-password-reset` with `redirectTo`, `login` of this origin. On `success`, the message `nano.login.resetSent` and `signIn`. |
-| `resetPassword(password)` | `POST /auth/reset-password` with the token of the link. On `success`, the message `nano.login.passwordChanged` and `signIn`.                  |
-| `mode()`, `show(mode)`    | Its mode: `signIn` (the default), `signUp`, `forgot` or `reset` (the default with `token`).                                                   |
-| `send(values)`            | What its mode asks: signs in, signs up with the email as the name unless `values` bring one, asks the reset link or sets the new password.    |
+| Method                    | Description                                                                                                                                                                                     |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `signIn(body, kind)`      | `POST /auth/sign-in/<kind>`. On `success`, goes to the `url` of the result (a provider) or to `home`.                                                                                           |
+| `signInWith(provider)`    | `signIn` with a social provider and, from its link, the `invitation`.                                                                                                                           |
+| `signUp(body, kind)`      | `POST /auth/sign-up/<kind>`. Same as `signIn`.                                                                                                                                                  |
+| `signOut()`               | `POST /auth/sign-out`. On `success`, goes to `login`.                                                                                                                                           |
+| `requestReset(email)`     | `POST /auth/request-password-reset` with `redirectTo`, `login` of this origin. On `success`, the message `nano.login.resetSent` and `signIn`.                                                   |
+| `resetPassword(password)` | `POST /auth/reset-password` with the token of the link. On `success`, the message `nano.login.passwordChanged` and `signIn`.                                                                    |
+| `accept(values)`          | `signUp` with the `invitation` of the link, the email as the name unless `values` bring one.                                                                                                    |
+| `setup(values)`           | `POST /auth/setup` with `email`, `password` and `redirectTo`, `login` of this origin. On `success`, the message `nano.login.confirmationSent`.                                                  |
+| `confirmEmail()`          | `POST /auth/setup/confirm` with `confirm`. On `success`, goes to `home`.                                                                                                                        |
+| `mode()`, `show(mode)`    | Its mode: `signIn` (the default), `signUp`, `forgot`, `reset` (the default with `token`), `accept` (with `invitation`), `setup` or `confirm`. With the prop `setup`, only the last two.         |
+| `send(values)`            | What its mode asks: signs in, signs up with the email as the name unless `values` bring one, asks the reset link, sets the new password, accepts the invitation or completes the first sign-in. |
 
 - `signIn` and `signUp` send `callbackURL: home` and `errorCallbackURL`, the current page. The token of a reset link comes as the prop `token` (`createLoginPage` reads it from `?token=` on the server), so the first render is already `reset`. When its view mounts, an `?error=` (of a provider, or `INVALID_TOKEN` of a reset link) becomes the message `nano.auth.<error>`, and both are dropped from the URL.
 - Values beyond `email`, `password` and `name` are kept only when the backend declares them in `auth.user.additionalFields`.
 - Better Auth checks the `Origin` of every `POST`: add the frontend's URL to its `trustedOrigins`.
 - The reset link is mailed by the backend's `auth.emailAndPassword.sendResetPassword` (see the `mail` plugin); without it the request answers `nano.auth.RESET_PASSWORD_DISABLED`.
+- With `confirm` and no session, a sign-in shows `confirm` instead of going to `home`. The tokens of these links leave the URL too. See [Standard users](./backend#standard-users).
 - State: `/auth/mode` of `app`, `/auth/requests` of `api`.
+
+## InviteController
+
+Invites a user at the `api` store's backend. Prop: `login`, the page its link opens, `/login` by default.
+
+| Method           | Description                                                                                                      |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `invite(values)` | `POST /auth/invite` with `role`, `email` and `redirectTo`, `login` of this origin. On `success`, keeps the link. |
+| `url()`          | The link of the last invitation, none when its view mounts.                                                      |
+
+- State: `/invite/url` and `/invite/requests` of `api`.
 
 ## FieldController
 
@@ -143,7 +161,7 @@ Its columns come from `ColumnsController` (`display/Columns.controller.ts`), whi
 | `toggleMenu(field)`      | Opens the menu of the column of `field`, closing any other, or closes it when it is open.                                                                                                                                                                                       |
 | `closeMenu()`            | Closes the menu of a column; `sort`, `search` and `range` close it too, `check` does not.                                                                                                                                                                                       |
 | `menuOpened(field)`      | Whether the menu of the column of `field` is open.                                                                                                                                                                                                                              |
-| `fields()`               | Its columns: every field of the table, or each of `columns` over the field of its name; labeled `nano.label.<name>` and typed `number`, `switch` (boolean) or `date` by its type, an enum a `select` of its `options.values`; text for the rest.                                |
+| `fields()`               | Its columns: every field of the table, or each of `columns` over the field of its name; labeled `nano.label.<name>`, also before they load, and typed `number`, `switch` (boolean) or `date` by its type, an enum a `select` of its `options.values`; text for the rest.        |
 | `shown()`                | The names of the columns it shows: those given to `show()`, else every column but those with `hidden`. Its state is `<root>/shown`; a reload goes back to the default.                                                                                                          |
 | `show(names)`            | Shows only the columns of `names`.                                                                                                                                                                                                                                              |
 | `visible()`              | The columns of `fields()` it shows (`shown()`), in their order.                                                                                                                                                                                                                 |
@@ -163,7 +181,7 @@ It reads by pages of `limit` rows (`protected limit = 50`), with `offset`; how m
 
 ## TableController
 
-A `ListController` whose rows open a form to create, edit and delete them, for `DataTable` of `@nano-app/mantine`. Its `columns` are also the fields of its form, with their `validation`, but those with `form: false`; its state goes to `/table<path>` of `app`. Besides the methods of `ListController`:
+A `ListController` whose rows open a form to create, edit and delete them, for `DataTable` of `@nano-app/mantine`. Its `columns` are also the fields of its form, with their `validation`, but those with `form: false` and, unless they say `form: true`, `createdAt` and `updatedAt`, which the backend fills; its state goes to `/table<path>` of `app`. Besides the methods of `ListController`:
 
 | Method               | Description                                                                                                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -204,7 +222,7 @@ Whether the app waits, for `Progress` of `@nano-app/mantine`: a request of any a
 | Method           | Description                                                                 |
 | ---------------- | --------------------------------------------------------------------------- |
 | `isActive(href)` | Whether `href` is the current page.                                         |
-| `title()`        | Text of the current page: the key `nano.page<path with dots>`.              |
+| `title()`        | Text of the page, `nano.page<path with dots>`, else of the one above it.    |
 | `isCollapsed()`  | Whether the navbar of a desktop is collapsed to its rail.                   |
 | `collapse()`     | Collapses the navbar of a desktop to its rail, or opens it again.           |
 | `isRail()`       | Whether the navbar shows only its icons: collapsed, and not open as a menu. |

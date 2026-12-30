@@ -4,14 +4,21 @@ import { Anchor, Button, Divider, Group, Paper, Stack, Text, Title } from '@mant
 import { AuthController } from '@nano-app/controllers';
 import { createView } from '@nano-app/frontend';
 import { Form } from '../../components/input';
-import { FORGOT_FIELDS, HEADINGS, LOGIN_FIELDS, LOGIN_MODES, RESET_FIELDS } from '../../const';
+import {
+  FORGOT_FIELDS,
+  HEADINGS,
+  LOGIN_FIELDS,
+  LOGIN_MODES,
+  RESET_FIELDS,
+  SETUP_FIELDS,
+} from '../../const';
 import GoogleIcon from './components/GoogleIcon';
 import type { LoginProvider } from '../../types/login';
 
 /** Login card: the providers, the form of the current mode, and the link to the mode it goes to */
 export default createView(
   AuthController,
-  (auth, { providers, signUp, fields = LOGIN_FIELDS, signUpFields = fields }) => {
+  (auth, { providers, signUp, email, fields = LOGIN_FIELDS, signUpFields = fields }) => {
     // The keys of the texts and the fields of the current mode, a form for each
     const sMode = auth.mode();
     const oFields = {
@@ -19,8 +26,11 @@ export default createView(
       signUp: signUpFields,
       forgot: FORGOT_FIELDS,
       reset: RESET_FIELDS,
+      accept: signUpFields,
+      setup: SETUP_FIELDS,
+      confirm: [],
     };
-    const oMode = { ...LOGIN_MODES[sMode], fields: oFields[sMode] };
+    const { entry, subtitle, submit, question, link, to } = LOGIN_MODES[sMode];
     return (
       <Paper withBorder shadow="md" p={{ base: 'lg', sm: 'xl' }}>
         <Stack gap="lg">
@@ -29,10 +39,10 @@ export default createView(
               {auth.text('nano.login.title')}
             </Title>
             <Text c="dimmed" ta="center">
-              {auth.text(`nano.login.${oMode.subtitle}`)}
+              {auth.text(`nano.login.${subtitle}`)}
             </Text>
           </Stack>
-          {oMode.entry && providers.length > 0 && (
+          {(entry || sMode === 'accept') && providers.length > 0 && (
             <>
               {providers.map((sProvider: LoginProvider) => (
                 <Button
@@ -40,7 +50,7 @@ export default createView(
                   variant="default"
                   leftSection={<GoogleIcon />}
                   disabled={auth.isBusy()}
-                  onClick={() => auth.signIn({ provider: sProvider }, 'social')}
+                  onClick={() => auth.signInWith(sProvider)}
                 >
                   {auth.text(`nano.login.${sProvider}`)}
                 </Button>
@@ -48,7 +58,14 @@ export default createView(
               <Divider label={auth.text('nano.login.divider')} labelPosition="center" />
             </>
           )}
-          <Form key={oMode.submit} name="login" clear fields={oMode.fields} onSubmit={auth.send}>
+          <Form
+            key={sMode}
+            name="login"
+            clear
+            fields={oFields[sMode]}
+            values={sMode === 'accept' ? { email } : undefined}
+            onSubmit={auth.send}
+          >
             {sMode === 'signIn' && (
               <Group justify="flex-end">
                 <Anchor component="button" type="button" onClick={() => auth.show('forgot')}>
@@ -57,14 +74,14 @@ export default createView(
               </Group>
             )}
             <Button type="submit" mt="xs" loading={auth.isBusy()}>
-              {auth.text(`nano.login.${oMode.submit}`)}
+              {auth.text(`nano.login.${submit}`)}
             </Button>
           </Form>
-          {(signUp || !oMode.entry) && (
+          {to && (signUp || !entry) && (
             <Text c="dimmed" ta="center">
-              {auth.text(`nano.login.${oMode.question}`)}{' '}
-              <Anchor component="button" type="button" fw={600} onClick={() => auth.show(oMode.to)}>
-                {auth.text(`nano.login.${oMode.link}`)}
+              {auth.text(`nano.login.${question}`)}{' '}
+              <Anchor component="button" type="button" fw={600} onClick={() => auth.show(to)}>
+                {auth.text(`nano.login.${link}`)}
               </Anchor>
             </Text>
           )}

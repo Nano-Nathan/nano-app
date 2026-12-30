@@ -1,6 +1,7 @@
 import { NanoError } from '@nano-app/core';
 import DatabaseClient from './DatabaseClient';
 import type { Pool } from 'pg';
+import type { NanoObject } from '@nano-app/core';
 import type { DatabaseConfig, DatabaseTable } from '../../types/database';
 
 /** Drizzle client of the app or of a plugin: its tables, its client and its changes */
@@ -51,13 +52,25 @@ export default class Drizzle extends DatabaseClient<DatabaseConfig> {
   public async push(): Promise<void> {
     // drizzle-kit is an optional dependency: imported only when a push is on
     const { pushSchema } = await import('drizzle-kit/api-postgres');
+    const { getColumns } = await import('drizzle-orm');
+    const { isPgEnum, pgSchema } = await import('drizzle-orm/pg-core');
 
-    // Its tables by name, only in the Postgres schemas they use
-    const oTables = Object.fromEntries(
-      Object.values(this.oConfig.relations).map(({ name, table }) => [name, table]),
+    // Its tables, and the enums of their columns once each
+    const aTables = Object.values(this.oConfig.relations).map(({ table }) => table);
+    const oEnums = new Set(
+      aTables
+        .flatMap(oTable => Object.values<NanoObject>(getColumns(oTable)))
+        .map(oColumn => oColumn.enum)
+        .filter(isPgEnum),
     );
-    const schemas = (await this.tables()).map(({ schema }) => schema);
-    const { hints, apply } = await pushSchema(oTables, this.oClient, {
+
+    // The Postgres schemas they use: public always exists
+    const schemas = [...new Set((await this.tables()).map(({ schema }) => schema))];
+    const aSchemas = schemas.filter(sSchema => sSchema !== 'public').map(sName => pgSchema(sName));
+    const oEntities = { ...[...aTables, ...oEnums, ...aSchemas] };
+
+    // Only in those schemas
+    const { hints, apply } = await pushSchema(oEntities, this.oClient, {
       schemas,
       tables: undefined,
       entities: undefined,

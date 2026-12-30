@@ -217,6 +217,7 @@ export default createPage({ redirect: '/login' }, ({ session }) => (
 | `roles`    | —       | Roles of the user that see it (`['admin']`); every user without them.                 |
 | `home`     | `'/'`   | Where the page goes when the user has none of its `roles`.                            |
 
+- A session whose first sign-in is pending (`setup`, see the backend's [Standard users](backend.md#standard-users)) counts as none, so its page is the login.
 - The view gets Next's props and `session`, Better Auth's `{ session, user }`.
 - Its tree gets the session's `access` (see the backend's [Access](backend.md#access)) through `AccessProvider`, read by every controller as `this.access` and `can`. Each page asks it on its render, so a navigation reads it again. `AccessProvider` is exported for a tree built another way.
 - On each render the server asks `GET <API_<STORE>_URL>/auth/get-session` with the browser's cookie. A backend that moves Better Auth's `basePath` breaks it.

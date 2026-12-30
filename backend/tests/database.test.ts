@@ -1,12 +1,15 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
+import { eq } from 'drizzle-orm';
 import DatabaseManager from '../src/database/DatabaseManager';
 import Drizzle from '../src/database/clients/Drizzle';
 import { boot, push, request } from './helpers';
 import * as schema from './fixtures/database/schema';
+import { note } from './fixtures/database/push';
 import { relations } from './fixtures/database/reserved';
 import './database/better-auth';
+import './database/users';
 import type { Booted } from './helpers';
 
 const FIXTURES = 'tests/fixtures/database';
@@ -110,5 +113,66 @@ describe('migrations', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not
     } finally {
       oApp.child.kill('SIGKILL');
     }
+  });
+});
+
+describe('push', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' }, () => {
+  // A database of its own: a push owns the whole public schema
+  const sName = `push_test_${Date.now()}`;
+  let oAdmin: any;
+  let oDb: any;
+
+  /** Starts the app, which pushes its tables, and stops it */
+  async function start(sStartup: string): Promise<void> {
+    const oApp = await boot(
+      { schemaModule: resolve(`${FIXTURES}/push.ts`), database: { push: true } },
+      { DATABASE_URL: oDb.$client.options.connectionString },
+    );
+    oApp.child.kill('SIGKILL');
+    assert.match(oApp.output(), /READY/, `${sStartup}: ${oApp.output()}`);
+  }
+
+  before(async () => {
+    // Creates it and connects to it
+    const { drizzle } = await import('drizzle-orm/node-postgres');
+    oAdmin = drizzle(process.env.DATABASE_URL ?? '');
+    await oAdmin.execute(`CREATE DATABASE "${sName}"`);
+    const oUrl = new URL(process.env.DATABASE_URL ?? '');
+    oUrl.pathname = sName;
+    oDb = drizzle(oUrl.href);
+
+    // The notes as a `pgTable` had them, with a row
+    await oDb.execute('CREATE TABLE note (id serial PRIMARY KEY, title text NOT NULL)');
+    await oDb.execute("INSERT INTO note (title) VALUES ('old')");
+  });
+
+  after(async () => {
+    // Closes its connections and drops it
+    await oDb.$client.end();
+    await oAdmin.execute(`DROP DATABASE "${sName}" WITH (FORCE)`);
+    await oAdmin.$client.end();
+  });
+
+  test('the enums and the schemas of its tables are created, and kept on the next startup', async () => {
+    // The first startup creates them, the second finds them
+    for (const sStartup of ['first', 'second']) await start(sStartup);
+  });
+
+  test('nanoTable dates the rows a table had, the new ones and each update', async () => {
+    // The row from before the push, and a new one
+    await start('dates');
+    const [oOld] = await oDb.select().from(note);
+    const [oNew] = await oDb.insert(note).values({ title: 'new' }).returning();
+    assert.ok(oOld.createdAt instanceof Date && oOld.updatedAt instanceof Date);
+    assert.deepEqual(oNew.updatedAt, oNew.createdAt);
+
+    // An update moves only its last date
+    const [oEdited] = await oDb
+      .update(note)
+      .set({ title: 'edited' })
+      .where(eq(note.id, oNew.id))
+      .returning();
+    assert.deepEqual(oEdited.createdAt, oNew.createdAt);
+    assert.ok(oEdited.updatedAt > oNew.updatedAt);
   });
 });

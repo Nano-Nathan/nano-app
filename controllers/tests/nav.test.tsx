@@ -20,6 +20,9 @@ const Nav = createView(NavController, nav => (
   </nav>
 ));
 
+/** Title of the current page */
+const Heading = createView(NavController, nav => <h1>{nav.title()}</h1>);
+
 describe('nav', () => {
   afterEach(cleanup);
 
@@ -55,5 +58,29 @@ describe('nav', () => {
     assert.ok(screen.getByText('true true'));
     fireEvent.click(screen.getByText('toggle'));
     assert.ok(screen.getByText('true false'));
+  });
+
+  test('title is the text of the page, else of the closest page above, never with an id', () => {
+    // Renders the title of a path
+    const fnTitle = (sPath: string) => {
+      cleanup();
+      render(
+        <PathnameContext.Provider value={sPath}>
+          <TestApp>
+            <Heading />
+          </TestApp>
+        </PathnameContext.Provider>,
+      );
+      return screen.getByRole('heading').textContent;
+    };
+
+    // The pages with a text, and the detail of a user under one
+    const sId = '3f0c8a52-6f0e-4a8e-9b0e-2f6f1f7f9d11';
+    assert.equal(fnTitle('/'), 'Home');
+    assert.equal(fnTitle('/admin/users'), 'Users');
+    assert.equal(fnTitle(`/admin/users/${sId}`), 'Users');
+
+    // Without any text, the key of its first page
+    assert.equal(fnTitle(`/notes/${sId}`), 'i18n.nano.page.notes');
   });
 });

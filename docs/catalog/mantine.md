@@ -18,9 +18,10 @@ Layouts, views and pages of `@nano-app/mantine`, on [Mantine](https://mantine.de
 
 ## Components
 
-| Piece                                       | Controller          | For                                       |
-| ------------------------------------------- | ------------------- | ----------------------------------------- |
-| [`Input`](/reference/mantine#components)    | `FieldController`   | A text input with its label and error     |
-| [`Password`](/reference/mantine#components) | `FieldController`   | A password input with a toggle to show it |
-| [`Form`](/reference/mantine#components)     | `FormController`    | A form from a list of fields              |
-| [`Toasts`](/reference/mantine#components)   | `MessageController` | The messages of the backend as toasts     |
+| Piece                                         | Controller          | For                                       |
+| --------------------------------------------- | ------------------- | ----------------------------------------- |
+| [`Input`](/reference/mantine#components)      | `FieldController`   | A text input with its label and error     |
+| [`Password`](/reference/mantine#components)   | `FieldController`   | A password input with a toggle to show it |
+| [`Form`](/reference/mantine#components)       | `FormController`    | A form from a list of fields              |
+| [`InviteForm`](/reference/mantine#components) | `InviteController`  | Invite a user and copy the link           |
+| [`Toasts`](/reference/mantine#components)     | `MessageController` | The messages of the backend as toasts     |

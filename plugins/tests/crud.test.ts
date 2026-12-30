@@ -48,6 +48,7 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
         crud({
           models: ['note', 'comment'],
           validations: { comment: oValidation },
+          orderBy: { comment: { text: 'desc' } },
         }),
       ],
       oAppDB,
@@ -100,6 +101,64 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
 
     // Checks the page and its fields
     assert.deepEqual(body.result, { values: [{ title: `${sTag}-a` }] });
+  });
+
+  test('a list takes the default order of its model, and the one of the client over it', async () => {
+    // A note of its own with four comments, two of them with the same text
+    const oNote = await send('POST', oServer.url, '/note', { title: `${sTag}-order` });
+    const noteId = oNote.body.result.id;
+    for (const text of ['b', 'a', 'c', 'b'])
+      await send('POST', oServer.url, '/comment', { text, noteId });
+    const fnTexts = async (oQuery: NanoObject) => {
+      const { body } = await send('QUERY', oServer.url, '/comment', {
+        where: { noteId },
+        ...oQuery,
+      });
+      return body.result.values.map(({ text }: { text: string }) => text);
+    };
+
+    // Without an order the default one, also in a GET; the client's replaces it
+    assert.deepEqual(await fnTexts({}), ['c', 'b', 'b', 'a']);
+    assert.deepEqual(await fnTexts({ orderBy: { text: 'asc' } }), ['a', 'b', 'b', 'c']);
+    const { body } = await request(oServer.url, '/comment');
+    const aTexts = body.result.values.map(({ text }: { text: string }) => text);
+    assert.ok(aTexts.indexOf('c') < aTexts.indexOf('b'));
+    assert.ok(aTexts.lastIndexOf('b') < aTexts.indexOf('a'));
+
+    // An empty order leaves the default out: only the id sorts
+    const oEmpty = await send('QUERY', oServer.url, '/comment', { where: { noteId }, orderBy: {} });
+    const aIds = oEmpty.body.result.values.map(({ id }: { id: string }) => id);
+    assert.deepEqual(aIds, [...aIds].sort());
+  });
+
+  test('rows with the same value neither repeat nor go missing between pages', async () => {
+    // A note of its own with comments of the same text
+    const oNote = await send('POST', oServer.url, '/note', { title: `${sTag}-pages` });
+    const noteId = oNote.body.result.id;
+    const aCreated: string[] = [];
+    for (let iCount = 0; iCount < 5; iCount++) {
+      const { body } = await send('POST', oServer.url, '/comment', { text: 'same', noteId });
+      aCreated.push(body.result.id);
+    }
+
+    // Reads them in pages of two, by the default order
+    const aRead: string[] = [];
+    for (const offset of [0, 2, 4]) {
+      const oQuery = { where: { noteId }, limit: 2, offset };
+      const { body } = await send('QUERY', oServer.url, '/comment', oQuery);
+      aRead.push(...body.result.values.map(({ id }: { id: string }) => id));
+    }
+
+    // Each one once, by id
+    assert.deepEqual(aRead, [...aCreated].sort());
+  });
+
+  test('a default order by a column the table lacks fails the startup', async () => {
+    // Mounts the notes ordered by an unknown column
+    const oPlugin = crud({ models: ['note'], orderBy: { note: { nowhere: 'asc' } } });
+    const oAppDB = new Drizzle('app', { relations: schema.relations });
+    await DatabaseManager.mount(oAppDB);
+    await assert.rejects(startApp([oPlugin], oAppDB), /"note" has no column "nowhere"/);
   });
 
   test('QUERY with fields answers the columns of the table with their type', async () => {
@@ -157,6 +216,18 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
     assert.deepEqual([oInsert.status, oQuery.status], [400, 400]);
     assert.equal(oInsert.body.message, 'nano.error.invalidBody');
     assert.equal(oQuery.body.message, 'nano.error.invalidBody');
+  });
+
+  test('a repeated unique value answers 409 nano.error.repeated, on create and on update', async () => {
+    // Creates a note with a title taken, and gives it to another note
+    const title = `${sTag}-b`;
+    const oCreate = await send('POST', oServer.url, '/note', { title });
+    const oUpdate = await send('PUT', oServer.url, `/note/${iNoteId}`, { title });
+
+    // Checks the whole answer: nothing of the database in it
+    const oBody = { success: false, type: 'error', message: 'nano.error.repeated' };
+    assert.deepEqual([oCreate.status, oUpdate.status], [409, 409]);
+    assert.deepEqual([oCreate.body, oUpdate.body], [oBody, oBody]);
   });
 
   test('a query filters by a relation and loads it', async () => {

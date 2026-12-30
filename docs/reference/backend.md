@@ -38,6 +38,17 @@ export const relations = defineRelations({ payment, authUser }, r => ({
 
 - A table of the app cannot live in a `nano_*` schema; a view can read it.
 
+`nanoTable(name, columns, extraConfig?)`: Drizzle's `pgTable` with two more columns, `createdAt` and `updatedAt` (`created_at` and `updated_at`, `timestamptz`, not null, `now()` by default). Drizzle sets `updatedAt` on each update made with it; an update in plain SQL does not.
+
+```ts
+import { nanoTable } from '@nano-app/backend/drizzle';
+
+export const note = nanoTable('note', { id: serial().primaryKey(), title: text().notNull() });
+```
+
+- On a table that already has rows, both columns take the time of the change that adds them.
+- `columns` is an object and `extraConfig` answers an array; a table in a `pgSchema` uses Drizzle's own.
+
 ## createNanoApp
 
 ```ts
@@ -146,7 +157,7 @@ The 404 and the error handler are mounted last. Anything a handler throws become
 | `new Error('boom')`, a Postgres error                      | `500 nano.error.internal`, logged to stderr                            |
 | a request to an unknown path                               | `404 nano.error.notFound`                                              |
 
-The framework's message keys are `nano.error.*` (`notFound`, `internal`, `notAuthenticated`, `forbidden`, `tooManyRequests`) and `nano.auth.*`.
+The framework's message keys are `nano.error.*` (`notFound`, `repeated`, `internal`, `notAuthenticated`, `forbidden`, `tooManyRequests`) and `nano.auth.*`.
 
 ## database
 
@@ -183,6 +194,7 @@ createNanoApp({ auth: { emailAndPassword: { enabled: true } } });
 - Its endpoints answer an `ApiResponse`: `{ success: true, result: <Better Auth's answer> }`, and a failure `{ success: false, type: 'error', message: 'nano.auth.<code>', code }` with its status. Redirects go as they are, and `api.getSession` keeps Better Auth's answer.
 - With it on, every route of the app and of every plugin needs a session: `401 nano.error.notAuthenticated` without one.
 - Extra user fields go in `user.additionalFields`.
+- `orderBy.users` is the default order of the [users](#users), by one field: `orderBy: { users: { name: 'asc' } }`.
 - In production, Better Auth limits sign-in, sign-up and password reset per client IP.
 
 ### Permissions
@@ -203,7 +215,35 @@ A route asks for permissions of Better Auth's [admin plugin](https://www.better-
 ```
 
 - It checks the same permissions the routes ask, with the role of the user; a route without them, or public, is granted to any session.
+- Also `setup`: whether the first sign-in of the [initial admin](#standard-users) is pending.
 - Worked out once per role, after every route is mounted. It is what the UI shows: each request is still checked.
+
+### Standard users
+
+The first admin of the app and the invitations, each off without its option. Both need Better Auth's admin plugin and `emailAndPassword.enabled`: the startup fails without them. The highest role is the `adminRoles` of that plugin (`admin` by default).
+
+| Option                       | Default              | Description                                                                  |
+| ---------------------------- | -------------------- | ---------------------------------------------------------------------------- |
+| `admin.password`             | none                 | Password of the initial admin. Without it nobody is created.                 |
+| `admin.email`                | `admin@nano-app.com` | Email it signs in with until its first sign-in is complete.                  |
+| `admin.sendConfirmation`     | required             | `({ email, url })`: sends the link that confirms its real email.             |
+| `invitations`                | off                  | `{}` turns them on. The startup fails with `emailAndPassword.disableSignUp`. |
+| `invitations.sendInvitation` | none                 | `({ email, role, url })`: sends the link of an invitation.                   |
+
+| Endpoint                   | Body                              | Who               | Answer                                                       |
+| -------------------------- | --------------------------------- | ----------------- | ------------------------------------------------------------ |
+| `POST /auth/invite`        | `role`, `email`, `redirectTo`     | The `adminRoles`  | `{ url }`: `redirectTo` with `?invitation=` and `&email=`    |
+| `POST /auth/setup`         | `password`, `email`, `redirectTo` | The initial admin | Changes its password and sends `redirectTo` with `?confirm=` |
+| `POST /auth/setup/confirm` | `token`                           | The initial admin | Takes the email, closes its sessions and opens a new one     |
+
+- The initial admin is created at startup only when there are no users, with the first of the `adminRoles`.
+- Until it confirms an email it reaches nothing but these endpoints, the sign-in and the sign-out: any other answers `403 nano.auth.SETUP_REQUIRED`. Its `get-session` answers `setup: true` and an empty `access`.
+- The link that confirms the email lasts 1 hour. Until then it still signs in with the initial email, so an email written wrong is corrected with another `setup`.
+- Keep `admin.email` as it was while its first sign-in is pending: it is how the backend knows that user.
+- An invitation lasts 7 days and works once. The sign-up sends its token as `invitation`, or `/auth/sign-in/social` in its `additionalData`, and gets its role. Only its email signs up: another answers `nano.auth.INVITATION_EMAIL` and does not use it.
+- With invitations on, a provider that gives an email as verified signs in the user of that email, verified or not here: `account.accountLinking.requireLocalEmailVerified` is `false` unless the app sets it.
+- With invitations on, a sign-up without one answers `403 nano.auth.INVITATION_REQUIRED`, a new account of a social provider too. An admin still creates [users](#users) without one.
+- `redirectTo` must be an origin of `trustedOrigins`.
 
 ### Users
 
@@ -225,6 +265,7 @@ With the admin plugin in `auth.plugins`, `<basePath>/users` manages its users wi
 - `POST` takes `email`, `name`, `role` and, optionally, `password`; `PUT` the fields to change.
 - `ban` and `unban` are actions on a user, as any route under the path of a table that takes a `POST` of `{ id }` (`DataTable` offers them from its access): they answer `400` `nano.error.notApplicable` when the user is already so, or is the one of the session, and `404` when it does not exist.
 - `QUERY` takes the body of crud over the fields of the user: `where` with a value (its equality) or `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in` and `ilike` as `%x%` (without case), as many as needed; `orderBy` with one field; `limit` and `offset`. Without `limit`, `100`. Dates compare in ISO. Anything else answers `400` `nano.error.invalidBody`.
+- A list whose body brings no `orderBy` takes `auth.orderBy.users`; the one of the body replaces it, an empty one (`{}`) too. A field the user lacks, or more than one, stops the startup. Better Auth sorts by one field: users with the same value have no fixed order between pages.
 
 ### Roles
 
@@ -251,7 +292,7 @@ A source of records with crud's contract on `{/:id}`: crud's tables, Better Auth
 - `fields(params)`, `list` and `permissions(action)` are abstract. `read` takes the first of `list` with `where: { id }` by default; `create`, `update` and `remove` answer `405` unless the subclass has them.
 - `fields()` answers `ModelField[]`: `{ name, type, options? }`, `type` one of `string`, `number`, `boolean`, `date`, `json`, and `options` the values of an enum.
 - Each method asks `permissions(action)` of its action: `read`, `create`, `update` or `delete`.
-- A list without `limit` brings `100`.
+- A list without `limit` brings `100`, and without `orderBy` takes the `orderBy` field of the subclass, none by default.
 - The body goes through `schema(action, params)`, `validations[action]` by default (`ModelValidations`: `read`, `create`, `update`): one that breaks it answers `400` `nano.error.invalidBody`. Without a schema it goes as it came.
 - `context` is `{ req, params }`: the request and the params of the route (`db`, `relations`, `session`). `init(params)` runs once when the route mounts.
 

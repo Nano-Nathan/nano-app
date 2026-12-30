@@ -53,4 +53,6 @@ socialProviders: { google: { /* … */ disableSignUp: true } },
 export default createLoginPage({ providers: ['google'], signUp: false });
 ```
 
+With [invitations](./users-and-invitations) on, `emailAndPassword.disableSignUp` stays off: the invitation closes the sign-up. Leave `disableSignUp` of the provider off too, so a guest signs up with Google.
+
 A Google account with no user comes back to the login with the error `nano.auth.signup_disabled` as a toast.

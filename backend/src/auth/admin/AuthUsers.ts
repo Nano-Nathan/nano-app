@@ -1,3 +1,4 @@
+import { NanoError } from '@nano-app/core';
 import Model from '../../model/Model';
 import { FIELD_TYPES, USER_ACTIONS } from './const';
 import query, { schema } from './query';
@@ -5,7 +6,7 @@ import type { IncomingHttpHeaders } from 'node:http';
 import type { ZodType } from 'zod';
 import type { Auth as BetterAuthInstance, User } from 'better-auth';
 import type { parseUserOutput } from 'better-auth/db';
-import type { FieldType, ModelField, NanoObject } from '@nano-app/core';
+import type { Direction, FieldType, ModelField, NanoObject } from '@nano-app/core';
 import type { ModelAction, ModelContext } from '../../types/model';
 
 /** The users of Better Auth: read from its adapter, written through its admin plugin */
@@ -16,20 +17,26 @@ export default class AuthUsers extends Model {
   private oContext!: NanoObject;
   private fnOutput!: typeof parseUserOutput;
 
-  /** The users of an instance, its admin plugin on, with the headers of each request */
+  /** The users of an instance, its admin plugin on, with the headers of each request and their default order */
   constructor(
     oAuth: BetterAuthInstance<any>,
     fnHeaders: (oHeaders: IncomingHttpHeaders) => Headers,
+    oOrderBy?: NanoObject<Direction>,
   ) {
     super();
     this.oAuth = oAuth;
     this.fnHeaders = fnHeaders;
+    this.orderBy = oOrderBy;
   }
 
-  /** Takes its database and how it answers a user */
+  /** Takes its database and how it answers a user; fails at startup on an order its list cannot take */
   protected async init(): Promise<void> {
     this.oContext = await this.oAuth.$context;
     this.fnOutput = (await import('better-auth/db')).parseUserOutput;
+
+    // Its default order, checked as the one of a query
+    if (this.schema('read')?.safeParse({ orderBy: this.orderBy }).success) return;
+    throw new NanoError('auth: `orderBy.users` takes one field of the user, "asc" or "desc".');
   }
 
   /** The fields of its users a response shows, with their type; an enum's values as its options */

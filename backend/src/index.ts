@@ -2,7 +2,14 @@
 export type { Request } from 'express';
 
 /** HTTP contract */
-export type { ApiPromise, ApiResponse, FieldType, ModelField, NanoObject } from '@nano-app/core';
+export type {
+  ApiPromise,
+  ApiResponse,
+  Direction,
+  FieldType,
+  ModelField,
+  NanoObject,
+} from '@nano-app/core';
 export type { RouteEntry, HandlerParams } from './types/route';
 
 /** What the creators return: a published plugin's types name them */
