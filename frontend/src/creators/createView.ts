@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { createElement, useEffect, useLayoutEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { observer } from 'mobx-react-lite';
 import { useAccess } from '../app/AccessProvider';
@@ -15,7 +15,7 @@ export default function createView<C extends Controller>(
   fnView: View<C>,
 ): (props: ComponentProps) => ReactNode {
   // Re-renders when a store path the view read changes
-  return observer((props: ComponentProps) => {
+  const Observed = observer((props: ComponentProps) => {
     // Creates the controller once, with the context of the view
     const stores = useStores();
     const router = useRouter();
@@ -44,4 +44,7 @@ export default function createView<C extends Controller>(
     // Renders the view with the props of this render
     return fnView(oController, props);
   });
+
+  // A plain component over the memo of observer, which React mounts again on each router.refresh()
+  return props => createElement(Observed, props);
 }

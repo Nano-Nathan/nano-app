@@ -157,7 +157,7 @@ export default createView(NotesController, (notes, props) => <ul>…</ul>);
 - The file needs `'use client'`.
 - The view gets the controller and the props of this render.
 - It renders again only when a store path it read changes.
-- Each mount has its own controller. `createView(Controller, …)` for a view that only reads stores.
+- Each mount has its own controller, and `router.refresh()` keeps the view mounted. `createView(Controller, …)` for a view that only reads stores.
 - The view's only hook: a `useEffect` that calls a method when a value changes.
 
 ## Texts

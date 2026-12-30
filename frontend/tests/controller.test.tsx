@@ -3,6 +3,7 @@ import './dom';
 import './env/controller';
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { lazy } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import { AccessProvider } from '../src/app/AccessProvider';
@@ -10,7 +11,7 @@ import Controller from '../src/controllers/Controller';
 import createView from '../src/creators/createView';
 import { MISSING_PROVIDER } from '../src/const';
 import TestApp from './provider';
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
 /** Renders inside the provider, like the root layout does */
 function renderApp(oNode: ReactNode): void {
@@ -178,6 +179,32 @@ describe('createView', () => {
       </TestApp>,
     );
     assert.equal(screen.getByRole('status').textContent, 'true false');
+  });
+
+  test('a view stays mounted when the page renders again on the server', () => {
+    // A view that counts its mounts
+    let iMounts = 0;
+    class MountController extends Controller {
+      public onMount(): void {
+        iMounts++;
+      }
+    }
+    const Mounted = createView(MountController, () => null);
+
+    // Each render of the server brings the view in a new lazy reference, already loaded
+    const fnPage = (): ReactNode => {
+      const oLoaded: any = { then: (fnLoad: Function) => fnLoad({ default: Mounted }) };
+      const Reference: ComponentType = lazy(() => oLoaded);
+      return (
+        <TestApp>
+          <Reference />
+        </TestApp>
+      );
+    };
+    const { rerender } = render(fnPage());
+    rerender(fnPage());
+
+    assert.equal(iMounts, 1);
   });
 
   test('a method keeps one function for the whole mount', () => {
