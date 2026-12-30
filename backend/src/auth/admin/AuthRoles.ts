@@ -1,4 +1,5 @@
 import Model from '../../model/Model';
+import { roleNames } from './roles';
 import type { BetterAuthPlugin } from 'better-auth';
 import type { ModelField, NanoObject } from '@nano-app/core';
 
@@ -16,9 +17,8 @@ export default class AuthRoles extends Model {
 
   /** Takes the roles of its options, else the default ones of the plugin */
   protected async init(): Promise<void> {
-    const { defaultRoles } = await import('better-auth/plugins/admin/access');
-    const oRoles: NanoObject = this.oAdmin.options?.roles ?? defaultRoles;
-    this.aRoles = Object.keys(oRoles).map(id => ({ id, name: id }));
+    const aNames = await roleNames(this.oAdmin);
+    this.aRoles = aNames.map(id => ({ id, name: id }));
   }
 
   /** Its id and its name */

@@ -7,8 +7,10 @@ import AuthRoles from './admin/AuthRoles';
 import AuthUsers from './admin/AuthUsers';
 import actions from './admin/actions';
 import reset from './reset';
+import { createInitial, userPlugins } from './users';
 import contract from './plugins/contract';
 import session from './plugins/session';
+import { initialEmail } from './plugins/setup';
 import type { NanoObject } from '@nano-app/core';
 import type { Mount } from '../types/app';
 import type { PluginConfig } from '../types/plugin';
@@ -32,18 +34,23 @@ export default abstract class Auth {
     const {
       database = { push: true },
       orderBy,
+      admin,
+      invitations,
       advanced,
       basePath = AUTH_PATH,
       ...oRest
     } = oOptions;
+    const oAdmin = oRest.plugins?.find(oPlugin => oPlugin.id === 'admin');
+    const sInitial = admin && initialEmail(admin);
     const oFullOptions = {
       ...oRest,
       basePath,
       emailAndPassword: reset(oRest.emailAndPassword),
-      // Its session with its access, and its answers in the ApiResponse of the framework, after the app's plugins
+      // Its standard users, its session with its access, and its answers in the ApiResponse of the framework, after the app's plugins
       plugins: [
         ...(oRest.plugins ?? []),
-        await session(sRole => Access.role(sRole)),
+        ...(await userPlugins(oOptions, oAdmin)),
+        await session(sRole => Access.role(sRole), sInitial),
         await contract(),
       ],
       advanced: {
@@ -60,9 +67,9 @@ export default abstract class Auth {
     // The instance, which checks each request, and its endpoints
     const oAuth = betterAuth({ ...oFullOptions, database: oDatabase });
     Access.mount(oAuth, fromNodeHeaders);
+    if (admin && oAdmin) await createInitial(oAuth, admin, oAdmin);
 
     // Its users and roles with crud's contract, and the actions on a user, when its admin plugin is on
-    const oAdmin = oRest.plugins?.find(oPlugin => oPlugin.id === 'admin');
     const oRoutes: NanoObject<RouteEntry> = oAdmin
       ? {
           // Its actions before the users, whose `/:id` would take their path

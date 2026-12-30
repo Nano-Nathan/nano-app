@@ -80,7 +80,7 @@ export const NOTIFICATION_COLORS = {
   warning: 'yellow',
 };
 
-/** Each login mode: whether it signs in or up (`entry`), the keys of its texts, and the mode its link goes to */
+/** Each login mode: whether it signs in or up (`entry`), the keys of its texts, and the mode its link goes to, if any */
 export const LOGIN_MODES = {
   signIn: {
     entry: true,
@@ -114,6 +114,30 @@ export const LOGIN_MODES = {
     link: 'submit',
     to: 'signIn',
   },
+  accept: {
+    entry: false,
+    subtitle: 'acceptSubtitle',
+    submit: 'register',
+    question: 'haveAccount',
+    link: 'submit',
+    to: 'signIn',
+  },
+  setup: {
+    entry: false,
+    subtitle: 'setupSubtitle',
+    submit: 'continue',
+    question: undefined,
+    link: undefined,
+    to: undefined,
+  },
+  confirm: {
+    entry: false,
+    subtitle: 'confirmSubtitle',
+    submit: 'confirmEmail',
+    question: 'wrongEmail',
+    link: 'changeEmail',
+    to: 'setup',
+  },
 } as const;
 
 /** Fields of the login: the email and the password, their labels and messages keys of the texts */
@@ -137,3 +161,26 @@ export const FORGOT_FIELDS: FormField[] = [LOGIN_FIELDS[0]];
 
 /** Field of the mode that sets a new password */
 export const RESET_FIELDS: FormField[] = [{ ...LOGIN_FIELDS[1], label: 'nano.login.newPassword' }];
+
+/** Fields of the first sign-in of the initial admin: its real email and its new password */
+export const SETUP_FIELDS: FormField[] = [
+  { ...LOGIN_FIELDS[0], label: 'nano.login.realEmail' },
+  ...RESET_FIELDS,
+];
+
+/** Fields of an invitation: the role, one of the backend's, and the email, which may stay empty */
+export const INVITE_FIELDS: FormField[] = [
+  {
+    name: 'role',
+    label: 'nano.invite.role',
+    type: 'select',
+    options: { path: '/auth/roles' },
+    validation: z.string('nano.form.required'),
+  },
+  {
+    name: 'email',
+    label: 'nano.invite.email',
+    type: 'email',
+    validation: z.email('nano.form.invalidEmail').optional(),
+  },
+];

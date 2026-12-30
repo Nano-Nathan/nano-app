@@ -37,9 +37,10 @@ export default function createPage<P>(
       );
     }
 
-    // Redirects unless the session is the one the page asks; the view gets it, `{}` without one
+    // Redirects unless the session is the one the page asks, a first sign-in to finish (`setup`) as none; the view gets it, `{}` without one
     const oSession = await getSession(sUrl);
-    if (auth !== Boolean(oSession)) redirect(oOptions.redirect);
+    const isSigned = Boolean(oSession) && !oSession?.setup;
+    if (auth !== isSigned) redirect(oOptions.redirect);
 
     // Goes home when the user has none of its roles
     if (roles && !roles.includes(oSession?.user.role)) redirect(home);
