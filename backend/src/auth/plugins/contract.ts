@@ -1,4 +1,10 @@
 import type { BetterAuthPlugin } from 'better-auth';
+import type { NanoObject } from '@nano-app/core';
+
+/** The `ApiResponse` of a failure of Better Auth: its message is the key of its code */
+export function failure(oBody?: NanoObject): NanoObject {
+  return { ...oBody, success: false, type: 'error', message: `nano.auth.${oBody?.code}` };
+}
 
 /** Plugin of Better Auth that answers every request to its endpoints with an `ApiResponse` */
 export default async function contract(): Promise<BetterAuthPlugin> {
@@ -19,12 +25,7 @@ export default async function contract(): Promise<BetterAuthPlugin> {
 
             // A failure keeps its status, its message the key of its code; anything else is a success
             oContext.context.returned = isAPIError(oReturned)
-              ? new APIError(oReturned.status, {
-                  ...oReturned.body,
-                  success: false,
-                  type: 'error',
-                  message: `nano.auth.${oReturned.body?.code}`,
-                })
+              ? new APIError(oReturned.status, failure(oReturned.body))
               : { success: true, result: oReturned };
           }),
         },

@@ -7,6 +7,7 @@ import { boot, push, request } from './helpers';
 import * as schema from './fixtures/database/schema';
 import { relations } from './fixtures/database/reserved';
 import './database/better-auth';
+import './database/users';
 import type { Booted } from './helpers';
 
 const FIXTURES = 'tests/fixtures/database';

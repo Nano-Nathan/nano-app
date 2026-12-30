@@ -204,7 +204,34 @@ A route asks for permissions of Better Auth's [admin plugin](https://www.better-
 ```
 
 - It checks the same permissions the routes ask, with the role of the user; a route without them, or public, is granted to any session.
+- Also `setup`: whether the first sign-in of the [initial admin](#standard-users) is pending.
 - Worked out once per role, after every route is mounted. It is what the UI shows: each request is still checked.
+
+### Standard users
+
+The first admin of the app and the invitations, each off without its option. Both need Better Auth's admin plugin and `emailAndPassword.enabled`: the startup fails without them. The highest role is the `adminRoles` of that plugin (`admin` by default).
+
+| Option                       | Default              | Description                                                                  |
+| ---------------------------- | -------------------- | ---------------------------------------------------------------------------- |
+| `admin.password`             | none                 | Password of the initial admin. Without it nobody is created.                 |
+| `admin.email`                | `admin@nano-app.com` | Email it signs in with until its first sign-in is complete.                  |
+| `admin.sendConfirmation`     | required             | `({ email, url })`: sends the link that confirms its real email.             |
+| `invitations`                | off                  | `{}` turns them on. The startup fails with `emailAndPassword.disableSignUp`. |
+| `invitations.sendInvitation` | none                 | `({ email, role, url })`: sends the link of an invitation that has an email. |
+
+| Endpoint                   | Body                              | Who               | Answer                                                              |
+| -------------------------- | --------------------------------- | ----------------- | ------------------------------------------------------------------- |
+| `POST /auth/invite`        | `role`, `email?`, `redirectTo`    | The `adminRoles`  | `{ url }`: `redirectTo` with `?invitation=`, and `&email=` with one |
+| `POST /auth/setup`         | `password`, `email`, `redirectTo` | The initial admin | Changes its password and sends `redirectTo` with `?confirm=`        |
+| `POST /auth/setup/confirm` | `token`                           | The initial admin | Takes the email, closes its sessions and opens a new one            |
+
+- The initial admin is created at startup only when there are no users, with the first of the `adminRoles`.
+- Until it confirms an email it reaches nothing but these endpoints, the sign-in and the sign-out: any other answers `403 nano.auth.SETUP_REQUIRED`. Its `get-session` answers `setup: true` and an empty `access`.
+- The link that confirms the email lasts 1 hour. Until then it still signs in with the initial email, so an email written wrong is corrected with another `setup`.
+- Keep `admin.email` as it was while its first sign-in is pending: it is how the backend knows that user.
+- An invitation lasts 7 days and works once. The sign-up sends its token as `invitation` and gets its role; with an email, only that one signs up.
+- With invitations on, a sign-up without one answers `403 nano.auth.INVITATION_REQUIRED`, a new account of a social provider too. An admin still creates [users](#users) without one.
+- `redirectTo` must be an origin of `trustedOrigins`.
 
 ### Users
 

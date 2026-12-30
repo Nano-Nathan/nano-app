@@ -45,6 +45,7 @@ export default defineConfig({
           text: 'Backend',
           items: [
             { text: 'Ask for permissions', link: '/guides/permissions' },
+            { text: 'First admin and invitations', link: '/guides/users-and-invitations' },
             { text: 'Validate crud bodies', link: '/guides/validate-crud' },
             { text: 'Apply schema changes', link: '/guides/migrations' },
             { text: 'Write a plugin', link: '/guides/write-a-plugin' },
