@@ -1,4 +1,5 @@
 import FiltersController from './Filters.controller';
+import { FIELDS_QUERY } from './const';
 import type { ApiResponse, QueryParams } from '@nano-app/core/types/api';
 import type { NanoObject } from '@nano-app/core/types/objects';
 import type { ScrollBox } from '../types/table';
@@ -10,14 +11,20 @@ export default class ListController extends FiltersController {
   /** Rows a page asks for; a page with fewer is the last */
   protected limit = 50;
 
-  /** The rows of every page read, with its filters and its sort */
+  /** The rows of every page read, with its filters and its sort; none without permission to read them */
   public rows(): NanoObject[] {
+    if (this.isForbidden()) return [];
     return this.pages().flatMap(iPage => this.page(iPage) ?? []);
   }
 
   /** Whether its first page of the current query, or its columns, has not answered yet; a write does not count */
   public isLoading(): boolean {
-    return !this.page(0) || super.isLoading();
+    return !this.isForbidden() && (!this.page(0) || super.isLoading());
+  }
+
+  /** Whether the backend denied the read of its rows (403) */
+  public isForbidden(): boolean {
+    return this.api.get(this.props.path, this.query(0))?.status === 403;
   }
 
   /** Whether its last page came full, so there may be more rows */
@@ -38,15 +45,16 @@ export default class ListController extends FiltersController {
     if (scrollHeight - scrollTop - clientHeight < clientHeight) this.more();
   }
 
-  /** Reads again every page read, with its filters and its sort, and the options of its columns */
+  /** Reads again every page read, with its filters and its sort, and the options of its columns; its model's fields too when they were denied with them */
   public refresh(): Promise<ApiResponse[]> {
-    const aOptions = this.options(this.paths(this.props.columns ?? []));
-    return Promise.all([...this.reads(), ...aOptions]);
+    const { path, columns = [] } = this.props;
+    const aFields = this.isForbidden() ? [this.QUERY(path, FIELDS_QUERY)] : [];
+    return Promise.all([...this.reads(), ...aFields, ...this.options(this.paths(columns))]);
   }
 
   /** Whether it has read its rows and there are none */
   public isEmpty(): boolean {
-    return !this.isLoading() && !this.rows().length;
+    return !this.isForbidden() && !this.isLoading() && !this.rows().length;
   }
 
   /** Reads again every page read, with its filters and its sort */

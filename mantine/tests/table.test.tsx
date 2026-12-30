@@ -23,12 +23,21 @@ const USERS = [
 const LINK = 'https://nano.app/login?invitation=abc';
 const aRequests: string[] = [];
 
+// Whether the backend grants the read of `/private`
+let isGranted = false;
+
 // Backend of the api store: keeps each request and answers the users
 const oBackend = createServer((oReq, oRes) => {
   let sBody = '';
   oReq.on('data', oChunk => (sBody += oChunk));
   oReq.on('end', () => {
     aRequests.push(`${oReq.method} ${oReq.url} ${sBody}`);
+
+    // No permission on `/private` until it is granted
+    if (oReq.url?.endsWith('/private') && !isGranted) {
+      const sError = JSON.stringify({ success: false, message: 'nano.error.forbidden' });
+      return oRes.writeHead(403, { 'content-type': 'application/json' }).end(sError);
+    }
 
     // The columns when asked, no rows on `/empty`, or the users
     const isFields = JSON.parse(sBody || '{}').fields;
@@ -99,6 +108,34 @@ test('DataTable without columns shows those of the table, and a row that invites
   await waitFor(() => assert.ok(screen.getByText('No data to show.')));
   assert.ok(screen.getByText('Name'));
   assert.ok(screen.getByText('i18n.nano.label.age'));
+});
+
+test('DataTable without permission to read says so, and its refresh shows the rows once it is granted', async () => {
+  render(
+    <TestApp>
+      <DataTable path="/private" />
+    </TestApp>,
+  );
+
+  // The text in place of the skeleton and of the empty one, with the refresh ready to try again
+  await waitFor(() => assert.ok(screen.getByText('You do not have permission to see this data.')));
+  assert.equal(screen.queryByText('No data to show.'), null);
+  const oRefresh = screen.getByLabelText<HTMLButtonElement>('Refresh');
+  await waitFor(() => assert.equal(oRefresh.disabled, false));
+
+  // Granted, the refresh reads the columns and the rows
+  isGranted = true;
+  fireEvent.click(oRefresh);
+  await waitFor(() => assert.ok(screen.getByText('Beto')));
+  assert.ok(screen.getByText('Name'));
+  assert.equal(screen.queryByText('You do not have permission to see this data.'), null);
+
+  // Taken away again, the rows it had read leave the screen
+  isGranted = false;
+  await waitFor(() => assert.equal(oRefresh.disabled, false));
+  fireEvent.click(oRefresh);
+  await waitFor(() => assert.ok(screen.getByText('You do not have permission to see this data.')));
+  assert.equal(screen.queryByText('Beto'), null);
 });
 
 test('DataTable sorts a column from its header, telling it to assistive tech, and searches it on Enter, closing its menu, and a chip removes the filter', async () => {
