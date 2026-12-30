@@ -55,6 +55,7 @@ export default {
   'nano.label.updatedAt': 'Updated',
   'nano.table.empty': 'No data to show.',
   'nano.table.forbidden': 'You do not have permission to see this data.',
+  'nano.table.error': 'The data could not be read.',
   'nano.table.create': 'Create',
   'nano.table.refresh': 'Refresh',
   'nano.table.columns': 'Columns',

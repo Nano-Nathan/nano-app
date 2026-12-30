@@ -33,6 +33,7 @@ const CARD: CSSProperties = { flexDirection: 'column', overflow: 'hidden' };
 export default createView(TableController, table => {
   // Its columns shown, read once for the header, the grid and every row
   const aFields = table.visible();
+  const sError = table.error();
   return (
     <Paper withBorder flex={1} mih={0} display="flex" style={CARD}>
       <Group justify="space-between" align="flex-start" gap="xs" wrap="nowrap" px="md" py="sm">
@@ -67,7 +68,7 @@ export default createView(TableController, table => {
               <Divider orientation="vertical" />
               <Button
                 leftSection={<IconPlus />}
-                disabled={table.isLoading() || table.isForbidden()}
+                disabled={table.isLoading() || Boolean(sError)}
                 onClick={() => table.open('edit')}
               >
                 {table.text('nano.table.create')}
@@ -116,7 +117,7 @@ export default createView(TableController, table => {
         </Table.ScrollContainer>
         {table.isLoading() && <Skeleton flex={1} radius={0} />}
         {table.isEmpty() && <Empty text={table.text('nano.table.empty')} />}
-        {table.isForbidden() && <Empty text={table.text('nano.table.forbidden')} />}
+        {sError && <Empty text={table.text(sError)} />}
       </Stack>
       <EditPanel table={table} opened={table.opened('edit')} row={table.row()} />
       <ConfirmModal
