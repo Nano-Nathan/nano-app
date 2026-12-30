@@ -197,8 +197,8 @@ importers:
         specifier: ^8.7.6
         version: 8.7.6(express@5.3.0(supports-color@7.2.0))(supports-color@7.2.0)
       glob:
-        specifier: ^15.0.12
-        version: 15.0.12
+        specifier: ^15.0.17
+        version: 15.0.17
       helmet:
         specifier: ^9.0.0
         version: 9.0.0
@@ -304,8 +304,8 @@ importers:
   core:
     dependencies:
       glob:
-        specifier: ^15.0.12
-        version: 15.0.12
+        specifier: ^15.0.17
+        version: 15.0.17
       jiti:
         specifier: ^2.7.0
         version: 2.7.0
@@ -338,17 +338,17 @@ importers:
   frontend:
     dependencies:
       glob:
-        specifier: ^15.0.12
-        version: 15.0.12
+        specifier: ^15.0.17
+        version: 15.0.17
       jiti:
         specifier: ^2.7.0
         version: 2.7.0
       mobx:
-        specifier: ^7.1.8
-        version: 7.1.8
+        specifier: ^7.1.9
+        version: 7.1.9
       mobx-react-lite:
         specifier: ^5.1.4
-        version: 5.1.4(mobx@7.1.8)(react@19.3.1)
+        version: 5.1.4(mobx@7.1.9)(react@19.3.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -500,8 +500,8 @@ importers:
         specifier: ^11.2.1
         version: 11.2.1
       nodemailer:
-        specifier: ^11.2.0
-        version: 11.2.0
+        specifier: ^11.4.1
+        version: 11.4.1
     devDependencies:
       '@happy-dom/global-registrator':
         specifier: ^21.0.4
@@ -522,8 +522,8 @@ importers:
         specifier: 1.0.0-rc.6
         version: 1.0.0-rc.6(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
       glob:
-        specifier: ^15.0.12
-        version: 15.0.12
+        specifier: ^15.0.17
+        version: 15.0.17
       next:
         specifier: ^16.5.3
         version: 16.5.3(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1051,6 +1051,9 @@ packages:
     engines: {node: '>=20.9.0'}
     cpu: [x64]
     os: [win32]
+
+  '@isaacs/nonrecursive-glob-match@1.1.13':
+    resolution: {integrity: sha512-ap2HdFYRGVOtvlEWco4U6rroKG8eFIjVCZPggbCBzctGQ/b/U6AFpfYiQazEkpo7aHxf6e7rJjjuRttbcgCylQ==}
 
   '@isaacs/nonrecursive-glob-match@1.1.14':
     resolution: {integrity: sha512-eqjzNmPw1AyLqUOgS+CPLPCYk05vmZ1yXZeUg+Mv0Fg2YTCtPWVT87/Mf9Ybmhdvp4MSpUQofsme45w6pj+p9Q==}
@@ -2860,8 +2863,8 @@ packages:
   git-log-parser@1.2.1:
     resolution: {integrity: sha512-PI+sPDvHXNPl5WNOErAK05s3j0lgwUzMN6o8cyQrDaKfT3qd7TmNJKeXX+SknI5I0QhG5fVPAEwSY4tRGDtYoQ==}
 
-  glob@15.0.12:
-    resolution: {integrity: sha512-Ahx4V6mD0SUirAdkdd/PyxUIsoO0GOJH2gdqqkd6/X/6dGVay2G64j9V3hcFMRFEhCPLdXE3UXjV6dmDaWfi6w==}
+  glob@15.0.17:
+    resolution: {integrity: sha512-ZClFXPgIQl/n2mIs2fLmWdbzqW73zXTxz3woo0+UkRHC+eN3HqP/y52rWgDtjjXdTJr/lG8gbExvZBAQKWvLHw==}
     engines: {node: 20 || >=22}
 
   gopd@1.2.0:
@@ -3342,6 +3345,10 @@ packages:
     resolution: {integrity: sha512-vqiC06CuhBTUdZH+RYl8sFrL096vA45Ok5ISO6sE/Mr1jRbGH4Csnhi8f3wKVl7x8mO4Au7Ir9D3Oyv1VYMFJw==}
     engines: {node: '>=12'}
 
+  minimatch@11.0.28:
+    resolution: {integrity: sha512-jtXG/cRrI1RoEbBqbbMYLA/+rXk52vFbsbo5wW4+YnBnUwhQHbVT0/mPgdfwTlKq2m2MGRrWKELY/UomAaL0VQ==}
+    engines: {node: 20 || >=22}
+
   minimatch@11.0.30:
     resolution: {integrity: sha512-7jF/p7FDA/FuNluiP75H1ZBHTpJLQNAVOv4GLorK2Dua+jONERuMawbEJ3Za5UHmK4RxIe4Nth/44zpMQDD+uw==}
     engines: {node: 20 || >=22}
@@ -3358,8 +3365,8 @@ packages:
       mobx: ^7.0.0
       react: ^18 || ^19
 
-  mobx@7.1.8:
-    resolution: {integrity: sha512-jKBLu8+6ok7eNuN4mmUT29VsSUnAsK+vNPzXF8uJ1qmlaiUGTgHo2CFGfRoNUsDhq5ctKVZhV0R3S7elrEDZww==}
+  mobx@7.1.9:
+    resolution: {integrity: sha512-c9XsyGbVX+NOni1sofdqPkdve9b6/BgZ+d+t/IobgjKpNFaEgjQ1x4xJeIpsmtMRc43dCZs6WemvNxz4p2Drhg==}
 
   morgan@1.12.1:
     resolution: {integrity: sha512-tljKC0ex20AjO58Ob/eZ53JloycbVswbVNCHx6V6VLGzqt/w8dIynVGL0G8qVjNKwiA7sYSogCrN6QtJ82IV+g==}
@@ -3419,8 +3426,8 @@ packages:
     resolution: {integrity: sha512-Z3lTE9pLaJF47NyMhd4ww1yFTAP8YhYI8SleJiHzM46Fgpm5cnNzSl9XfzFNqbaz+VlJrIj3fXQ4DeN1Rjm6cw==}
     engines: {node: '>=18'}
 
-  nodemailer@11.2.0:
-    resolution: {integrity: sha512-JZ4P/tTPelOob20ST41L/4VxkE8PST2lAgTSPsWds0mzy0tT/k3gT7tQiAYrhT72YHIY5wgx4qGGNM/pQgT6Tg==}
+  nodemailer@11.4.1:
+    resolution: {integrity: sha512-Vfj6SpGMgdMBoWm9YD3Z90aNNc8Aln5fUYFeaBebKzcAsgTJ1oBqqW/QqtQOHVbBlyMkl+6W/1ms2B7tz7K+zg==}
     engines: {node: '>=20.0.0'}
 
   normalize-package-data@8.0.0:
@@ -3619,8 +3626,8 @@ packages:
     resolution: {integrity: sha512-haREypq7xkM7ErfgIyA0z+Bj4AGKlMSdlQE2jvJo6huWD1EdkKYV+G/T4nq0YEF2vgTT8kqMFKo1uHn950r4SQ==}
     engines: {node: '>=12'}
 
-  path-scurry@4.1.5:
-    resolution: {integrity: sha512-yVN2n74Tx+DidAeKDI3u4qjpzNdlbCKQOYZD9pXJ1AD2FiT/ND3t6Mgvh+bMob/wmJMvY3W2dxHHA39EYmx0NA==}
+  path-scurry@4.1.6:
+    resolution: {integrity: sha512-s/ShmLvkGuw2IJ86bTLN+/CdttmMGWtmRjpgeaWCgisossA+iAxvIGuwaQvmTjNap7GXDgoN6Dan+X9G7z8I1g==}
     engines: {node: 20 || >=22}
 
   path-to-regexp@6.3.0:
@@ -4873,6 +4880,8 @@ snapshots:
 
   '@img/sharp-win32-x64@0.35.6':
     optional: true
+
+  '@isaacs/nonrecursive-glob-match@1.1.13': {}
 
   '@isaacs/nonrecursive-glob-match@1.1.14': {}
 
@@ -6364,10 +6373,10 @@ snapshots:
       through2: 2.0.5
       traverse: 0.6.8
 
-  glob@15.0.12:
+  glob@15.0.17:
     dependencies:
-      minimatch: 11.0.30
-      path-scurry: 4.1.5
+      minimatch: 11.0.28
+      path-scurry: 4.1.6
 
   gopd@1.2.0: {}
 
@@ -6910,6 +6919,11 @@ snapshots:
 
   mimic-fn@4.0.0: {}
 
+  minimatch@11.0.28:
+    dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.13
+      brace-expansion: 5.1.6
+
   minimatch@11.0.30:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.14
@@ -6919,12 +6933,12 @@ snapshots:
 
   minisearch@7.2.0: {}
 
-  mobx-react-lite@5.1.4(mobx@7.1.8)(react@19.3.1):
+  mobx-react-lite@5.1.4(mobx@7.1.9)(react@19.3.1):
     dependencies:
-      mobx: 7.1.8
+      mobx: 7.1.9
       react: 19.3.1
 
-  mobx@7.1.8: {}
+  mobx@7.1.9: {}
 
   morgan@1.12.1(supports-color@7.2.0):
     dependencies:
@@ -6992,7 +7006,7 @@ snapshots:
       emojilib: 2.4.0
       skin-tone: 2.0.0
 
-  nodemailer@11.2.0: {}
+  nodemailer@11.4.1: {}
 
   normalize-package-data@8.0.0:
     dependencies:
@@ -7096,7 +7110,7 @@ snapshots:
 
   path-key@4.0.0: {}
 
-  path-scurry@4.1.5: {}
+  path-scurry@4.1.6: {}
 
   path-to-regexp@6.3.0: {}
 
