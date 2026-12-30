@@ -694,8 +694,10 @@ describe('table', () => {
     await waitFor(() => assert.equal(aRequests.length, 2));
 
     // A sort, the other direction instead, and the same again stops it
-    for (const sButton of ['asc', 'desc', 'desc']) screen.getByText(sButton).click();
-    await waitFor(() => assert.equal(aRequests.length, 5));
+    for (const [iClick, sButton] of ['asc', 'desc', 'desc'].entries()) {
+      screen.getByText(sButton, { selector: 'button' }).click();
+      await waitFor(() => assert.equal(aRequests.length, 3 + iClick));
+    }
     assert.deepEqual(aRequests.slice(2), [
       'QUERY /api/api/users {"orderBy":{"name":"asc"},"limit":50,"offset":0}',
       'QUERY /api/api/users {"orderBy":{"name":"desc"},"limit":50,"offset":0}',
@@ -707,7 +709,10 @@ describe('table', () => {
       screen.getByText(sButton).click();
     await expectNames('undefined name,role,banned,age,createdAt');
     await waitFor(() => assert.equal(aRequests.length, 10));
-    assert.deepEqual(JSON.parse(aRequests[9].split(' ').slice(2).join(' ')).where, {
+
+    // They may arrive in any order: the last one sent is the longest, with every filter
+    const [sLast] = aRequests.slice(5).sort((sA, sB) => sB.length - sA.length);
+    assert.deepEqual(JSON.parse(sLast.split(' ').slice(2).join(' ')).where, {
       name: { ilike: '%an%' },
       role: { in: ['admin'] },
       banned: false,
@@ -721,6 +726,7 @@ describe('table', () => {
     // Without a value it stops filtering by the field
     screen.getByText('clear').click();
     await expectNames('undefined role,banned,age,createdAt');
+    await waitFor(() => assert.equal(aRequests.length, 11));
 
     // All the filters stop at once
     screen.getByText('clear all').click();

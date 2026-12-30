@@ -154,6 +154,7 @@ The 404 and the error handler are mounted last. Anything a handler throws become
 | `{ status: 409, message: 'notes.exists' }`                 | `409 { success: false, type: "error", message: "notes.exists" }`       |
 | `'notes.nameRequired'`                                     | `400 { success: false, type: "error", message: "notes.nameRequired" }` |
 | `{ status: 422, message: 'notes.check', type: 'warning' }` | `422 { success: false, type: "warning", … }`                           |
+| an error of Better Auth's API (`auth.api.*`)               | its status, `nano.auth.<code>`; a 5xx as the next row                  |
 | `new Error('boom')`, a Postgres error                      | `500 nano.error.internal`, logged to stderr                            |
 | a request to an unknown path                               | `404 nano.error.notFound`                                              |
 
