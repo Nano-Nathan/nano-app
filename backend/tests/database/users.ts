@@ -2,6 +2,7 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { admin } from 'better-auth/plugins';
 import { userPlugins } from '../../src/auth/users';
 import { boot, findFreePort, request } from '../helpers';
@@ -14,25 +15,21 @@ const CONFIG = {
   routesDir: 'tests/fixtures/auth/routes',
   authModule: resolve('tests/fixtures/auth/users.ts'),
 };
-const PASSWORD = 'the-first-password';
-const OWN_PASSWORD = 'a-password-of-its-own';
-const INITIAL = 'admin@nano-app.com';
+const PASSWORD = 'a-password-of-its-own';
 const OWNER = 'owner@nano-app.test';
 
 describe('the options of the standard users', () => {
   test('fail at startup without what they need', async () => {
     // Each configuration that cannot work, and what it says
     const emailAndPassword = { enabled: true };
+    const invitations = { login: 'https://app.test/login' };
     const oAdmin = admin();
-    await assert.rejects(userPlugins({ emailAndPassword, invitations: {} }), /admin plugin/);
-    await assert.rejects(userPlugins({ invitations: {} }, oAdmin), /emailAndPassword\.enabled/);
-    const oClosed = { ...emailAndPassword, disableSignUp: true };
-    await assert.rejects(
-      userPlugins({ emailAndPassword: oClosed, invitations: {} }, oAdmin),
-      /disableSignUp/,
-    );
-    const oNoMail: NanoObject = { emailAndPassword, admin: {} };
-    await assert.rejects(userPlugins(oNoMail, oAdmin), /sendConfirmation/);
+    await assert.rejects(userPlugins({ emailAndPassword, invitations }), /admin plugin/);
+    await assert.rejects(userPlugins({ invitations }, oAdmin), /emailAndPassword\.enabled/);
+    const oNoLogin = { emailAndPassword, invitations: { login: '/login' } };
+    await assert.rejects(userPlugins(oNoLogin, oAdmin), /invitations\.login/);
+    const oNoMail = { emailAndPassword, invitations, admin: { email: OWNER } };
+    await assert.rejects(userPlugins(oNoMail, oAdmin), /sendInvitation/);
   });
 
   test('add nothing when they are off', async () => {
@@ -64,13 +61,14 @@ describe('standard users', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is
   let oApp: Booted;
   let sOwner: string;
 
-  /** Runs a statement in a database */
-  async function query(sUrl: string, sStatement: string): Promise<void> {
+  /** Runs a statement in a database and gives its rows */
+  async function query(sUrl: string, sStatement: string): Promise<NanoObject[]> {
     const { Client } = (await import('pg')).default;
     const oClient = new Client({ connectionString: sUrl });
     await oClient.connect();
-    await oClient.query(sStatement);
+    const { rows } = await oClient.query(sStatement);
     await oClient.end();
+    return rows;
   }
 
   /** Sends a body to an endpoint of Better Auth, with a session cookie */
@@ -92,16 +90,68 @@ describe('standard users', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is
     return new URL(sUrl).searchParams.get(sName) ?? '';
   }
 
-  /** Invites as the owner and gives the token of the link */
-  async function invite(oBody: NanoObject): Promise<string> {
-    const oInvited = await post('/invite', { redirectTo: `${oApp.url}/login`, ...oBody }, sOwner);
+  /** Boots the app again, with the email of the initial admin */
+  async function restart(oEnv: NodeJS.ProcessEnv = {}): Promise<void> {
+    oApp.child.kill('SIGKILL');
+    oApp = await boot(CONFIG, { ...ENV, ADMIN_EMAIL: OWNER, ...oEnv });
+    assert.match(oApp.output(), /READY/, oApp.output());
+  }
+
+  /** Waits for a text on the output and gives its match */
+  async function until(oText: RegExp): Promise<RegExpMatchArray> {
+    for (let i = 0; i < 100 && !oText.test(oApp.output()); i++) await delay(50);
+    const aMatch = oApp.output().match(oText);
+    assert.ok(aMatch, oApp.output());
+    return aMatch;
+  }
+
+  /** The token of the first invitation mailed to an email with a role */
+  async function mailed(sEmail: string, sRole: string): Promise<string> {
+    const [, sUrl] = await until(new RegExp(`INVITE ${sEmail} ${sRole} (\\S+)`));
+    return read(sUrl, 'invitation');
+  }
+
+  /** Takes every invitation to the past */
+  async function expire(): Promise<void> {
+    const sPast = `"expiresAt" = now() - interval '1 day'`;
+    await query(oUrl.href, `UPDATE nano_auth.verification SET ${sPast}`);
+  }
+
+  /** Creates a user as the table does */
+  async function create(email: string, role = 'student'): Promise<NanoObject> {
+    const oCreated = await post('/users', { email, name: 'Created', role }, sOwner);
+    assert.equal(oCreated.status, 200, JSON.stringify(oCreated.body));
+    return oCreated.body.result;
+  }
+
+  /** The actions the list gives of a user */
+  async function actionsOf(sId: string): Promise<string[]> {
+    const { body } = await request(oApp.url, '/auth/users', { headers: { cookie: sOwner } });
+    return body.result.values.find(({ id }: NanoObject) => id === sId).actions;
+  }
+
+  /** Invites a user as the owner and gives the token of the link */
+  async function invite(id: string, sName = 'invite'): Promise<string> {
+    const oInvited = await post(`/users/${sName}`, { id }, sOwner);
     assert.equal(oInvited.status, 200, JSON.stringify(oInvited.body));
+    assert.ok(oInvited.body.result.url.startsWith('https://app.test/login?'));
     return read(oInvited.body.result.url, 'invitation');
   }
 
-  /** Signs up with an invitation */
-  function signUp(email: string, invitation?: string): Promise<TestResponse> {
-    return post('/sign-up/email', { name: email, email, password: OWN_PASSWORD, invitation });
+  /** Accepts an invitation with a password */
+  function accept(
+    email: string,
+    invitation: string,
+    oValues: NanoObject = {},
+  ): Promise<TestResponse> {
+    const oBody = { name: 'Guest', email, password: PASSWORD, invitation, ...oValues };
+    return post('/accept-invitation', oBody);
+  }
+
+  /** Checks that an answer is a 403 of a code */
+  function assertDenied({ status, body }: TestResponse, sCode: string): void {
+    assert.equal(status, 403, JSON.stringify(body));
+    assert.equal(body.message, `nano.auth.${sCode}`);
   }
 
   /** Signs in with a Google account, as the login does, and gives where it comes back */
@@ -129,12 +179,15 @@ describe('standard users', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is
     });
   }
 
+  /** The cookie of the session an answer opens */
+  function sessionOf({ headers }: TestResponse): string {
+    const sCookie = headers.getSetCookie().find(sValue => sValue.includes('session_token='));
+    return sCookie?.split(';')[0] ?? '';
+  }
+
   /** The user of the session an answer opens */
   async function userOf(oAnswer: TestResponse): Promise<NanoObject> {
-    const sCookie = oAnswer.headers
-      .getSetCookie()
-      .find(sValue => sValue.includes('session_token='));
-    const oInit = { headers: { cookie: sCookie?.split(';')[0] ?? '' } };
+    const oInit = { headers: { cookie: sessionOf(oAnswer) } };
     const { body } = await request(oApp.url, '/auth/get-session', oInit);
     return body.result.user;
   }
@@ -159,181 +212,214 @@ describe('standard users', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is
     await query(process.env.DATABASE_URL!, `DROP DATABASE ${sDatabase} WITH (FORCE)`);
   });
 
-  test('without a password there is no initial admin', async () => {
-    // Boots over no users, without the password
-    oApp = await boot(CONFIG, { ...ENV, INITIAL_PASSWORD: '' });
+  test('without an email there is no initial admin', async () => {
+    oApp = await boot(CONFIG, { ...ENV, ADMIN_EMAIL: '' });
     assert.match(oApp.output(), /READY/, oApp.output());
-
-    // Nobody signs in
-    const { status } = await post('/sign-in/email', { email: INITIAL, password: PASSWORD });
-    assert.equal(status, 401);
-    oApp.child.kill('SIGKILL');
+    assert.deepEqual(await query(oUrl.href, 'SELECT * FROM nano_auth."user"'), []);
   });
 
-  test('the initial admin reaches nothing before its setup', async () => {
-    // Boots over no users, with the password, which is not on the output
-    oApp = await boot(CONFIG, { ...ENV, INITIAL_PASSWORD: PASSWORD });
-    assert.match(oApp.output(), /READY/, oApp.output());
-    assert.ok(!oApp.output().includes(PASSWORD));
+  test('the app starts when the mail of the initial admin fails, without its link on the output', async () => {
+    await restart({ MAIL_FAILS: 'yes' });
+    await until(/invitation of the initial admin was not sent/);
+    assert.match(oApp.output(), /READY/);
+    assert.match(oApp.output(), /invitation=\*\*\*/);
+    assert.doesNotMatch(oApp.output(), /invitation=[0-9a-f]/);
+  });
 
-    // Signs in with the highest role, its setup pending and nothing granted
-    const oSignIn = await post('/sign-in/email', { email: INITIAL, password: PASSWORD });
-    assert.equal(oSignIn.status, 200, oApp.output());
-    sOwner = cookieOf(oSignIn);
-    const oInit = { headers: { cookie: sOwner } };
-    const { body } = await request(oApp.url, '/auth/get-session', oInit);
-    assert.equal(body.result.user.role, 'trainer');
-    assert.equal(body.result.setup, true);
-    assert.deepEqual(body.result.access, {});
+  test('a restart mails the initial admin only without an invitation in force', async () => {
+    // The mail that failed goes out now
+    await restart();
+    const sFirst = await mailed(OWNER, 'trainer');
 
-    // The routes and the endpoints of Better Auth are closed
-    const aDenied = [
-      await request(oApp.url, '/auth/users', oInit),
-      await request(oApp.url, '/auth/admin/list-users', oInit),
-      await post('/change-password', { newPassword: 'x', currentPassword: PASSWORD }, sOwner),
-      await post('/update-user', { name: 'Other' }, sOwner),
-      await post('/invite', { role: 'student', redirectTo: oApp.url }, sOwner),
-    ];
-    for (const { status, body: oBody } of aDenied) {
-      assert.equal(status, 403, JSON.stringify(oBody));
-      assert.equal(oBody.message, 'nano.auth.SETUP_REQUIRED');
+    // In force: nothing on the next startup
+    await restart();
+    await delay(500);
+    assert.doesNotMatch(oApp.output(), /INVITE/);
+
+    // Expired: another, and the first does not work
+    await expire();
+    await restart();
+    const sSecond = await mailed(OWNER, 'trainer');
+    assert.notEqual(sSecond, sFirst);
+    assertDenied(await accept(OWNER, sFirst), 'INVITATION_REQUIRED');
+
+    // It registers as any other user, with the first of the `adminRoles`
+    const oOwner = await accept(OWNER, sSecond, { name: 'Owner' });
+    assert.equal(oOwner.status, 200, JSON.stringify(oOwner.body));
+    sOwner = sessionOf(oOwner);
+    const { name, role } = await userOf(oOwner);
+    assert.deepEqual({ name, role }, { name: 'Owner', role: 'trainer' });
+
+    // Registered: nothing more
+    await restart();
+    await delay(500);
+    assert.doesNotMatch(oApp.output(), /INVITE/);
+    assert.equal((await query(oUrl.href, 'SELECT * FROM nano_auth."user"')).length, 1);
+  });
+
+  test('nobody signs up', async () => {
+    for (const email of ['nobody@nano-app.test', OWNER]) {
+      const oBody = { name: 'Nobody', email, password: PASSWORD };
+      assertDenied(await post('/sign-up/email', oBody), 'INVITATION_REQUIRED');
     }
+    assertBack(await google('nobody@nano-app.test'), 'INVITATION_REQUIRED');
   });
 
-  test('the setup asks a new password, and a wrong email can be corrected', async () => {
-    // Neither the same password nor a short one
-    const oBody = { email: OWNER, redirectTo: `${oApp.url}/login` };
-    const oSame = await post('/setup', { ...oBody, password: PASSWORD }, sOwner);
-    assert.equal(oSame.body.message, 'nano.auth.SAME_PASSWORD');
-    const oShort = await post('/setup', { ...oBody, password: 'short' }, sOwner);
+  test('a user created is not invited, and does not get in on its own', async () => {
+    const { email, id } = await create('created@nano-app.test');
+    assert.deepEqual(await actionsOf(id), ['invite', 'ban']);
+    assert.doesNotMatch(oApp.output(), new RegExp(`INVITE ${email}`));
+
+    // Neither with Google nor with a reset, which answers as for an email without a user
+    assertBack(await google(email), 'INVITATION_REQUIRED');
+    const redirectTo = `${oApp.url}/login`;
+    const oAsked = await post('/request-password-reset', { email, redirectTo });
+    const oNobody = { email: 'nobody@nano-app.test', redirectTo };
+    const oOther = await post('/request-password-reset', oNobody);
+    assert.equal(oAsked.status, 200);
+    assert.deepEqual({ ...oAsked.body, timestamp: 0 }, { ...oOther.body, timestamp: 0 });
+    assert.doesNotMatch(oApp.output(), /RESET/);
+
+    // Nor while it is invited, without the link
+    await invite(id);
+    assertBack(await google(email), 'INVITATION_REQUIRED');
+    await post('/request-password-reset', { email, redirectTo });
+    assert.doesNotMatch(oApp.output(), /RESET/);
+  });
+
+  test('an invitation is mailed, sent again and cancelled', async () => {
+    // Its mail brings the link of the answer, which no list shows
+    const { email, id } = await create('guest@nano-app.test');
+    const sFirst = await invite(id);
+    assert.equal(await mailed(email, 'student'), sFirst);
+    const { body } = await request(oApp.url, '/auth/users', { headers: { cookie: sOwner } });
+    assert.ok(!JSON.stringify(body).includes(sFirst));
+    assert.deepEqual(await actionsOf(id), ['reinvite', 'uninvite', 'ban']);
+    const oTwice = await post('/users/invite', { id }, sOwner);
+    assert.equal(oTwice.body.message, 'nano.error.notApplicable');
+
+    // Sent again: a new link, mailed too, in the place of the first
+    const sSecond = await invite(id, 'reinvite');
+    assert.notEqual(sSecond, sFirst);
+    assert.match(oApp.output(), new RegExp(`INVITE ${email} student \\S+${sSecond}`));
+    assertDenied(await accept(email, sFirst), 'INVITATION_REQUIRED');
+
+    // Cancelled: the link does not work and the user stays, to invite again
+    assert.equal((await post('/users/uninvite', { id }, sOwner)).status, 200);
+    assertDenied(await accept(email, sSecond), 'INVITATION_REQUIRED');
+    assertBack(await google(email, sSecond), 'INVITATION_REQUIRED');
+    assert.deepEqual(await actionsOf(id), ['invite', 'ban']);
+  });
+
+  test('accepting registers the same user, once and only with its email', async () => {
+    const { email, id } = await create('member@nano-app.test');
+    const sToken = await invite(id);
+
+    // Another email, no name or a short password do not use it up
+    assertDenied(await accept('intruder@nano-app.test', sToken), 'INVITATION_EMAIL');
+    assert.equal((await accept(email, sToken, { name: ' ' })).status, 400);
+    const oShort = await accept(email, sToken, { password: 'short' });
     assert.equal(oShort.body.message, 'nano.auth.PASSWORD_TOO_SHORT');
 
-    // An email written wrong: it signs in again with the initial one, still pending
-    const oWrong = { ...oBody, email: 'onwer@nano-app.test', password: OWN_PASSWORD };
-    assert.equal((await post('/setup', oWrong, sOwner)).status, 200, oApp.output());
-    const oAgain = await post('/sign-in/email', { email: INITIAL, password: OWN_PASSWORD });
-    assert.equal(oAgain.status, 200);
-    sOwner = cookieOf(oAgain);
+    // Twice at once: one gets in, as the user that was created, who does not choose its role
+    const aAnswers = await Promise.all([
+      accept('Member@nano-app.test', sToken, { name: 'Mem Ber' }),
+      accept('Member@nano-app.test', sToken, { name: 'Mem Ber' }),
+    ]);
+    assert.deepEqual(aAnswers.map(({ status }) => status).sort(), [200, 403]);
+    const oUser = await userOf(aAnswers.find(({ status }) => status === 200)!);
+    assert.equal(oUser.id, id);
+    assert.equal(oUser.name, 'Mem Ber');
+    assert.equal(oUser.role, 'student');
 
-    // Sends the right one, whose link needs its session
-    const oRight = await post('/setup', { ...oBody, password: OWN_PASSWORD }, sOwner);
-    assert.equal(oRight.status, 200, JSON.stringify(oRight.body));
-    const [, sUrl] = oApp.output().match(new RegExp(`CONFIRM ${OWNER} (\\S+)`))!;
-    const token = read(sUrl, 'confirm');
-    assert.equal((await post('/setup/confirm', { token })).status, 401);
-    const oInvalid = await post('/setup/confirm', { token: 'other' }, sOwner);
-    assert.equal(oInvalid.body.message, 'nano.auth.INVALID_TOKEN');
-    const oConfirmed = await post('/setup/confirm', { token }, sOwner);
-    assert.equal(oConfirmed.status, 200, JSON.stringify(oConfirmed.body));
-
-    // Its old session is closed, and the new one reaches the users
-    const oOld = await request(oApp.url, '/auth/users', { headers: { cookie: sOwner } });
-    assert.equal(oOld.status, 401);
-    sOwner = cookieOf(oConfirmed);
-    const oUsers = await request(oApp.url, '/auth/users', { headers: { cookie: sOwner } });
-    assert.equal(oUsers.status, 200, JSON.stringify(oUsers.body));
-    assert.deepEqual(
-      oUsers.body.result.values.map(({ email }: NanoObject) => email),
-      [OWNER],
-    );
-  });
-
-  test('a restart with users creates no other admin', async () => {
-    // Boots again with the password
-    oApp.child.kill('SIGKILL');
-    oApp = await boot(CONFIG, { ...ENV, INITIAL_PASSWORD: PASSWORD });
-    const { status } = await post('/sign-in/email', { email: INITIAL, password: PASSWORD });
-    assert.equal(status, 401);
-  });
-
-  test('nobody signs up without an invitation', async () => {
-    for (const sInvitation of [undefined, 'other']) {
-      const { status, body } = await signUp('nobody@nano-app.test', sInvitation);
-      assert.equal(status, 403);
-      assert.equal(body.message, 'nano.auth.INVITATION_REQUIRED');
+    // Registered: it signs in with its password, and has no invitation to give
+    assertDenied(await accept(email, sToken), 'INVITATION_REQUIRED');
+    assert.equal((await post('/sign-in/email', { email, password: PASSWORD })).status, 200);
+    assert.deepEqual(await actionsOf(id), ['ban']);
+    for (const sName of ['invite', 'reinvite', 'uninvite']) {
+      const { status } = await post(`/users/${sName}`, { id }, sOwner);
+      assert.equal(status, 400);
     }
   });
 
-  test('an invitation gives its role, once', async () => {
-    // Signs up with the email it is for, in any case
-    const sToken = await invite({ role: 'student', email: 'Guest@nano-app.test' });
-    const oGuest = await signUp('guest@nano-app.test', sToken);
-    assert.equal(oGuest.status, 200, JSON.stringify(oGuest.body));
-    const oInit = { headers: { cookie: cookieOf(oGuest) } };
-    const { body } = await request(oApp.url, '/auth/get-session', oInit);
-    assert.equal(body.result.user.role, 'student');
-    assert.equal(body.result.setup, false);
-
-    // The link is used, and a student does not invite
-    assert.equal((await signUp('second@nano-app.test', sToken)).status, 403);
-    const oBody = { role: 'student', email: 'third@nano-app.test', redirectTo: oApp.url };
-    const oDenied = await post('/invite', oBody, cookieOf(oGuest));
-    assert.equal(oDenied.status, 403);
-    assert.equal(oDenied.body.message, 'nano.auth.FORBIDDEN');
+  test('a guest does not choose its role', async () => {
+    const { email, id } = await create('climber@nano-app.test');
+    const sToken = await invite(id);
+    assert.equal((await accept(email, sToken, { role: 'trainer' })).status, 400);
+    assert.equal((await userOf(await accept(email, sToken))).role, 'student');
   });
 
-  test('an invitation is mailed, and only for its email', async () => {
-    // The mail brings the link of the answer
-    const sEmail = 'second-trainer@nano-app.test';
-    const sToken = await invite({ role: 'trainer', email: sEmail });
-    assert.match(oApp.output(), new RegExp(`INVITE ${sEmail} trainer \\S+${sToken}`));
-
-    // Another email does not use it up
-    const oOther = await signUp('intruder@nano-app.test', sToken);
-    assert.equal(oOther.body.message, 'nano.auth.INVITATION_EMAIL');
-    const oGuest = await signUp(sEmail, sToken);
-    assert.equal(oGuest.status, 200, JSON.stringify(oGuest.body));
+  test('a list without users answers its fields', async () => {
+    const { status, body } = await request(oApp.url, '/auth/users', {
+      method: 'QUERY',
+      headers: { 'content-type': 'application/json', cookie: sOwner },
+      body: JSON.stringify({ fields: true, where: { email: 'nobody@nano-app.test' } }),
+    });
+    assert.equal(status, 200, JSON.stringify(body));
+    assert.deepEqual(body.result.values, []);
   });
 
-  test('an invitation needs a role that exists, a new email and an origin of the app', async () => {
-    const redirectTo = `${oApp.url}/login`;
-    const email = 'new@nano-app.test';
-    const oNoEmail = await post('/invite', { role: 'student', redirectTo }, sOwner);
-    assert.equal(oNoEmail.status, 400);
-    const oRole = await post('/invite', { role: 'owner', email, redirectTo }, sOwner);
-    assert.equal(oRole.body.message, 'nano.auth.ROLE_NOT_FOUND');
-    const oTaken = await post('/invite', { role: 'student', email: OWNER, redirectTo }, sOwner);
-    assert.equal(oTaken.body.message, 'nano.auth.USER_ALREADY_EXISTS');
-    const oOutside = { role: 'student', email, redirectTo: 'https://other.test/login' };
-    assert.equal((await post('/invite', oOutside, sOwner)).status, 403);
+  test('only the `adminRoles` invite, whatever else a role may do', async () => {
+    const { id } = await create('target@nano-app.test');
+    for (const sRole of ['student', 'manager']) {
+      const oUser = await create(`${sRole}@nano-app.test`, sRole);
+      const sCookie = sessionOf(await accept(oUser.email, await invite(oUser.id)));
+      for (const sName of ['invite', 'reinvite', 'uninvite']) {
+        const { status } = await post(`/users/${sName}`, { id }, sCookie);
+        assert.equal(status, 403, `${sRole} ${sName}`);
+      }
+    }
+
+    // Nor without a session; and an id that is not of a user
+    assert.equal((await post('/users/invite', { id })).status, 401);
+    assert.equal((await post('/users/invite', { id: 'other' }, sOwner)).status, 404);
   });
 
-  test('an invitation expires', async () => {
-    // Takes its time to the past
-    const sToken = await invite({ role: 'student', email: 'late@nano-app.test' });
-    await query(
-      oUrl.href,
-      `UPDATE nano_auth.verification SET "expiresAt" = now() - interval '1 day'`,
-    );
-    assert.equal((await signUp('late@nano-app.test', sToken)).status, 403);
-    assertBack(await google('late@nano-app.test', sToken), 'INVITATION_REQUIRED');
+  test('an invitation expires, and is only for the email of its user', async () => {
+    const { email, id } = await create('late@nano-app.test');
+    const sToken = await invite(id);
+    await expire();
+    assertDenied(await accept(email, sToken), 'INVITATION_REQUIRED');
+    assertBack(await google(email, sToken), 'INVITATION_REQUIRED');
+    assert.deepEqual(await actionsOf(id), ['invite', 'ban']);
+
+    // Its email changed: the link of the one before does not work
+    const sOther = await invite(id);
+    const oInit = {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', cookie: sOwner },
+      body: JSON.stringify({ email: 'later@nano-app.test' }),
+    };
+    assert.equal((await request(oApp.url, `/auth/users/${id}`, oInit)).status, 200);
+    assertDenied(await accept(email, sOther), 'INVITATION_REQUIRED');
+    assert.deepEqual(await actionsOf(id), ['invite', 'ban']);
   });
 
-  test('an invitation signs up with Google, only for its email and once', async () => {
+  test('an invitation is accepted with Google, only with its email and once', async () => {
     // Another account of Google does not use it up
-    const sEmail = 'google@nano-app.test';
-    const sToken = await invite({ role: 'trainer', email: sEmail });
+    const { email, id } = await create('google@nano-app.test');
+    const sToken = await invite(id);
     assertBack(await google('intruder@nano-app.test', sToken), 'INVITATION_EMAIL');
 
-    // Its own gives the role, in any case
+    // Its own registers the same user, in any case
     const oGuest = await google('Google@nano-app.test', sToken);
     assertBack(oGuest);
-    const { email, role } = await userOf(oGuest);
-    assert.deepEqual({ email, role }, { email: sEmail, role: 'trainer' });
-
-    // It is used, and nobody signs up without one
+    assert.equal((await userOf(oGuest)).id, id);
+    assert.deepEqual(await actionsOf(id), ['ban']);
     assertBack(await google('intruder@nano-app.test', sToken), 'INVITATION_REQUIRED');
-    assertBack(await google('nobody@nano-app.test'), 'INVITATION_REQUIRED');
+
+    // Registered, it signs in without the link
+    assertBack(await google(email));
   });
 
   test('a user of Google adds a password with the reset, and signs in with both', async () => {
     // Without a password until the link of the mail sets it
-    const oUser = { email: 'google@nano-app.test', password: OWN_PASSWORD };
+    const oUser = { email: 'google@nano-app.test', password: PASSWORD };
     assert.equal((await post('/sign-in/email', oUser)).status, 401);
     const redirectTo = `${oApp.url}/login`;
     await post('/request-password-reset', { email: oUser.email, redirectTo });
-    const [, sUrl] = oApp.output().match(new RegExp(`RESET ${oUser.email} (\\S+)`))!;
-    const oReset = { newPassword: OWN_PASSWORD, token: read(sUrl, 'token') };
+    const [, sUrl] = await until(new RegExp(`RESET ${oUser.email} (\\S+)`));
+    const oReset = { newPassword: PASSWORD, token: read(sUrl, 'token') };
     assert.equal((await post('/reset-password', oReset)).status, 200, oApp.output());
 
     // The same user, both ways
@@ -343,29 +429,16 @@ describe('standard users', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is
   });
 
   test('a user with a password signs in with the Google of its email, only when verified', async () => {
-    // A user whose email was never verified, as those before this
-    const oUser = { email: 'guest@nano-app.test', password: OWN_PASSWORD };
+    // A user whose email was never verified
+    const oUser = { email: 'climber@nano-app.test', password: PASSWORD };
     const { id, emailVerified } = await userOf(await post('/sign-in/email', oUser));
     assert.equal(emailVerified, false);
     assertBack(await google(oUser.email, undefined, false), 'account_not_linked');
 
     // Verified, it is the same user, who keeps the password
-    const oBack = await google('Guest@nano-app.test');
+    const oBack = await google('Climber@nano-app.test');
     assertBack(oBack);
     assert.equal((await userOf(oBack)).id, id);
     assert.equal((await post('/sign-in/email', oUser)).status, 200);
-  });
-
-  test('the admin still creates users without an invitation', async () => {
-    const oInit = {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', cookie: sOwner },
-    };
-    const oUser = { email: 'direct@nano-app.test', name: 'Direct', role: 'student' };
-    const oCreated = await request(oApp.url, '/auth/users', {
-      ...oInit,
-      body: JSON.stringify(oUser),
-    });
-    assert.equal(oCreated.status, 200, JSON.stringify(oCreated.body));
   });
 });

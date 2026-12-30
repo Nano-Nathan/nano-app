@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { NanoAppProvider, createView } from '@nano-app/frontend';
-import { AuthController, InviteController } from '../src';
+import { AuthController } from '../src';
 import type { ReactNode } from 'react';
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import type { NanoObject } from '@nano-app/core/types/objects';
@@ -18,17 +18,13 @@ const PORT = 4201;
 const aRequests: string[] = [];
 const aVisited: string[] = [];
 
-// Link the backend gives to an invitation
-const INVITATION = 'http://localhost:4201/login?invitation=abc';
-
-// Backend behind the proxy: keeps each request and answers it as done, an invitation with its link
+// Backend behind the proxy: keeps each request and answers it as done
 const oBackend = createServer((oReq, oRes) => {
   let sBody = '';
   oReq.on('data', oChunk => (sBody += oChunk));
   oReq.on('end', () => {
     aRequests.push(`${oReq.method} ${oReq.url} ${sBody}`);
-    const result = oReq.url?.endsWith('/invite') ? { url: INVITATION } : undefined;
-    const sAnswer = JSON.stringify({ success: true, result });
+    const sAnswer = JSON.stringify({ success: true });
     oRes.writeHead(200, { 'content-type': 'application/json' }).end(sAnswer);
   });
 });
@@ -56,19 +52,8 @@ const Login = createView(HomeAuthController, login => (
     <p>{login.stores.api.get('/message/list')?.[0]?.message}</p>
     <button onClick={() => login.show('signUp')}>sign up</button>
     <button onClick={() => login.show('forgot')}>forgot</button>
-    <button onClick={() => login.show('setup')}>setup</button>
     <button onClick={() => login.signInWith('google')}>google</button>
     <button onClick={() => login.send({ email: 'ana@nano.app', password: 'secret' })}>send</button>
-  </div>
-));
-
-// View of the invitations: the link of the last one
-const Invite = createView(InviteController, invite => (
-  <div>
-    <output>{invite.url() ?? 'none'}</output>
-    <button onClick={() => invite.invite({ role: 'student', email: 'ana@nano.app' })}>
-      invite
-    </button>
   </div>
 ));
 
@@ -150,7 +135,7 @@ describe('auth login', () => {
     history.replaceState(null, '', '/');
   });
 
-  test('the token of an invitation opens its sign-up, which sends it and goes home', async () => {
+  test('the token of an invitation opens it to accept, which sends it and goes home', async () => {
     // Comes from the link: its token leaves the url
     history.replaceState(null, '', '/login?invitation=abc');
     renderLogin({ invitation: 'abc' });
@@ -158,10 +143,10 @@ describe('auth login', () => {
     assert.equal(location.search, '');
     fireEvent.click(screen.getByText('send'));
 
-    // Better Auth's sign-up got the invitation with the values
+    // The backend got the invitation with the values
     await waitFor(() => assert.deepEqual(aVisited, ['/home']));
     assert.deepEqual(aRequests, [
-      'POST /api/api/auth/sign-up/email {"name":"ana@nano.app","email":"ana@nano.app","password":"secret","invitation":"abc","callbackURL":"/home","errorCallbackURL":"/login"}',
+      'POST /api/api/auth/accept-invitation {"email":"ana@nano.app","password":"secret","invitation":"abc","callbackURL":"/home","errorCallbackURL":"/login"}',
     ]);
     history.replaceState(null, '', '/');
   });
@@ -174,58 +159,5 @@ describe('auth login', () => {
         'POST /api/api/auth/sign-in/social {"provider":"google","additionalData":{"invitation":"abc"},"callbackURL":"/home","errorCallbackURL":"/"}',
       ]),
     );
-  });
-
-  test('a pending setup only shows the first sign-in, which asks the link of the email', async () => {
-    renderLogin({ setup: true });
-    fireEvent.click(screen.getByText('sign up'));
-    assert.equal(screen.getByRole('status').textContent, 'setup');
-    fireEvent.click(screen.getByText('send'));
-
-    // The backend got the email, the password and the login; it stays there, with a message
-    await waitFor(() => assert.ok(screen.getByText('nano.login.confirmationSent')));
-    assert.deepEqual(aRequests, [
-      'POST /api/api/auth/setup {"email":"ana@nano.app","password":"secret","redirectTo":"http://localhost:4201/login"}',
-    ]);
-    assert.equal(screen.getByRole('status').textContent, 'setup');
-    assert.deepEqual(aVisited, []);
-  });
-
-  test('the link of the email confirms it with the session of the setup, or lets it change', async () => {
-    renderLogin({ setup: true, confirm: 'abc' });
-    assert.equal(screen.getByRole('status').textContent, 'confirm');
-
-    // Back to the setup, for an email written wrong
-    fireEvent.click(screen.getByText('setup'));
-    assert.equal(screen.getByRole('status').textContent, 'setup');
-    cleanup();
-
-    // Confirms it and goes home
-    renderLogin({ setup: true, confirm: 'abc' });
-    fireEvent.click(screen.getByText('send'));
-    await waitFor(() => assert.deepEqual(aVisited, ['/home']));
-    assert.deepEqual(aRequests, ['POST /api/api/auth/setup/confirm {"token":"abc"}']);
-  });
-
-  test('the link of the email without a session signs in first', async () => {
-    renderLogin({ confirm: 'abc' });
-    assert.equal(screen.getByRole('status').textContent, 'signIn');
-    fireEvent.click(screen.getByText('send'));
-
-    // Asks to confirm instead of going home
-    await waitFor(() => assert.equal(screen.getByRole('status').textContent, 'confirm'));
-    assert.deepEqual(aVisited, []);
-  });
-
-  test('an invitation keeps its link', async () => {
-    renderApp(<Invite />);
-    assert.equal(screen.getByRole('status').textContent, 'none');
-    fireEvent.click(screen.getByText('invite'));
-
-    // The backend got the role, the email and the login its link opens
-    await waitFor(() => assert.equal(screen.getByRole('status').textContent, INVITATION));
-    assert.deepEqual(aRequests, [
-      'POST /api/api/auth/invite {"role":"student","email":"ana@nano.app","redirectTo":"http://localhost:4201/login"}',
-    ]);
   });
 });

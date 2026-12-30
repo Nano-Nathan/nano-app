@@ -2,18 +2,16 @@ import type { BetterAuthOptions } from 'better-auth';
 import type { Direction, NanoObject } from '@nano-app/core';
 import type { DatabaseOptions } from './database';
 
-/** The first user of an app, which changes its password and its email at its first sign-in */
+/** The first user of an app, which registers with its invitation as any other */
 export type InitialAdmin = {
-  /** Its first password, from the environment; without one it is not created */
-  password?: string;
-  /** Its email until the first sign-in. Defaults to `admin@nano-app.com` */
+  /** Its real email, from the environment; without one it is not created */
   email?: string;
-  /** Mails the link that confirms its real email */
-  sendConfirmation: (data: { email: string; url: string }) => Promise<void>;
 };
 
 /** Options of the invitations */
 export type InvitationOptions = {
+  /** Url of the login their links open (`https://app.com/login`) */
+  login: string;
   /** Mails the link of an invitation; without it the link is only answered */
   sendInvitation?: (data: { email: string; role: string; url: string }) => Promise<void>;
 };
@@ -24,8 +22,8 @@ export type AuthOptions = Omit<BetterAuthOptions, 'database'> & {
   database?: DatabaseOptions;
   /** Default order of its lists: `users` by one of their fields */
   orderBy?: { users?: NanoObject<Direction> };
-  /** The admin created at startup when there are no users; none by default */
+  /** The admin created and invited at startup when there are no users; none by default. It needs `invitations.sendInvitation` */
   admin?: InitialAdmin;
-  /** Sign-up only with an invitation of an admin (`{}` turns it on); open by default */
+  /** Users register only with the invitation of an admin; anyone signs up by default */
   invitations?: InvitationOptions;
 };

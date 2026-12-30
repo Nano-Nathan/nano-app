@@ -11,6 +11,7 @@ export default createView(FieldController, input => (
     placeholder={input.placeholder()}
     value={input.value() ?? ''}
     error={input.error()}
+    visibilityToggleButtonProps={{ 'aria-label': input.text('nano.form.togglePassword') }}
     onChange={oEvent => input.change(oEvent.target.value)}
   />
 ));

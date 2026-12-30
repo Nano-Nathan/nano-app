@@ -59,6 +59,9 @@ export default class NanoApp {
     // Then the plugins: before, the app's and after
     const aPlugins = await PluginManager.build(this.oConfig);
 
+    // The mail of the initial admin, which the startup does not wait for
+    void Auth.invite();
+
     // Registers them in order: a route on its path, a middleware on every request
     for (const { path, handler } of [...aAuthRoutes, ...aAuth, ...aPlugins]) {
       if (path) {
