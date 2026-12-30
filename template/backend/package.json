@@ -8,8 +8,8 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@nano-app/backend": "^0.24.0",
-    "@nano-app/plugins": "^0.16.0"
+    "@nano-app/backend": "^0.30.0",
+    "@nano-app/plugins": "^0.20.1"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
