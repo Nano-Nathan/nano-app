@@ -200,7 +200,7 @@ test('an invitation opens its sign-up with its email, even without an open one',
     </TestApp>,
   );
   assert.ok(screen.getByText('You were invited: create your account'));
-  assert.equal(screen.queryByText('Continue with Google'), null);
+  assert.ok(screen.getByText('Continue with Google'));
 
   // Its email is there: only the password is missing
   assert.equal(screen.getByLabelText<HTMLInputElement>('Email').value, 'ana@nano.app');
@@ -247,9 +247,15 @@ test('the form of the invitations offers the roles and shows the link to copy', 
     </TestApp>,
   );
 
-  // Chooses a role of the backend, without an email
+  // Chooses a role of the backend
   fireEvent.click(screen.getByLabelText('Role', { selector: 'input' }));
   fireEvent.click(await screen.findByText('student'));
+
+  // Asks nothing without an email
+  fireEvent.submit(screen.getByRole('button', { name: 'Invite' }));
+  assert.ok(await screen.findByText('Invalid email'));
+  assert.ok(!aRequests.some(sRequest => sRequest.includes('/invite')));
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ana@nano.app' } });
   fireEvent.submit(screen.getByRole('button', { name: 'Invite' }));
 
   // The backend got it, and the link is there
@@ -258,7 +264,7 @@ test('the form of the invitations offers the roles and shows the link to copy', 
   assert.ok(screen.getByRole('button', { name: 'Copy link' }));
   assert.ok(
     aRequests.includes(
-      'POST /api/api/auth/invite {"role":"student","redirectTo":"http://localhost:4202/login"}',
+      'POST /api/api/auth/invite {"role":"student","email":"ana@nano.app","redirectTo":"http://localhost:4202/login"}',
     ),
   );
 });

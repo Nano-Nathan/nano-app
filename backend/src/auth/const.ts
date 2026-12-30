@@ -24,7 +24,7 @@ export const SETUP_PATHS = [
 /** Body of an invitation: the role, the email it is for, and the page of its link */
 export const INVITE_BODY = z.object({
   role: z.string(),
-  email: z.email().toLowerCase().optional(),
+  email: z.email().toLowerCase(),
   redirectTo: z.url(),
 });
 

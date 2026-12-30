@@ -57,6 +57,7 @@ const Login = createView(HomeAuthController, login => (
     <button onClick={() => login.show('signUp')}>sign up</button>
     <button onClick={() => login.show('forgot')}>forgot</button>
     <button onClick={() => login.show('setup')}>setup</button>
+    <button onClick={() => login.signInWith('google')}>google</button>
     <button onClick={() => login.send({ email: 'ana@nano.app', password: 'secret' })}>send</button>
   </div>
 ));
@@ -65,7 +66,9 @@ const Login = createView(HomeAuthController, login => (
 const Invite = createView(InviteController, invite => (
   <div>
     <output>{invite.url() ?? 'none'}</output>
-    <button onClick={() => invite.invite({ role: 'student' })}>invite</button>
+    <button onClick={() => invite.invite({ role: 'student', email: 'ana@nano.app' })}>
+      invite
+    </button>
   </div>
 ));
 
@@ -163,6 +166,16 @@ describe('auth login', () => {
     history.replaceState(null, '', '/');
   });
 
+  test('a provider gets the invitation of the link', async () => {
+    renderLogin({ invitation: 'abc' });
+    fireEvent.click(screen.getByText('google'));
+    await waitFor(() =>
+      assert.deepEqual(aRequests, [
+        'POST /api/api/auth/sign-in/social {"provider":"google","additionalData":{"invitation":"abc"},"callbackURL":"/home","errorCallbackURL":"/"}',
+      ]),
+    );
+  });
+
   test('a pending setup only shows the first sign-in, which asks the link of the email', async () => {
     renderLogin({ setup: true });
     fireEvent.click(screen.getByText('sign up'));
@@ -209,10 +222,10 @@ describe('auth login', () => {
     assert.equal(screen.getByRole('status').textContent, 'none');
     fireEvent.click(screen.getByText('invite'));
 
-    // The backend got the role and the login its link opens
+    // The backend got the role, the email and the login its link opens
     await waitFor(() => assert.equal(screen.getByRole('status').textContent, INVITATION));
     assert.deepEqual(aRequests, [
-      'POST /api/api/auth/invite {"role":"student","redirectTo":"http://localhost:4201/login"}',
+      'POST /api/api/auth/invite {"role":"student","email":"ana@nano.app","redirectTo":"http://localhost:4201/login"}',
     ]);
   });
 });
