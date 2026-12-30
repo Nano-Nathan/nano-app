@@ -44,6 +44,7 @@ Sign-up, sign-in, invitation, first sign-in, password reset and sign-out with Be
 | Method                    | Description                                                                                                                                                                                     |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `signIn(body, kind)`      | `POST /auth/sign-in/<kind>`. On `success`, goes to the `url` of the result (a provider) or to `home`.                                                                                           |
+| `signInWith(provider)`    | `signIn` with a social provider and, from its link, the `invitation`.                                                                                                                           |
 | `signUp(body, kind)`      | `POST /auth/sign-up/<kind>`. Same as `signIn`.                                                                                                                                                  |
 | `signOut()`               | `POST /auth/sign-out`. On `success`, goes to `login`.                                                                                                                                           |
 | `requestReset(email)`     | `POST /auth/request-password-reset` with `redirectTo`, `login` of this origin. On `success`, the message `nano.login.resetSent` and `signIn`.                                                   |
@@ -65,10 +66,10 @@ Sign-up, sign-in, invitation, first sign-in, password reset and sign-out with Be
 
 Invites a user at the `api` store's backend. Prop: `login`, the page its link opens, `/login` by default.
 
-| Method           | Description                                                                                                                 |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `invite(values)` | `POST /auth/invite` with `role`, `email` (optional) and `redirectTo`, `login` of this origin. On `success`, keeps the link. |
-| `url()`          | The link of the last invitation, none when its view mounts.                                                                 |
+| Method           | Description                                                                                                      |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `invite(values)` | `POST /auth/invite` with `role`, `email` and `redirectTo`, `login` of this origin. On `success`, keeps the link. |
+| `url()`          | The link of the last invitation, none when its view mounts.                                                      |
 
 - State: `/invite/url` and `/invite/requests` of `api`.
 

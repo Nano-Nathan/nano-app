@@ -14,7 +14,7 @@ export type InitialAdmin = {
 
 /** Options of the invitations */
 export type InvitationOptions = {
-  /** Mails the link of an invitation with an email; without it the link is only answered */
+  /** Mails the link of an invitation; without it the link is only answered */
   sendInvitation?: (data: { email: string; role: string; url: string }) => Promise<void>;
 };
 

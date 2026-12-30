@@ -11,7 +11,7 @@ export default async function invitation(
   oAdmin: BetterAuthPlugin,
 ): Promise<BetterAuthPlugin> {
   // Better Auth is an optional dependency: imported only when it is on
-  const { APIError, createAuthEndpoint, sensitiveSessionMiddleware } =
+  const { APIError, createAuthEndpoint, getOAuthState, sensitiveSessionMiddleware } =
     await import('better-auth/api');
   const { generateRandomString } = await import('better-auth/crypto');
 
@@ -37,7 +37,7 @@ export default async function invitation(
 
           // An email without a user
           const { internalAdapter } = context;
-          if (email && (await internalAdapter.findUserByEmail(email)))
+          if (await internalAdapter.findUserByEmail(email))
             throw APIError.from('BAD_REQUEST', USER_ERRORS.userExists);
 
           // Keeps the invitation under its token
@@ -48,9 +48,9 @@ export default async function invitation(
             expiresAt: new Date(Date.now() + INVITATION_AGE),
           });
 
-          // Mails its link when it has an email, and answers it to share
+          // Mails its link when the app says how, and answers it to share
           const sUrl = link(redirectTo, { invitation: sToken, email });
-          if (email && sendInvitation)
+          if (sendInvitation)
             await context.runInBackgroundOrAwait(sendInvitation({ email, role, url: sUrl }));
           return { url: sUrl };
         },
@@ -58,6 +58,8 @@ export default async function invitation(
     },
     init: () => ({
       options: {
+        // The admin vouches for the email it invites: a provider that verified it signs in its user
+        account: { accountLinking: { requireLocalEmailVerified: false } },
         databaseHooks: {
           user: {
             create: {
@@ -65,13 +67,14 @@ export default async function invitation(
                 // The server and an admin create users without an invitation
                 if (!oContext?.request || oContext.path === '/admin/create-user') return;
 
-                // The invitation of the sign-up, for its email when it has one
+                // The invitation of the sign-up, back from a provider in its state, for its email
                 const { internalAdapter } = oContext.context;
-                const sKey = `invitation:${oContext.body?.invitation}`;
+                const sToken = oContext.body?.invitation ?? (await getOAuthState())?.invitation;
+                const sKey = `invitation:${sToken}`;
                 const oFound = await internalAdapter.findVerificationValue(sKey);
                 if (!oFound) throw APIError.from('FORBIDDEN', USER_ERRORS.invitationRequired);
                 const { role, email } = JSON.parse(oFound.value);
-                if (email && email !== oUser.email)
+                if (email !== oUser.email)
                   throw APIError.from('FORBIDDEN', USER_ERRORS.invitationEmail);
 
                 // Uses it, once, and gives its role

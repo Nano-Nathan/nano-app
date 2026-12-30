@@ -168,7 +168,7 @@ export const SETUP_FIELDS: FormField[] = [
   ...RESET_FIELDS,
 ];
 
-/** Fields of an invitation: the role, one of the backend's, and the email, which may stay empty */
+/** Fields of an invitation: the role, one of the backend's, and the email it is for */
 export const INVITE_FIELDS: FormField[] = [
   {
     name: 'role',
@@ -181,6 +181,6 @@ export const INVITE_FIELDS: FormField[] = [
     name: 'email',
     label: 'nano.invite.email',
     type: 'email',
-    validation: z.email('nano.form.invalidEmail').optional(),
+    validation: z.email('nano.form.invalidEmail'),
   },
 ];

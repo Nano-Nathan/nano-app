@@ -56,6 +56,12 @@ export default class AuthController extends ApiController {
     return this.enter(`${AUTH_PATH}/sign-in/${sKind}`, oBody);
   }
 
+  /** Better Auth's sign-in with a provider, which signs up with the invitation of the link */
+  public signInWith(sProvider: string): Promise<ApiResponse> {
+    const additionalData = this.invitation && { invitation: this.invitation };
+    return this.signIn({ provider: sProvider, additionalData }, 'social');
+  }
+
   /** Better Auth's sign-up of a kind, then where it leads */
   public signUp(oBody: NanoObject, sKind: string = this.kind): Promise<ApiResponse> {
     return this.enter(`${AUTH_PATH}/sign-up/${sKind}`, oBody);

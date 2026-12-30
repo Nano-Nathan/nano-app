@@ -228,19 +228,20 @@ The first admin of the app and the invitations, each off without its option. Bot
 | `admin.email`                | `admin@nano-app.com` | Email it signs in with until its first sign-in is complete.                  |
 | `admin.sendConfirmation`     | required             | `({ email, url })`: sends the link that confirms its real email.             |
 | `invitations`                | off                  | `{}` turns them on. The startup fails with `emailAndPassword.disableSignUp`. |
-| `invitations.sendInvitation` | none                 | `({ email, role, url })`: sends the link of an invitation that has an email. |
+| `invitations.sendInvitation` | none                 | `({ email, role, url })`: sends the link of an invitation.                   |
 
-| Endpoint                   | Body                              | Who               | Answer                                                              |
-| -------------------------- | --------------------------------- | ----------------- | ------------------------------------------------------------------- |
-| `POST /auth/invite`        | `role`, `email?`, `redirectTo`    | The `adminRoles`  | `{ url }`: `redirectTo` with `?invitation=`, and `&email=` with one |
-| `POST /auth/setup`         | `password`, `email`, `redirectTo` | The initial admin | Changes its password and sends `redirectTo` with `?confirm=`        |
-| `POST /auth/setup/confirm` | `token`                           | The initial admin | Takes the email, closes its sessions and opens a new one            |
+| Endpoint                   | Body                              | Who               | Answer                                                       |
+| -------------------------- | --------------------------------- | ----------------- | ------------------------------------------------------------ |
+| `POST /auth/invite`        | `role`, `email`, `redirectTo`     | The `adminRoles`  | `{ url }`: `redirectTo` with `?invitation=` and `&email=`    |
+| `POST /auth/setup`         | `password`, `email`, `redirectTo` | The initial admin | Changes its password and sends `redirectTo` with `?confirm=` |
+| `POST /auth/setup/confirm` | `token`                           | The initial admin | Takes the email, closes its sessions and opens a new one     |
 
 - The initial admin is created at startup only when there are no users, with the first of the `adminRoles`.
 - Until it confirms an email it reaches nothing but these endpoints, the sign-in and the sign-out: any other answers `403 nano.auth.SETUP_REQUIRED`. Its `get-session` answers `setup: true` and an empty `access`.
 - The link that confirms the email lasts 1 hour. Until then it still signs in with the initial email, so an email written wrong is corrected with another `setup`.
 - Keep `admin.email` as it was while its first sign-in is pending: it is how the backend knows that user.
-- An invitation lasts 7 days and works once. The sign-up sends its token as `invitation` and gets its role; with an email, only that one signs up.
+- An invitation lasts 7 days and works once. The sign-up sends its token as `invitation`, or `/auth/sign-in/social` in its `additionalData`, and gets its role. Only its email signs up: another answers `nano.auth.INVITATION_EMAIL` and does not use it.
+- With invitations on, a provider that gives an email as verified signs in the user of that email, verified or not here: `account.accountLinking.requireLocalEmailVerified` is `false` unless the app sets it.
 - With invitations on, a sign-up without one answers `403 nano.auth.INVITATION_REQUIRED`, a new account of a social provider too. An admin still creates [users](#users) without one.
 - `redirectTo` must be an origin of `trustedOrigins`.
 
