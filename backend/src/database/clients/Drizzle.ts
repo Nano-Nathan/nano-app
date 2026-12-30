@@ -50,6 +50,10 @@ export default class Drizzle extends DatabaseClient<DatabaseConfig> {
 
   /** Pushes its tables to their Postgres schemas, failing when it would lose data */
   public async push(): Promise<void> {
+    // Without tables there is nothing to push: drizzle-kit takes no schemas as every one, nano_auth too
+    const aNames = (await this.tables()).map(({ schema }) => schema);
+    if (!aNames.length) return;
+
     // drizzle-kit is an optional dependency: imported only when a push is on
     const { pushSchema } = await import('drizzle-kit/api-postgres');
     const { getColumns } = await import('drizzle-orm');
@@ -65,7 +69,7 @@ export default class Drizzle extends DatabaseClient<DatabaseConfig> {
     );
 
     // The Postgres schemas they use: public always exists
-    const schemas = [...new Set((await this.tables()).map(({ schema }) => schema))];
+    const schemas = [...new Set(aNames)];
     const aSchemas = schemas.filter(sSchema => sSchema !== 'public').map(sName => pgSchema(sName));
     const oEntities = { ...[...aTables, ...oEnums, ...aSchemas] };
 
