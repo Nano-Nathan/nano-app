@@ -8,7 +8,8 @@ import AuthUsers from './admin/AuthUsers';
 import UserActions from './admin/actions';
 import reset from './reset';
 import { createInitial, inviteInitial, userPlugins } from './users';
-import contract from './plugins/contract';
+import contract, { answer } from './plugins/contract';
+import resetToken from './plugins/resetToken';
 import session from './plugins/session';
 import type { NanoObject } from '@nano-app/core';
 import type { Mount } from '../types/app';
@@ -51,6 +52,7 @@ export default abstract class Auth {
         ...(oRest.plugins ?? []),
         ...(await userPlugins(oOptions, oAdmin)),
         await session(sRole => Access.role(sRole)),
+        await resetToken(),
         await contract(),
       ],
       advanced: {
@@ -83,7 +85,8 @@ export default abstract class Auth {
       oRoutes['/roles'] = new AuthRoles(oAdmin).route();
     }
     this.oPlugin = { name: AUTH_NAME, basePath, routes: oRoutes };
-    return [{ path: `${basePath}/{*path}`, handler: toNodeHandler(oAuth) }];
+    const fnHandler = toNodeHandler(async oRequest => answer(await oAuth.handler(oRequest)));
+    return [{ path: `${basePath}/{*path}`, handler: fnHandler }];
   }
 
   /** Invites its initial admin, once the plugins that may mail it are mounted */

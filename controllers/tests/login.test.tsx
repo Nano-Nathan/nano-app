@@ -129,6 +129,7 @@ describe('auth login', () => {
     // Better Auth got the token and the password, and the card went back to sign-in
     await waitFor(() => assert.equal(screen.getByRole('status').textContent, 'signIn'));
     assert.deepEqual(aRequests, [
+      'POST /api/api/auth/check-reset-token {"token":"abc"}',
       'POST /api/api/auth/reset-password {"newPassword":"secret","token":"abc"}',
     ]);
     assert.ok(screen.getByText('nano.login.passwordChanged'));

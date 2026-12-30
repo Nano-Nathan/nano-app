@@ -12,11 +12,11 @@ export default class ApiController extends AppController {
     return (this.api.get(`${this.root}/requests`) ?? 0) > 0;
   }
 
-  /** Sends a request, counted under its root; a 403 renders the page again, so its access is the backend's */
+  /** Sends a request, counted under its root; a 401 or a 403 renders the page again, so its session and its access are the backend's */
   private async request(fnSend: () => Promise<ApiResponse>): Promise<ApiResponse> {
     // Without a root its store's count is its own
     const oResponse = await (this.root ? this.count(fnSend) : fnSend());
-    if (oResponse.status === 403) this.router.refresh();
+    if (oResponse.status === 401 || oResponse.status === 403) this.router.refresh();
     return oResponse;
   }
 

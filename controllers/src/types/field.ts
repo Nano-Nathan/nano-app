@@ -33,6 +33,8 @@ export type FormField = NanoObject &
     relation?: string;
     /** `true` leaves it out of its table until the user shows it */
     hidden?: boolean;
+    /** Whether a date is a day without time, as its table's model says; `false` keeps the start of the day picked */
+    day?: boolean;
     /** Width of its column in a table (`20rem`); the one of its type by default */
     width?: string;
   };
@@ -58,9 +60,9 @@ export type FilterType = 'checks' | 'numbers' | 'dates' | 'search';
 /** What a type of field does: how it keeps what its view gives, how it filters a list and whether it has a placeholder of its own */
 export type FieldKind = {
   /** What to keep of what its view gives, when it is not kept as is */
-  parse?(input: unknown): unknown;
+  parse?(input: unknown, field?: FormField): unknown;
   /** crud's filter of a value of the field */
-  where(value: any): Filter;
+  where(value: any, field: FormField): Filter;
   /** How its column filters, when it is not by a text */
   filter?: FilterType;
   /** Whether its placeholder is its own text (`nano.form.placeholder.<type>`), not the one of text */

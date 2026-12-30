@@ -97,7 +97,7 @@ describe('routes by file convention', () => {
 
     // Checks the 405
     assert.equal(status, 405);
-    assert.match(body.message, /not implemented/);
+    assert.equal(body.message, 'nano.error.methodNotAllowed');
   });
 
   test('the JSON body reaches the handlers parsed', async () => {

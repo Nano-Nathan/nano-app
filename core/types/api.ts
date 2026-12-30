@@ -33,8 +33,8 @@ export type Filter =
 /** Type of a field of a model, as its source gives it */
 export type FieldType = 'string' | 'number' | 'boolean' | 'date' | 'json';
 
-/** A field of a model, as `fields` of a list answers it: its name, its type and, for an enum, its values */
-export type ModelField = { name: string; type: FieldType; options?: string[] };
+/** A field of a model, as `fields` of a list answers it: its name, its type, for an enum its values and, for a date without time, `day` */
+export type ModelField = { name: string; type: FieldType; options?: string[]; day?: boolean };
 
 /** What the user of a session may do: per path of a route, `true` on each action it is granted; a missing one is not */
 export type Access = NanoObject<NanoObject<true>>;

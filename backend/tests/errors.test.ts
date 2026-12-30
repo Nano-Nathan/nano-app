@@ -41,6 +41,34 @@ describe('error handling', () => {
     assert.equal(body.message, 'nano.error.internal');
   });
 
+  test('a status that is not of an error answers 500, and one without a message says it failed', async () => {
+    // Requests the route that throws each
+    const oStatus = await request(oServer.url, '/throw/status');
+    const oMessage = await request(oServer.url, '/throw/status', { method: 'POST' });
+
+    // Checks the status and the key of each
+    assert.deepEqual([oStatus.status, oStatus.body.message], [500, 'nano.error.internal']);
+    assert.deepEqual([oMessage.status, oMessage.body.message], [409, 'nano.error.requestFailed']);
+  });
+
+  test('a body its parser rejects and a url badly encoded answer a key, not their message', async () => {
+    // Sends a broken JSON, one over the limit and a broken url
+    const fnSend = (body: string) =>
+      request(oServer.url, '/health', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+      });
+    const oBroken = await fnSend('{"name":');
+    const oLarge = await fnSend(JSON.stringify({ name: 'x'.repeat(20_000_000) }));
+    const oUrl = await request(oServer.url, '/service/test/%E0%A4%A');
+
+    // Checks the status and the key of each
+    assert.deepEqual([oBroken.status, oBroken.body.message], [400, 'nano.error.invalidBody']);
+    assert.deepEqual([oLarge.status, oLarge.body.message], [413, 'nano.error.tooLarge']);
+    assert.deepEqual([oUrl.status, oUrl.body.message], [400, 'nano.error.invalidBody']);
+  });
+
   test('the type of what was thrown goes in the response', async () => {
     // Requests the route that throws a warning
     const { status, body } = await request(oServer.url, '/throw/warning');

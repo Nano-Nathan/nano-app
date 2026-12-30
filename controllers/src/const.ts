@@ -31,9 +31,12 @@ export const FIELD_TYPES: NanoObject<FieldKind> = {
   select: { where: aValues => ({ in: aValues }), filter: 'checks', placeholder: true },
   // Both marked is not filtering
   switch: { where: aValues => (aValues.length === 1 ? aValues[0] : undefined), filter: 'checks' },
-  // The whole day of `to`: up to the start of the next one
+  // The whole day of `to`: up to the start of the next one, or itself in a column without time
   date: {
-    where: ({ from, to }: Range<string>) => ({ gte: from && day(from, 0), lt: to && day(to, 1) }),
+    // A day of a column with time is its start for the user
+    parse: (oInput, oField) => (oField?.day === false ? day(String(oInput), 0) : oInput),
+    where: ({ from, to }: Range<string>, oField) =>
+      oField.day ? { gte: from, lte: to } : { gte: from && day(from, 0), lt: to && day(to, 1) },
     filter: 'dates',
     placeholder: true,
   },

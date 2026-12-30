@@ -180,6 +180,7 @@ test('a reset link opens the new password, with a link back to sign in', async (
   // Better Auth got the token and the password
   await waitFor(() =>
     assert.deepEqual(aRequests, [
+      'POST /api/api/auth/check-reset-token {"token":"abc"}',
       'POST /api/api/auth/reset-password {"newPassword":"secret2","token":"abc"}',
     ]),
   );

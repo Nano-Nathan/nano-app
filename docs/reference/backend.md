@@ -116,7 +116,7 @@ export default createRoute({
 
 - Any other key, or an invalid value, stops the startup with the file and what is wrong.
 - Only the default export is read: the file may export functions beside it, for its handlers and for code outside it, such as a job of the scheduler (`export async function sendMails(db) {…}`).
-- An undeclared method answers `405`.
+- An undeclared method answers `405` `nano.error.methodNotAllowed`.
 - What `onBefore` returns reaches the handler as `params.onBeforeResult` (`{}` without `onBefore`).
 
 ### Handler
@@ -158,7 +158,7 @@ The 404 and the error handler are mounted last. Anything a handler throws become
 | `new Error('boom')`, a Postgres error                      | `500 nano.error.internal`, logged to stderr                            |
 | a request to an unknown path                               | `404 nano.error.notFound`                                              |
 
-The framework's message keys are `nano.error.*` (`notFound`, `repeated`, `internal`, `notAuthenticated`, `forbidden`, `tooManyRequests`) and `nano.auth.*`.
+The framework's message keys are `nano.error.*` (`notFound`, `methodNotAllowed`, `invalidBody`, `tooLarge`, `repeated`, `inUse`, `internal`, `requestFailed`, `notAuthenticated`, `forbidden`, `tooManyRequests`) and `nano.auth.*`.
 
 ## database
 
@@ -192,6 +192,7 @@ createNanoApp({ auth: { emailAndPassword: { enabled: true } } });
 - Its tables live in the Postgres schema `nano_auth`. `auth.database` says how they are applied, `{ push: true }` by default: `push` adds what new options need and never drops; `migrate` is a folder of Drizzle migrations of them (`npx auth generate --adapter drizzle`, then `drizzle-kit generate`).
 - Its endpoints are mounted at its `basePath` (`/auth` by default), before the plugins and your routes, and stay public.
 - The `url` that `emailAndPassword.sendResetPassword` gets goes straight to the frontend: the `redirectTo` of the request with `?token=`, not through the backend, which stays private. `redirectTo` must be an origin of `trustedOrigins`.
+- `POST /auth/check-reset-token` with `token` says whether the link of a reset still works, without using it: `400 nano.auth.INVALID_TOKEN` when it is used or expired.
 - Its endpoints answer an `ApiResponse`: `{ success: true, result: <Better Auth's answer> }`, and a failure `{ success: false, type: 'error', message: 'nano.auth.<code>', code }` with its status. Redirects go as they are, and `api.getSession` keeps Better Auth's answer.
 - With it on, every route of the app and of every plugin needs a session: `401 nano.error.notAuthenticated` without one.
 - Extra user fields go in `user.additionalFields`.
@@ -256,10 +257,10 @@ With the admin plugin in `auth.plugins`, `<basePath>/users` manages its users wi
 
 - It is a [Model](#model): `fields: true` in a `QUERY` body adds the fields of the user with their type; a user that does not exist answers `404`.
 - Reads go through Better Auth's `internalAdapter`, past the checks of the admin plugin: the route asks `user: list` itself. Writes call the admin plugin with the session of the request: Better Auth checks it too.
-- `POST` takes `email`, `name`, `role` and, optionally, `password`; `PUT` the fields to change.
+- `POST` takes `email`, `role` and, optionally, `name` (the email without it) and `password`; `PUT` the fields to change, `null` to empty one that is not required.
 - The last five are actions on a user, as any route under the path of a table that takes a `POST` of `{ id }` (`DataTable` offers them from its access). Each user of a list brings in `actions` the names of those that apply to it; any other answers `400` `nano.error.notApplicable`, and `404` when the user does not exist.
-- Nobody bans oneself. The three of the invitations exist with [`invitations`](#standard-users) on, only for the `adminRoles`: `invite` without one in force, `reinvite` and `uninvite` with it, none for a registered user. No list shows a link.
-- `QUERY` takes the body of crud over the fields of the user: `where` with a value (its equality) or `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in` and `ilike` as `%x%` (without case), as many as needed; `orderBy` with one field; `limit` and `offset`. Without `limit`, `100`. Dates compare in ISO. Anything else answers `400` `nano.error.invalidBody`.
+- Nobody bans oneself nor changes their own role. The three of the invitations exist with [`invitations`](#standard-users) on, only for the `adminRoles`: `invite` without one in force, `reinvite` and `uninvite` with it, none for a registered user. No list shows a link.
+- `QUERY` takes the body of crud over the fields of the user: `where` with a value (its equality) or `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in` and `ilike` as `%x%` (without case), as many as needed; `orderBy` with one field; `limit` and `offset`. Without `limit`, `100`. Dates compare in ISO. Each value is of the type of its field, and `ilike` is only for texts. Anything else answers `400` `nano.error.invalidBody`.
 - A list whose body brings no `orderBy` takes `auth.orderBy.users`; the one of the body replaces it, an empty one (`{}`) too. A field the user lacks, or more than one, stops the startup. Better Auth sorts by one field: users with the same value have no fixed order between pages.
 
 ### Roles
@@ -285,7 +286,7 @@ A source of records with crud's contract on `{/:id}`: crud's tables, Better Auth
 | `DELETE /<id>`         | `remove(id, context)`       | The deleted record, `404` without it                           |
 
 - `fields(params)`, `list` and `permissions(action)` are abstract. `read` takes the first of `list` with `where: { id }` by default; `create`, `update` and `remove` answer `405` unless the subclass has them.
-- `fields()` answers `ModelField[]`: `{ name, type, options? }`, `type` one of `string`, `number`, `boolean`, `date`, `json`, and `options` the values of an enum.
+- `fields()` answers `ModelField[]`: `{ name, type, options?, day? }`, `type` one of `string`, `number`, `boolean`, `date`, `json`, `options` the values of an enum, and `day: true` a date without time.
 - Each method asks `permissions(action)` of its action: `read`, `create`, `update` or `delete`.
 - A list without `limit` brings `100`, and without `orderBy` takes the `orderBy` field of the subclass, none by default.
 - The body goes through `schema(action, params)`, `validations[action]` by default (`ModelValidations`: `read`, `create`, `update`): one that breaks it answers `400` `nano.error.invalidBody`. Without a schema it goes as it came.
