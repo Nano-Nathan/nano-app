@@ -18,6 +18,9 @@ const PORT = 4201;
 const USERS = ['Ana', 'Beto', 'Ciro'].map((sName, iId) => ({ id: iId, name: sName }));
 const aRequests: string[] = [];
 
+// Link the backend gives to an invitation
+const LINK = 'https://nano.app/login?invitation=abc';
+
 // Backend behind the proxy: answers the users as crud does, or their columns when asked
 const oBackend = createServer((oReq, oRes) => {
   let sBody = '';
@@ -43,7 +46,8 @@ const oBackend = createServer((oReq, oRes) => {
           ],
         }
       : { values: USERS.slice(offset, limit && offset + limit) };
-    const sAnswer = JSON.stringify({ success: true, result: oResult });
+    const isInvite = oReq.url?.endsWith('/users/invite');
+    const sAnswer = JSON.stringify({ success: true, result: isInvite ? { url: LINK } : oResult });
     oRes.writeHead(200, { 'content-type': 'application/json' }).end(sAnswer);
   });
 });
@@ -626,6 +630,39 @@ describe('table', () => {
     assert.equal(aRequests[0], 'POST /api/api/users/ban {"id":1}');
     await expectNames('ban false false ban');
     await waitFor(() => assert.equal(aRequests.length, 2));
+  });
+
+  test('a row with its own actions offers those the access grants, and the link one gives opens to copy', async () => {
+    // Renders the link an action gave
+    let oUsers: TableController | undefined;
+    const Users = createView(TableController, users => {
+      oUsers = users;
+      return <output>{`${users.actions()} ${users.opened('link')} ${users.link()}`}</output>;
+    });
+    const oAccess = {
+      '/users': { read: true },
+      '/users/ban': { create: true },
+      '/users/invite': { create: true },
+      '/users/reinvite': { create: true },
+    } as const;
+    renderApp(
+      <AccessProvider access={oAccess}>
+        <Users path="/users" columns={COLUMNS} />
+      </AccessProvider>,
+    );
+    await waitFor(() => assert.equal(oUsers?.isLoading(), false));
+
+    // Only those of the row, but one the access does not grant
+    oUsers?.open('edit', { ...USERS[1], actions: ['invite', 'uninvite', 'ban'] });
+    await expectNames('invite,ban false ');
+
+    // Its link stays open over the table until it closes
+    oUsers?.confirm('invite');
+    await oUsers?.run();
+    await expectNames(`invite,ban true ${LINK}`);
+    assert.equal(oUsers?.opened('edit'), false);
+    oUsers?.cancel();
+    await expectNames(`invite,ban false ${LINK}`);
   });
 
   test('sort and filter read the rows with the where of each type and one sort', async () => {

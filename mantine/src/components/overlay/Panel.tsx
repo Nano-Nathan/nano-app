@@ -20,7 +20,12 @@ export default function Panel({
   children: ReactNode;
 }): ReactNode {
   return (
-    <Drawer opened={opened} onClose={onClose} title={title}>
+    <Drawer
+      opened={opened}
+      onClose={onClose}
+      title={title}
+      closeButtonProps={{ 'aria-label': cancel }}
+    >
       <Box flex={1} mih={0} py="md" style={{ overflowY: 'auto' }}>
         {children}
       </Box>

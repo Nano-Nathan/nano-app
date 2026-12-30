@@ -16,7 +16,11 @@ const PORT = 4202;
 const USERS = [
   { id: 1, name: 'Ana', age: 30 },
   { id: 2, name: 'Beto', age: 41 },
+  { id: 3, name: 'Ciro', age: 25, actions: ['reinvite', 'uninvite'] },
 ];
+
+// Link the backend gives to an invitation
+const LINK = 'https://nano.app/login?invitation=abc';
 const aRequests: string[] = [];
 
 // Backend of the api store: keeps each request and answers the users
@@ -38,7 +42,8 @@ const oBackend = createServer((oReq, oRes) => {
           ],
         }
       : { values: aValues };
-    const sAnswer = JSON.stringify({ success: true, result: oResult });
+    const isInvite = oReq.url?.endsWith('/users/reinvite');
+    const sAnswer = JSON.stringify({ success: true, result: isInvite ? { url: LINK } : oResult });
     oRes.writeHead(200, { 'content-type': 'application/json' }).end(sAnswer);
   });
 });
@@ -234,4 +239,34 @@ test('DataTable runs an action of the access from the menu of a row, after its c
   );
   fireEvent.click(screen.getByRole('button', { name: 'Ban' }));
   await waitFor(() => assert.ok(aRequests.includes('POST /api/api/users/ban {"id":2}')));
+});
+
+test('DataTable offers the actions a row brings, and shows the link one gives to copy it', async () => {
+  const oAccess = {
+    '/users': { read: true },
+    '/users/invite': { create: true },
+    '/users/reinvite': { create: true },
+    '/users/uninvite': { create: true },
+  } as const;
+  render(
+    <TestApp>
+      <AccessProvider access={oAccess}>
+        <DataTable path="/users" columns={COLUMNS} />
+      </AccessProvider>
+    </TestApp>,
+  );
+
+  // An invitation in force is sent again or cancelled; the button that closes the panel has a name
+  fireEvent.click(await screen.findByText('Ciro'));
+  fireEvent.click(await screen.findByText('Actions'));
+  assert.ok(await screen.findByText('Cancel invitation'));
+  assert.ok(!screen.queryByText('Invite'));
+  assert.equal(screen.getAllByRole('button', { name: 'Cancel' }).length, 2);
+
+  // Its confirmation sends it, and the new link shows
+  fireEvent.click(screen.getByText('Resend invitation'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Resend invitation' }));
+  assert.ok(await screen.findByDisplayValue(LINK));
+  assert.ok(screen.getByRole('button', { name: 'Copy link' }));
+  assert.ok(aRequests.includes('POST /api/api/users/reinvite {"id":3}'));
 });

@@ -62,13 +62,15 @@ export default class TableController extends ListController {
     return this.get('/isSaving') ?? false;
   }
 
-  /** The actions on a row the user may run: each route under its path the page's access grants a `POST` (`/users/ban` → `ban`) */
+  /** The actions on the row opened the user may run: each route under its path the page's access grants a `POST` (`/users/ban` → `ban`), only those in the `actions` of the row when it brings them, in their order */
   public actions(): string[] {
     const sPrefix = `${this.props.path}/`;
-    return Object.keys(this.access ?? {})
+    const aGranted = Object.keys(this.access ?? {})
       .filter(sPath => sPath.startsWith(sPrefix) && this.can(sPath, 'create'))
       .map(sPath => sPath.slice(sPrefix.length))
       .filter(sName => !sName.includes('/'));
+    const aApplicable: string[] | undefined = this.row().actions;
+    return aApplicable?.filter(sName => aGranted.includes(sName)) ?? aGranted;
   }
 
   /** Asks to confirm an action on the row opened */
@@ -82,7 +84,12 @@ export default class TableController extends ListController {
     return this.get('/pending') ?? '';
   }
 
-  /** Closes the confirmation, back to the form under it */
+  /** The `url` the last action gave, to copy it */
+  public link(): string {
+    return this.get('/link') ?? '';
+  }
+
+  /** Closes the confirmation, back to the form under it, or the link of an action */
   public cancel(): void {
     this.set('/confirm', undefined);
   }
@@ -109,24 +116,30 @@ export default class TableController extends ListController {
     await this.reload(() => this.DELETE(`${path}/${this.row().id}`));
   }
 
-  /** Runs the action of the confirmation on its row, a `POST` of its id; then reads the rows again */
+  /** Runs the action of the confirmation on its row, a `POST` of its id, and reads the rows again; then opens the link it gave (`url`), if any */
   public async run(): Promise<void> {
     const { path } = this.props;
-    await this.reload(() => this.POST(`${path}/${this.pending()}`, { id: this.row().id }));
+    const { result } = await this.reload(() =>
+      this.POST(`${path}/${this.pending()}`, { id: this.row().id }),
+    );
+    if (!result?.url) return;
+    this.set('/link', result.url);
+    this.open('link', this.row());
   }
 
-  /** Path of the state of what `action` opens: the form, or the confirmation over it */
+  /** Path of the state of what `action` opens: the form, or what goes over it */
   private layer(sAction: TableAction): string {
     return sAction === 'edit' ? '/action' : '/confirm';
   }
 
-  /** Sends a write, saving while it is out; once it succeeds, closes the form and reads the rows again */
-  private async reload(fnWrite: () => Promise<ApiResponse>): Promise<void> {
+  /** Sends a write, saving while it is out; once it succeeds, closes the form and reads the rows again; gives its answer */
+  private async reload(fnWrite: () => Promise<ApiResponse>): Promise<ApiResponse> {
     this.set('/isSaving', true);
     const oResponse = await fnWrite();
     this.set('/isSaving', false);
-    if (!oResponse.success) return;
+    if (!oResponse.success) return oResponse;
     this.close();
     await this.read();
+    return oResponse;
   }
 }

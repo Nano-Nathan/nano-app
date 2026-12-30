@@ -22,7 +22,7 @@ export default abstract class Access {
     this.fnHeaders = fnHeaders;
   }
 
-  /** The session of a request; 401 without one unless public, 403 without the permissions or before its setup */
+  /** The session of a request; 401 without one unless public, 403 without the permissions */
   public static async guard(
     oReq: Request,
     isPublic: boolean,
@@ -32,9 +32,6 @@ export default abstract class Access {
     const oSession = await this.session(oReq);
     if (this.oAuth && !oSession && !isPublic)
       throw new NanoError('nano.error.notAuthenticated', 401);
-
-    // An initial admin only reaches the public ones before its setup
-    if (oSession?.setup && !isPublic) throw new NanoError('nano.auth.SETUP_REQUIRED', 403);
 
     // Checks the permissions, unless the route is public
     const isAllowed = await this.isGranted(oSession, isPublic ? undefined : oPermissions);

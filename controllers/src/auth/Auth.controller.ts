@@ -6,7 +6,7 @@ import type { ApiResponse, MessageType } from '@nano-app/core/types/api';
 import type { NanoObject } from '@nano-app/core/types/objects';
 import type { LoginMode, LoginValues } from '../types/login';
 
-/** Better Auth of the api store: sign-in (email or a provider), sign-up, invitation, first sign-in, password reset and sign-out, and where they lead */
+/** Better Auth of the api store: sign-in (email or a provider), sign-up, invitation, password reset and sign-out, and where they lead */
 export default class AuthController extends ApiController {
   /** Path of its state: its mode */
   protected root = '/auth';
@@ -20,10 +20,8 @@ export default class AuthController extends ApiController {
   protected token: string | undefined = this.props.token;
   /** Token of an invitation: the prop `invitation`, the page's `?invitation=` */
   protected invitation: string | undefined = this.props.invitation;
-  /** Token that confirms the email of the initial admin: the prop `confirm`, the page's `?confirm=` */
-  protected confirm: string | undefined = this.props.confirm;
 
-  /** Drops a link's token (`?token=`, `?invitation=`, `?confirm=`) from the url and shows the error a provider came back with (`?error=`) */
+  /** Drops a link's token (`?token=`, `?invitation=`) from the url and shows the error a provider came back with (`?error=`) */
   public onMount(): void {
     // Nothing to read without a token or an error in the url
     const oSearch = new URLSearchParams(location.search);
@@ -37,10 +35,9 @@ export default class AuthController extends ApiController {
     if (sError) this.notify(`nano.auth.${sError}`, 'error');
   }
 
-  /** Its mode: the one shown, else the one its link opens, `signIn` without one; only the first sign-in while the prop `setup` says it is pending */
+  /** Its mode: the one shown, else the one its link opens, `signIn` without one */
   public mode(): LoginMode {
     const sMode: LoginMode | undefined = this.get('/mode');
-    if (this.props.setup) return this.confirm && sMode !== 'setup' ? 'confirm' : 'setup';
     if (sMode) return sMode;
     if (this.token) return 'reset';
     return this.invitation ? 'accept' : 'signIn';
@@ -56,7 +53,7 @@ export default class AuthController extends ApiController {
     return this.enter(`${AUTH_PATH}/sign-in/${sKind}`, oBody);
   }
 
-  /** Better Auth's sign-in with a provider, which signs up with the invitation of the link */
+  /** Better Auth's sign-in with a provider, which accepts the invitation of the link */
   public signInWith(sProvider: string): Promise<ApiResponse> {
     const additionalData = this.invitation && { invitation: this.invitation };
     return this.signIn({ provider: sProvider, additionalData }, 'social');
@@ -76,10 +73,8 @@ export default class AuthController extends ApiController {
       errorCallbackURL: location.pathname,
     });
 
-    // The link that confirms an email goes on once signed in; else a provider's page (its `url`), or home
-    if (!oResponse.success) return oResponse;
-    if (this.confirm) this.show('confirm');
-    else this.router.push(oResponse.result?.url ?? this.home);
+    // Goes to a provider's page (its `url`), or home
+    if (oResponse.success) this.router.push(oResponse.result?.url ?? this.home);
     return oResponse;
   }
 
@@ -107,24 +102,10 @@ export default class AuthController extends ApiController {
     return oResponse;
   }
 
-  /** Signs up with the invitation of the link; the email is the name unless the values bring one */
+  /** Registers the user of the invitation of the link, with its name and its password; then home */
   public accept(oValues: LoginValues): Promise<ApiResponse> {
-    return this.signUp({ name: oValues.email, ...oValues, invitation: this.invitation });
-  }
-
-  /** Changes the password of the initial admin and asks a link to confirm its real email, to `login` of this origin */
-  public async setup({ email, password }: LoginValues): Promise<ApiResponse> {
-    const oBody = { email, password, redirectTo: `${location.origin}${this.login}` };
-    const oResponse = await this.POST(`${AUTH_PATH}/setup`, oBody);
-    if (oResponse.success) this.notify('nano.login.confirmationSent', 'success');
-    return oResponse;
-  }
-
-  /** Confirms the email of the initial admin with the token of the link; then home */
-  public async confirmEmail(): Promise<ApiResponse> {
-    const oResponse = await this.POST(`${AUTH_PATH}/setup/confirm`, { token: this.confirm });
-    if (oResponse.success) this.router.push(this.home);
-    return oResponse;
+    const oBody = { ...oValues, invitation: this.invitation };
+    return this.enter(`${AUTH_PATH}/accept-invitation`, oBody);
   }
 
   /** Sends the values as its mode asks; a sign-up takes the email as the name unless they bring one */
@@ -135,8 +116,6 @@ export default class AuthController extends ApiController {
       forgot: () => this.requestReset(oValues.email),
       reset: () => this.resetPassword(oValues.password),
       accept: () => this.accept(oValues),
-      setup: () => this.setup(oValues),
-      confirm: () => this.confirmEmail(),
     };
     return oSends[this.mode()]();
   }
