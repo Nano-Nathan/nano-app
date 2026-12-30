@@ -10,9 +10,16 @@ export default class NavController extends AppController {
     return this.pathname === sHref;
   }
 
-  /** Text of the current page: its key of the texts, `nano.page` and its path with dots (`nano.page.admin.users`) */
+  /** Text of the current page, `nano.page` and its path with dots (`nano.page.admin.users`), else of the closest page above it */
   public title(): string {
-    return this.text(`nano.page${this.pathname.replaceAll('/', '.')}`);
+    // The keys from its first page down to itself
+    const aPages = this.pathname.split('/').slice(1);
+    const aKeys = aPages.map((_sPage, iPage) =>
+      ['nano.page', ...aPages.slice(0, iPage + 1)].join('.'),
+    );
+
+    // The last one with a text
+    return aKeys.reduce((sTitle, sKey) => this.text(sKey, sTitle), this.text(aKeys[0]));
   }
 
   /** Whether the navbar is a rail of icons on a desktop: the user collapsed it, at `<root>/isCollapsed` */

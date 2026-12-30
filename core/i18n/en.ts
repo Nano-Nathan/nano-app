@@ -90,6 +90,7 @@ export default {
   'nano.notFound.home': 'Take me back to home page',
   'nano.error.notFound': 'Not found',
   'nano.error.invalidBody': 'Invalid data',
+  'nano.error.repeated': 'A record with that value already exists',
   'nano.error.notApplicable': 'This action does not apply to this record',
   'nano.error.notAuthenticated': 'Not authenticated',
   'nano.error.forbidden': 'Forbidden',

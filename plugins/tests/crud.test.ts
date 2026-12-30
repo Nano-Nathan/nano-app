@@ -218,6 +218,18 @@ describe('crud', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is not set' 
     assert.equal(oQuery.body.message, 'nano.error.invalidBody');
   });
 
+  test('a repeated unique value answers 409 nano.error.repeated, on create and on update', async () => {
+    // Creates a note with a title taken, and gives it to another note
+    const title = `${sTag}-b`;
+    const oCreate = await send('POST', oServer.url, '/note', { title });
+    const oUpdate = await send('PUT', oServer.url, `/note/${iNoteId}`, { title });
+
+    // Checks the whole answer: nothing of the database in it
+    const oBody = { success: false, type: 'error', message: 'nano.error.repeated' };
+    assert.deepEqual([oCreate.status, oUpdate.status], [409, 409]);
+    assert.deepEqual([oCreate.body, oUpdate.body], [oBody, oBody]);
+  });
+
   test('a query filters by a relation and loads it', async () => {
     // Reads the comments of the first note of this run, each with its note
     const { status, body } = await send('QUERY', oServer.url, '/comment', {

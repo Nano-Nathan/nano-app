@@ -89,6 +89,7 @@ export default {
   'nano.notFound.home': 'Volver a la página de inicio',
   'nano.error.notFound': 'No encontrado',
   'nano.error.invalidBody': 'Datos inválidos',
+  'nano.error.repeated': 'Ya existe un registro con ese valor',
   'nano.error.notApplicable': 'Esta acción no aplica a este registro',
   'nano.error.notAuthenticated': 'No autenticado',
   'nano.error.forbidden': 'Sin permiso',
