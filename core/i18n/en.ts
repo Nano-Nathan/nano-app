@@ -29,7 +29,7 @@ export default {
   'nano.login.confirmationSent':
     'We sent you a link to confirm your email; if it does not arrive, check the email and send it again',
   'nano.invite.role': 'Role',
-  'nano.invite.email': 'Email (optional)',
+  'nano.invite.email': 'Email',
   'nano.invite.submit': 'Invite',
   'nano.invite.link': 'Invitation link',
   'nano.invite.expires': 'It works once, for 7 days',

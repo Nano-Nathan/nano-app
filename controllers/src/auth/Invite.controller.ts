@@ -20,7 +20,7 @@ export default class InviteController extends ApiController {
     return this.get('/url');
   }
 
-  /** Asks an invitation with a role and, optionally, an email, and keeps its link */
+  /** Asks an invitation with a role and an email, and keeps its link */
   public async invite(oValues: InviteValues): Promise<ApiResponse> {
     const oBody = { ...oValues, redirectTo: `${location.origin}${this.login}` };
     const oResponse = await this.POST(`${AUTH_PATH}/invite`, oBody);

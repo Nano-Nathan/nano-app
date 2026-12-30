@@ -42,7 +42,7 @@ export default createView(
               {auth.text(`nano.login.${subtitle}`)}
             </Text>
           </Stack>
-          {entry && providers.length > 0 && (
+          {(entry || sMode === 'accept') && providers.length > 0 && (
             <>
               {providers.map((sProvider: LoginProvider) => (
                 <Button
@@ -50,7 +50,7 @@ export default createView(
                   variant="default"
                   leftSection={<GoogleIcon />}
                   disabled={auth.isBusy()}
-                  onClick={() => auth.signIn({ provider: sProvider }, 'social')}
+                  onClick={() => auth.signInWith(sProvider)}
                 >
                   {auth.text(`nano.login.${sProvider}`)}
                 </Button>
