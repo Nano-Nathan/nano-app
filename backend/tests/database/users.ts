@@ -349,6 +349,16 @@ describe('standard users', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is
     assert.equal((await userOf(await accept(email, sToken))).role, 'student');
   });
 
+  test('a list without users answers its fields', async () => {
+    const { status, body } = await request(oApp.url, '/auth/users', {
+      method: 'QUERY',
+      headers: { 'content-type': 'application/json', cookie: sOwner },
+      body: JSON.stringify({ fields: true, where: { email: 'nobody@nano-app.test' } }),
+    });
+    assert.equal(status, 200, JSON.stringify(body));
+    assert.deepEqual(body.result.values, []);
+  });
+
   test('only the `adminRoles` invite, whatever else a role may do', async () => {
     const { id } = await create('target@nano-app.test');
     for (const sRole of ['student', 'manager']) {

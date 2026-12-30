@@ -22,6 +22,9 @@ export function isInviter(oAdmin: BetterAuthPlugin, oUser?: NanoObject): boolean
 
 /** Which of some users are registered: those with an account, of a password or a provider */
 export async function registered(oContext: NanoObject, aIds: string[]): Promise<Set<string>> {
+  // Postgres takes no empty list
+  if (!aIds.length) return new Set();
+
   // Every account of them: without a limit the adapter gives only the first ones
   const aAccounts: NanoObject[] = await oContext.adapter.findMany({
     model: 'account',
