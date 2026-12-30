@@ -23,12 +23,31 @@ const USERS = [
 const LINK = 'https://nano.app/login?invitation=abc';
 const aRequests: string[] = [];
 
+// Whether the backend grants the read of `/private`
+let isGranted = false;
+
+// How the backend fails the reads of `/broken`, or only those of its fields or its rows; without it, it answers
+let oFailure: { status?: number; body?: string; only?: 'fields' | 'rows' } | undefined;
+
 // Backend of the api store: keeps each request and answers the users
 const oBackend = createServer((oReq, oRes) => {
   let sBody = '';
   oReq.on('data', oChunk => (sBody += oChunk));
   oReq.on('end', () => {
     aRequests.push(`${oReq.method} ${oReq.url} ${sBody}`);
+
+    // No permission on `/private` until it is granted
+    if (oReq.url?.endsWith('/private') && !isGranted) {
+      const sError = JSON.stringify({ success: false, message: 'nano.error.forbidden' });
+      return oRes.writeHead(403, { 'content-type': 'application/json' }).end(sError);
+    }
+
+    // Fails `/broken` as the test says, without an answer when it has no status
+    const sRead = JSON.parse(sBody || '{}').fields ? 'fields' : 'rows';
+    if (oReq.url?.endsWith('/broken') && oFailure && (oFailure.only ?? sRead) === sRead) {
+      if (!oFailure.status) return oReq.socket.destroy();
+      return oRes.writeHead(oFailure.status).end(oFailure.body);
+    }
 
     // The columns when asked, no rows on `/empty`, or the users
     const isFields = JSON.parse(sBody || '{}').fields;
@@ -100,6 +119,80 @@ test('DataTable without columns shows those of the table, and a row that invites
   assert.ok(screen.getByText('Name'));
   assert.ok(screen.getByText('i18n.nano.label.age'));
 });
+
+test('DataTable without permission to read says so, and its refresh shows the rows once it is granted', async () => {
+  render(
+    <TestApp>
+      <DataTable path="/private" />
+    </TestApp>,
+  );
+
+  // The text in place of the skeleton and of the empty one, with the refresh ready to try again
+  await waitFor(() => assert.ok(screen.getByText('You do not have permission to see this data.')));
+  assert.equal(screen.queryByText('No data to show.'), null);
+  const oRefresh = screen.getByLabelText<HTMLButtonElement>('Refresh');
+  await waitFor(() => assert.equal(oRefresh.disabled, false));
+
+  // Granted, the refresh reads the columns and the rows
+  isGranted = true;
+  fireEvent.click(oRefresh);
+  await waitFor(() => assert.ok(screen.getByText('Beto')));
+  assert.ok(screen.getByText('Name'));
+  assert.equal(screen.queryByText('You do not have permission to see this data.'), null);
+
+  // Taken away again, the rows it had read leave the screen
+  isGranted = false;
+  await waitFor(() => assert.equal(oRefresh.disabled, false));
+  fireEvent.click(oRefresh);
+  await waitFor(() => assert.ok(screen.getByText('You do not have permission to see this data.')));
+  assert.equal(screen.queryByText('Beto'), null);
+});
+
+// Each way a read fails
+const ERROR = JSON.stringify({ success: false, message: 'nano.error.internal' });
+const FAILURES = {
+  'a 500': { status: 500, body: ERROR },
+  'a 401': { status: 401, body: ERROR },
+  'no answer': {},
+  'an answer that is not JSON': { status: 502, body: 'Bad gateway' },
+  'a 500 only to its fields': { status: 500, body: ERROR, only: 'fields' as const },
+  'a 500 only to its rows': { status: 500, body: ERROR, only: 'rows' as const },
+};
+
+for (const [sFailure, oFails] of Object.entries(FAILURES)) {
+  test(`DataTable with ${sFailure} says it could not read, and its refresh brings its columns and rows, which stay if it fails again`, async () => {
+    oFailure = oFails;
+    render(
+      <TestApp>
+        <DataTable path="/broken" />
+      </TestApp>,
+    );
+
+    // The text in place of the skeleton, with the refresh ready, and no request after the first two
+    await waitFor(() => assert.ok(screen.getByText('The data could not be read.')));
+    const oRefresh = screen.getByLabelText<HTMLButtonElement>('Refresh');
+    await waitFor(() => assert.equal(oRefresh.disabled, false));
+    assert.equal(screen.queryByText('No data to show.'), null);
+    assert.equal(aRequests.length, 2);
+
+    // Back, the refresh reads the columns and the rows
+    oFailure = undefined;
+    fireEvent.click(oRefresh);
+    await waitFor(() => assert.ok(screen.getByText('Beto')));
+    assert.ok(screen.getByText('Name'));
+    assert.equal(screen.queryByText('The data could not be read.'), null);
+
+    // Failing again, what it had read stays
+    oFailure = oFails;
+    await waitFor(() => assert.equal(oRefresh.disabled, false));
+    aRequests.length = 0;
+    fireEvent.click(oRefresh);
+    await waitFor(() => assert.equal(aRequests.length, 1));
+    await waitFor(() => assert.equal(oRefresh.disabled, false));
+    assert.ok(screen.getByText('Beto'));
+    assert.equal(screen.queryByText('The data could not be read.'), null);
+  });
+}
 
 test('DataTable sorts a column from its header, telling it to assistive tech, and searches it on Enter, closing its menu, and a chip removes the filter', async () => {
   await renderTable();

@@ -1,4 +1,5 @@
 import FiltersController from './Filters.controller';
+import { FIELDS_QUERY } from './const';
 import type { ApiResponse, QueryParams } from '@nano-app/core/types/api';
 import type { NanoObject } from '@nano-app/core/types/objects';
 import type { ScrollBox } from '../types/table';
@@ -10,14 +11,25 @@ export default class ListController extends FiltersController {
   /** Rows a page asks for; a page with fewer is the last */
   protected limit = 50;
 
-  /** The rows of every page read, with its filters and its sort */
+  /** The rows of every page read, with its filters and its sort; none while it shows an error */
   public rows(): NanoObject[] {
+    if (this.error()) return [];
     return this.pages().flatMap(iPage => this.page(iPage) ?? []);
   }
 
   /** Whether its first page of the current query, or its columns, has not answered yet; a write does not count */
   public isLoading(): boolean {
-    return !this.page(0) || super.isLoading();
+    return !this.error() && (!this.page(0) || super.isLoading());
+  }
+
+  /** The key of the text of why it has nothing to show: its rows or its columns were denied (403) or could not be read; what it had read stays over a failure, not over a 403 */
+  public error(): string | undefined {
+    const aFailed = [this.query(0), FIELDS_QUERY]
+      .map(oQuery => this.api.get(this.props.path, oQuery))
+      .filter(oResponse => oResponse && !oResponse.success);
+    if (aFailed.some(({ status }) => status === 403)) return 'nano.table.forbidden';
+    const isRead = this.page(0) && this.fields().length > 0;
+    return aFailed.length > 0 && !isRead ? 'nano.table.error' : undefined;
   }
 
   /** Whether its last page came full, so there may be more rows */
@@ -38,15 +50,17 @@ export default class ListController extends FiltersController {
     if (scrollHeight - scrollTop - clientHeight < clientHeight) this.more();
   }
 
-  /** Reads again every page read, with its filters and its sort, and the options of its columns */
+  /** Reads again every page read, with its filters and its sort, and the options of its columns; its model's fields too when their read failed */
   public refresh(): Promise<ApiResponse[]> {
-    const aOptions = this.options(this.paths(this.props.columns ?? []));
-    return Promise.all([...this.reads(), ...aOptions]);
+    const { path, columns = [] } = this.props;
+    const isRead = this.api.get(path, FIELDS_QUERY)?.success;
+    const aFields = isRead ? [] : [this.QUERY(path, FIELDS_QUERY)];
+    return Promise.all([...this.reads(), ...aFields, ...this.options(this.paths(columns))]);
   }
 
   /** Whether it has read its rows and there are none */
   public isEmpty(): boolean {
-    return !this.isLoading() && !this.rows().length;
+    return !this.error() && !this.isLoading() && !this.rows().length;
   }
 
   /** Reads again every page read, with its filters and its sort */

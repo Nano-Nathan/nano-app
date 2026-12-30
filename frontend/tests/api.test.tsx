@@ -111,6 +111,16 @@ describe('api store', () => {
     assert.equal(backend.get('/count').count, 5);
   });
 
+  test('a failed read keeps the last result, also when its answer is not JSON', async () => {
+    // A read already answered, then an HTML page at its path
+    const { backend } = renderStores();
+    backend.set('/html', { success: true, result: { values: [1] } });
+    await backend.GET('/html');
+
+    assert.equal(backend.get('/html').success, false);
+    assert.deepEqual(backend.get('/html').result, { values: [1] });
+  });
+
   test('POST, PUT and DELETE send their method and body, and keep nothing', async () => {
     // Writes the same path with each method
     const { backend } = renderStores();

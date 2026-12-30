@@ -54,6 +54,8 @@ export default {
   'nano.label.createdAt': 'Creado',
   'nano.label.updatedAt': 'Actualizado',
   'nano.table.empty': 'No hay datos para mostrar.',
+  'nano.table.forbidden': 'No tenés permiso para ver estos datos.',
+  'nano.table.error': 'No se pudieron leer los datos.',
   'nano.table.create': 'Crear',
   'nano.table.refresh': 'Actualizar',
   'nano.table.columns': 'Columnas',
