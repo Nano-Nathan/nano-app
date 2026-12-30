@@ -105,10 +105,20 @@ describe('standard users', { skip: !process.env.DATABASE_URL && 'DATABASE_URL is
     return aMatch;
   }
 
-  /** The token of the first invitation mailed to an email with a role */
+  /** The token of the first invitation mailed to an email with a role, once it is saved */
   async function mailed(sEmail: string, sRole: string): Promise<string> {
     const [, sUrl] = await until(new RegExp(`INVITE ${sEmail} ${sRole} (\\S+)`));
-    return read(sUrl, 'invitation');
+    const sToken = read(sUrl, 'invitation');
+
+    // The one of the initial admin is saved after its mail: a restart in between sends another
+    const sSaved = `SELECT 1 FROM nano_auth.verification WHERE value LIKE '%${sToken}%'`;
+    let isSaved = false;
+    for (let i = 0; i < 100 && !isSaved; i++) {
+      isSaved = (await query(oUrl.href, sSaved)).length > 0;
+      if (!isSaved) await delay(50);
+    }
+    assert.ok(isSaved, oApp.output());
+    return sToken;
   }
 
   /** Takes every invitation to the past */
